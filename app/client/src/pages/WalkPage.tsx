@@ -1,3 +1,4 @@
+import { journeyOf } from '../api/assessment-choice';
 // A guided pass through the questions, one principle at a time.
 //
 // The Answers page beside this one is a filterable list sorted worst-first, which is the right shape
@@ -48,7 +49,7 @@ function listTo(scope: string, runId: string | null, definitionId: string | null
 }
 
 export function WalkPage() {
-  const { catalogue, pillarTitle } = useAssessment();
+  const { catalogue, pillarTitle, selected } = useAssessment();
   const [params, setParams] = useSearchParams();
   const runId = params.get('runId');
   const definitionId = params.get('definitionId');
@@ -315,6 +316,7 @@ export function WalkPage() {
               />
             ) : (
               <QuestionPane
+                readOnly={journeyOf(selected) === 'automated'}
                 key={current.controlId}
                 requirement={current}
                 pillar={pillarTitle(current.pillarId)}

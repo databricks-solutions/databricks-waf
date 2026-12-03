@@ -27,6 +27,16 @@ export interface AttestationStore {
    * unmeasured and they call for different things to be said about it.
    */
   current(scope?: AssessmentScope): Promise<readonly Attestation[]>;
+  /**
+   * `current`, except that a store that cannot be read throws rather than answering none.
+   *
+   * `current` reads a failure as empty on purpose: a scan that cannot read the answers should lose the
+   * requirements they settle, not the pillars that never needed them. That reading is wrong for a
+   * caller deciding something that is only safe while nothing is on record, such as making an assessment
+   * automated, because an empty list from a failed read looks exactly like a store with nothing in it.
+   * A record that will not read is still skipped, as `current` skips it: no run could count it either.
+   */
+  currentOrFail(scope?: AssessmentScope): Promise<readonly Attestation[]>;
   /** One exact immutable answer by id, for a final result that cites rather than reselects it. */
   get(id: string, scope?: AssessmentScope): Promise<Attestation | undefined>;
   /** Every answer ever recorded for one requirement, newest first. */
@@ -66,15 +76,18 @@ export class InMemoryAttestationStore implements AttestationStore {
     return Promise.resolve([...newest.values()]);
   }
 
+  /** The same as `current`, because a read of memory has no failure to report. */
+  currentOrFail(scope?: AssessmentScope): Promise<readonly Attestation[]> {
+    return this.current(scope);
+  }
+
   get(id: string, scope?: AssessmentScope): Promise<Attestation | undefined> {
     return Promise.resolve(this.events.find((event) => event.id === id && inScope(event.definitionId, scope)));
   }
 
   historyFor(controlId: string, scope?: AssessmentScope): Promise<readonly Attestation[]> {
     return Promise.resolve(
-      newestFirst(
-        this.events.filter((event) => event.controlId === controlId && inScope(event.definitionId, scope))
-      )
+      newestFirst(this.events.filter((event) => event.controlId === controlId && inScope(event.definitionId, scope)))
     );
   }
 

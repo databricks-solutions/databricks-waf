@@ -36,6 +36,7 @@ import type { WorkspaceDirectory } from '../collect/sql/shapes.js';
 import { AuditRecorder, closedWhenAnswered } from '../audit/record.js';
 import type { AuditAction, AuditTarget } from '../audit/event.js';
 import { InMemoryAuditLog, type AuditLog } from '../store/audit-log.js';
+import type { Attestation } from '../attest/attestation.js';
 import { registerDefinitionRoutes } from './definition-routes.js';
 
 const servers: Server[] = [];
@@ -96,6 +97,8 @@ async function serve(
       readonly asOf: Date;
       readonly unavailable?: string;
     }>;
+    /** The answers on record per assessment, for the guided-to-automated refusal. Absent keeps none. */
+    readonly answersOnRecord?: (definitionId: string) => Promise<readonly Attestation[]>;
   } = {}
 ): Promise<Harness> {
   const app = express();
@@ -114,6 +117,7 @@ async function serve(
     definitionStorage: 'Kept in the waf schema of the bound database.',
     store: scans,
     ...(over.currentDirectory != null ? { currentDirectory: over.currentDirectory } : {}),
+    ...(over.answersOnRecord != null ? { answersOnRecord: over.answersOnRecord } : {}),
     // The real recorder over an in-memory log, rather than a stub act. The routes are the only
     // place the events are composed, so a fake `act` here would leave nothing checking that a
     // revision records the definition it revised.
@@ -1483,5 +1487,332 @@ describe('committing to a score', () => {
     expect(response.status).toBe(201);
     expect(payload.versions[2]?.targets).toBeUndefined();
     expect(payload.versions[1]?.targets).toHaveLength(1);
+  });
+});
+
+/*
+ * The journey through the routes: parsed on create, on revision and on a draft, sent back as stored, and
+ * the one refusal that needs something the definition does not hold. The rule itself is the domain's and
+ * is tested in `definition.test.ts`; what is held here is that the route reads the answers, reads them
+ * only when it has to, and answers the refusal with the code and the count a page acts on.
+ */
+describe('choosing a journey', () => {
+  /** An answer recorded against `definitionId`, current on the harness clock unless a test moves it. */
+  function onRecord(definitionId: string, over: Partial<Attestation> = {}): Attestation {
+    return {
+      id: `att-${definitionId}`,
+      controlId: 'OE-01-01',
+      answer: 'met',
+      statement: 'A named platform team owns the workspace, with a rota and a runbook.',
+      owner: 'platform@example.com',
+      attestedBy: 'alice@example.com',
+      attestedAt: new Date('2026-07-01T00:00:00Z'),
+      reviewBy: new Date('2027-07-01T00:00:00Z'),
+      definitionId,
+      ...over,
+    };
+  }
+
+  it('records the journey on the first version and sends it back as stored', async () => {
+    const { base, definitions } = await serve();
+
+    const response = await post(base, '/api/definitions', { ...BODY, journey: 'automated' });
+    const payload = (await response.json()) as DefinitionPayload;
+
+    expect(response.status).toBe(201);
+    expect(payload.versions[0]?.journey).toBe('automated');
+    expect((await definitions.get(payload.id))?.versions[0]?.journey).toBe('automated');
+
+    const listed = (await (await fetch(`${base}/api/definitions`)).json()) as { definitions: DefinitionPayload[] };
+    expect(listed.definitions[0]?.versions[0]?.journey).toBe('automated');
+  });
+
+  it('sends no journey for a version that never named one, which the contract reads as guided', async () => {
+    const { base } = await serve();
+
+    const payload = await created(base);
+
+    // Absent rather than `guided`: the history should not show a decision on a version nobody made one on.
+    expect(payload.versions[0]).not.toHaveProperty('journey');
+  });
+
+  it('refuses a word that is not a journey, before anything is stored', async () => {
+    const { base, definitions } = await serve();
+
+    const response = await post(base, '/api/definitions', { ...BODY, journey: 'automatic' });
+    const body = (await response.json()) as { error: string; message: string };
+
+    expect(response.status).toBe(400);
+    expect(body.error).toBe('invalid-definition');
+    expect(body.message).toContain('either guided');
+    expect(body.message).toContain('Choose one of the two.');
+    expect(await definitions.all()).toEqual([]);
+  });
+
+  it('takes a revision that changes only the journey, and leaves the fingerprint where it was', async () => {
+    const { base } = await serve({ answersOnRecord: () => Promise.resolve([]) });
+    const definition = await created(base);
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      journey: 'automated',
+      note: 'Evidence only from now on.',
+    });
+    const payload = (await response.json()) as DefinitionPayload;
+
+    expect(response.status).toBe(201);
+    expect(payload.versions.map((one) => one.journey)).toEqual([undefined, 'automated']);
+    expect(payload.versions[1]?.note).toBe('Evidence only from now on.');
+    // The reason the journey sits beside the targets: choosing one must not end the customer's trend.
+    expect(payload.versions[1]?.fingerprint).toBe(payload.versions[0]?.fingerprint);
+  });
+
+  it('carries the journey forward when a revision does not name it', async () => {
+    const { base } = await serve();
+    const definition = (await (
+      await post(base, '/api/definitions', { ...BODY, journey: 'automated' })
+    ).json()) as DefinitionPayload;
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      attribution: { name: 'Q3 platform review (evidence only)', owners: [] },
+    });
+
+    expect(response.status).toBe(201);
+    expect(((await response.json()) as DefinitionPayload).versions[1]?.journey).toBe('automated');
+  });
+
+  it('carries it forward when the browser sends the whole draft back, as the save hook does', async () => {
+    // `definitionRequest` revises with the whole draft, so a journey-only change arrives with the
+    // measurement and attribution unchanged beside it. That is still a revision of the journey alone.
+    const { base } = await serve({ answersOnRecord: () => Promise.resolve([]) });
+    const definition = await created(base);
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      ...BODY,
+      fromVersion: 1,
+      journey: 'automated',
+    });
+
+    expect(response.status).toBe(201);
+    expect(((await response.json()) as DefinitionPayload).versions[1]?.journey).toBe('automated');
+  });
+
+  it('refuses a revision that names nothing to change, and counts the journey among what it could have', async () => {
+    const { base } = await serve();
+    const definition = await created(base);
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, { fromVersion: 1, note: 'x' });
+
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { message: string }).message).toContain(
+      'the measurement, the attribution, the targets or the journey'
+    );
+  });
+
+  it('refuses a journey that is not one on a revision too', async () => {
+    const { base } = await serve();
+    const definition = await created(base);
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      journey: 'manual',
+    });
+
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { error: string }).error).toBe('invalid-definition');
+  });
+
+  /*
+   * The refusal the journey exists to make. A run reads every answer of its assessment that still counts,
+   * whatever the journey, so an automated assessment holding them would publish an "evidence only" score
+   * resting on statements. 409, because the request is fine and the assessment's state is what refuses it.
+   */
+  it('refuses to make a guided assessment automated while an answer on record still counts', async () => {
+    const { base, definitions, audit } = await serve({
+      answersOnRecord: (id) => Promise.resolve([onRecord(id)]),
+    });
+    const definition = await created(base);
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      journey: 'automated',
+    });
+    const body = (await response.json()) as { error: string; message: string; answersOnRecord: number };
+
+    expect(response.status).toBe(409);
+    expect(body.error).toBe('journey-has-answers');
+    expect(body.answersOnRecord).toBe(1);
+    expect(body.message).toContain('1 answer on record that still counts');
+    expect(body.message).toContain('Keep it guided, or create a separate automated assessment.');
+    // Nothing written, so the assessment is still the guided one it was.
+    expect((await definitions.get(definition.id))?.versions).toHaveLength(1);
+    // And the trail names the refusal the caller was given, rather than the class that carried it.
+    const [event] = (await audit.search({ action: 'definition.revise' })).events;
+    expect(event?.outcome).toBe('failed');
+    expect(event?.reason).toBe('journey-has-answers');
+    expect(event?.target).toEqual({ kind: 'definition', id: definition.id });
+  });
+
+  it('allows it once every answer on record has expired, which is when a run would stop reading them', async () => {
+    const { base } = await serve({
+      answersOnRecord: (id) =>
+        Promise.resolve([
+          onRecord(id, { attestedAt: new Date('2026-05-03T00:00:00Z'), reviewBy: new Date('2026-08-01T00:00:00Z') }),
+        ]),
+    });
+    const definition = await created(base);
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      journey: 'automated',
+    });
+
+    expect(response.status).toBe(201);
+  });
+
+  it('reads the answers for that one revision and for no other', async () => {
+    const asked: string[] = [];
+    const { base } = await serve({
+      answersOnRecord: (id) => {
+        asked.push(id);
+        return Promise.resolve([]);
+      },
+    });
+    const definition = await created(base);
+
+    await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      attribution: { name: 'Renamed', owners: [] },
+    });
+    expect(asked).toEqual([]);
+
+    await post(base, `/api/definitions/${definition.id}/versions`, { fromVersion: 2, journey: 'automated' });
+    expect(asked).toEqual([definition.id]);
+
+    await post(base, `/api/definitions/${definition.id}/versions`, { fromVersion: 3, journey: 'guided' });
+    expect(asked).toEqual([definition.id]);
+  });
+
+  it('always lets an automated assessment become guided, whatever is on record', async () => {
+    const { base } = await serve({ answersOnRecord: (id) => Promise.resolve([onRecord(id)]) });
+    const definition = (await (
+      await post(base, '/api/definitions', { ...BODY, journey: 'automated' })
+    ).json()) as DefinitionPayload;
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      journey: 'guided',
+      note: 'Adding answers.',
+    });
+
+    expect(response.status).toBe(201);
+    expect(((await response.json()) as DefinitionPayload).versions.map((one) => one.journey)).toEqual([
+      'automated',
+      'guided',
+    ]);
+  });
+
+  /*
+   * The read that decides this has to fail closed. An empty list from a store that could not be read looks
+   * exactly like a store with nothing in it, and letting the switch through on one would leave an automated
+   * assessment holding answers the next run would score once the store answered again.
+   */
+  it('refuses the switch rather than guess when the answers on record cannot be read', async () => {
+    const { base, definitions, audit } = await serve({
+      answersOnRecord: () => Promise.reject(new Error('connection reset by peer at 10.0.0.7')),
+    });
+    const definition = await created(base);
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      journey: 'automated',
+    });
+    const body = (await response.json()) as { error: string; message: string };
+
+    expect(response.status).toBe(503);
+    expect(body.error).toBe('attestations-unavailable');
+    expect(body.message).toContain('Nothing was changed.');
+    // The database's own words stay in the server's log rather than reaching the page.
+    expect(body.message).not.toContain('10.0.0.7');
+    expect((await definitions.get(definition.id))?.versions).toHaveLength(1);
+    const [event] = (await audit.search({ action: 'definition.revise' })).events;
+    expect(event?.outcome).toBe('failed');
+    expect(event?.reason).toBe('attestations-unavailable');
+  });
+
+  it('treats an install that keeps no answers as having none on record', async () => {
+    const { base } = await serve();
+    const definition = await created(base);
+
+    const response = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      journey: 'automated',
+    });
+
+    expect(response.status).toBe(201);
+  });
+});
+
+describe('keeping a journey in an assessment part-written', () => {
+  const HALF = { name: 'Q3 platform review', scope: { kind: 'account' }, lookbackDays: 30 };
+
+  it('keeps the journey chosen, reads it back, and never counts it as unfinished', async () => {
+    const { base } = await serve();
+
+    const saved = (await (
+      await put(base, '/api/definitions/drafts', { ...HALF, journey: 'automated' })
+    ).json()) as SetupDraftPayload;
+    expect(saved.journey).toBe('automated');
+    expect(saved.ready).toBe(true);
+    expect(saved.resumeAt).toBe('confirm');
+
+    const listed = (await (await fetch(`${base}/api/definitions/drafts`)).json()) as SetupDraftsPayload;
+    expect(listed.drafts[0]?.journey).toBe('automated');
+  });
+
+  it('leaves the journey out of a draft that has not chosen one, and does not ask for it', async () => {
+    const { base } = await serve();
+
+    const saved = (await (await put(base, '/api/definitions/drafts', HALF)).json()) as SetupDraftPayload;
+
+    expect(saved).not.toHaveProperty('journey');
+    expect(saved.ready).toBe(true);
+    expect(saved.troubles).toEqual([]);
+  });
+
+  it('refuses a draft holding a word that is not a journey, rather than one that fails at the last step', async () => {
+    const { base, drafts } = await serve();
+
+    const response = await put(base, '/api/definitions/drafts', { ...HALF, journey: 'hybrid' });
+
+    expect(response.status).toBe(400);
+    expect(((await response.json()) as { message: string }).message).toContain('either guided or automated');
+    expect(await drafts.get('alice@example.com')).toBeUndefined();
+  });
+
+  it('carries a revision draft’s journey, and the confirmation that lands it takes the draft away', async () => {
+    const { base, drafts } = await serve({ answersOnRecord: () => Promise.resolve([]) });
+    const definition = await created(base);
+
+    const saved = (await (
+      await put(base, '/api/definitions/drafts', {
+        ...HALF,
+        definitionId: definition.id,
+        fromVersion: 1,
+        journey: 'automated',
+      })
+    ).json()) as SetupDraftPayload;
+    expect(saved.journey).toBe('automated');
+    expect(saved.standing).toBe('current');
+
+    const confirmed = await post(base, `/api/definitions/${definition.id}/versions`, {
+      fromVersion: 1,
+      journey: saved.journey,
+    });
+
+    expect(confirmed.status).toBe(201);
+    expect(((await confirmed.json()) as DefinitionPayload).versions[1]?.journey).toBe('automated');
+    expect(await drafts.get('alice@example.com', definition.id)).toBeUndefined();
   });
 });

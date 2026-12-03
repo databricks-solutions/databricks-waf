@@ -1,5 +1,6 @@
 import { InvalidAttestationError, draftFrom } from "../attest/attestation.js";
 import { registerAttestation } from "../attest/register.js";
+import { humanEvidenceRefusal } from "../define/definition.js";
 import { projectResultPayload, projectReviewPayload } from "../share/projection.js";
 import { assessmentOf } from "./assessment-query.js";
 import { InvalidReviewError, answered, confirmed, openedFor, pillarEvidenceManifest, selectedPillarsOf, skipped } from "../review/review.js";
@@ -310,6 +311,12 @@ function registerReviewRoutes(app, options) {
 			const boundary = reviewWriteRefusal(assembled.review, pillarId, options.pillars);
 			if (boundary != null) {
 				await refuse(response, act, boundary.status, boundary.error, boundary.message);
+				return;
+			}
+			const assessment = assembled.review.definitionId == null ? void 0 : await options.definitions?.get(assembled.review.definitionId);
+			const excluded = assessment == null ? void 0 : humanEvidenceRefusal(assessment);
+			if (excluded != null) {
+				await refuse(response, act, 409, excluded.kind, excluded.message);
 				return;
 			}
 			const draft = draftFrom(request.body, (id) => control(id) != null);

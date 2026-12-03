@@ -8,6 +8,8 @@
 html.light,
 html[data-theme='light'] {
   color-scheme: light;
+  --wa-start-choice-border: color-mix(in srgb, var(--wa-action) 35%, var(--wa-border));
+  --wa-start-art-surface: color-mix(in srgb, var(--wa-action) 8%, var(--wa-surface));
   --wa-glass: rgba(255, 255, 255, 0.68);
   --wa-glass-edge: rgba(255, 255, 255, 0.94);
   --wa-glass-shadow: 0 16px 44px rgba(11, 32, 38, 0.055), inset 0 1px 0 rgba(255, 255, 255, 0.9);

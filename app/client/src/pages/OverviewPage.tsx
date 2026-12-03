@@ -3,6 +3,8 @@ import { ArrowRight, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { continuationPath, resultReportPath } from '../assessment-continuation';
+import { journeyOf } from '../api/assessment-choice';
+import { usePublishAutomated, reviewPillarIds } from '../api/publish';
 import { useAssessment } from '../api/assessment-context';
 import {
   useDecisions,
@@ -48,6 +50,8 @@ export function OverviewPage() {
     scanError,
     controlOf,
     pillarTitle,
+    selected,
+    choices,
   } = useAssessment();
   const history = useResultHistory();
   const plan = usePlan();
@@ -61,6 +65,16 @@ export function OverviewPage() {
   );
   const resultChanges = useResultChanges(result?.id ?? '');
   const pillars = catalogue?.pillars ?? [];
+  const latestChoice = choices.find((one) => one.id === latestRun?.stamp.definition?.id);
+  const journey = journeyOf(latestChoice ?? selected);
+  const publishing = usePublishAutomated(undefined, latestRun?.id);
+  const publishPillars =
+    latestReview.data == null
+      ? []
+      : reviewPillarIds(
+          latestReview.data,
+          pillars.map((one) => one.id)
+        );
 
   const decisionByControl = useMemo(
     () => new Map((decisions.data?.decisions ?? []).map((decision) => [decision.controlId, decision])),
@@ -133,9 +147,17 @@ export function OverviewPage() {
 
       {latestRun != null && (scan == null || latestRun.id !== scan.id) && error == null && !loading && !scanning && (
         <UnpublishedSummary
+          journey={journey}
+          publish={{
+            ...publishing,
+            ready: latestReview.data != null && publishPillars.length > 0 && !latestReview.loading,
+            publish: () => {
+              if (latestReview.data != null) publishing.run(latestReview.data, publishPillars);
+            },
+          }}
           scan={latestRun}
           pillars={pillars}
-          review={latestReview.data}
+          review={publishing.review ?? latestReview.data}
           reviewLoading={latestReview.loading}
           reviewIssue={latestReview.error ?? latestReview.reason}
           requirements={attestations.data?.requirements}

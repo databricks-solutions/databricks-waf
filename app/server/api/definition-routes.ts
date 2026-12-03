@@ -20,9 +20,13 @@ import type {
 } from '../../shared/api/contract.js';
 import {
   DefinitionError,
+  JourneyHasAnswersError,
   archive,
+  becomesAutomated,
   currentVersion,
   define,
+  isJourney,
+  journeyFrom,
   resolveScope,
   revise,
   unarchive,
@@ -34,6 +38,7 @@ import {
   type PillarTarget,
   type Revision,
 } from '../define/definition.js';
+import type { Attestation } from '../attest/attestation.js';
 import { DefinitionConflict, type DefinitionStore } from '../define/store.js';
 import {
   SetupError,
@@ -131,6 +136,16 @@ export interface DefinitionRouteOptions {
     readonly checks: readonly CheckSources[];
     readonly signals: readonly SignalSources[];
   };
+  /**
+   * The answers on record against one assessment, newest per requirement, expired ones included.
+   *
+   * Read for one revision only: the one that would make a guided assessment automated, which `revise`
+   * refuses while any of them still counts. A function rather than the attestation store, because that
+   * one read is all these routes need from it. It has to throw when the store cannot be read, which is
+   * why it is wired to `currentOrFail` and not `current`: the route refuses the revision on a throw. Absent
+   * means this install keeps no answers, so none can be on record and the switch is open.
+   */
+  readonly answersOnRecord?: (definitionId: string) => Promise<readonly Attestation[]>;
 }
 
 const NO_STORE =
@@ -140,6 +155,10 @@ const NO_STORE =
 const NO_DRAFTS =
   'This installation is not keeping unfinished assessments, so leaving this page loses what you have ' +
   'written. Bind a database and restart, and you will be able to come back to it.';
+
+const ANSWERS_UNREADABLE =
+  'The answers recorded against this assessment could not be read, so whether it can become automated is not ' +
+  'known. Nothing was changed. Retry, and check the database connection if it keeps failing.';
 
 /**
  * A lookback the preview passes to `resolveScope` and that `resolveScope` never reads.
@@ -298,7 +317,21 @@ export function registerDefinitionRoutes(app: Application, options: DefinitionRo
       const revision = revisionFrom(body);
       if (revision.measurement != null) measurable(revision.measurement, options);
       targetable(revision.targets, options);
-      const revised = revise(existing, revision, now(), actor);
+      // Read only for the one revision that needs them. A refusal surfaces from `revise` as
+      // `JourneyHasAnswersError`, a 409 with its own code, and the act closes with that code too.
+      let answers: readonly Attestation[] | undefined;
+      if (becomesAutomated(existing, revision)) {
+        try {
+          answers = (await options.answersOnRecord?.(id)) ?? [];
+        } catch {
+          // Refused rather than let through. A read that failed says nothing about what is on record, and
+          // letting the switch through on it would leave an automated assessment holding answers that the
+          // next run, once the store answers again, would score.
+          await refuse(response, permission.act, 503, 'attestations-unavailable', ANSWERS_UNREADABLE);
+          return;
+        }
+      }
+      const revised = revise(existing, revision, now(), actor, answers);
       const added = revised.versions.at(-1);
       if (added == null) throw new DefinitionError('The revision produced no version.');
       await store.appendVersion(id, added);
@@ -830,6 +863,12 @@ function respond(response: Response, cause: unknown, options: DefinitionRouteOpt
     response.status(409).json({ error: 'stale-definition', message: cause.message });
     return;
   }
+  // Before the general refusal below, which it is a kind of. The count travels beside the sentence so a
+  // page can say how many answers stand in the way without reading it out of the prose.
+  if (cause instanceof JourneyHasAnswersError) {
+    response.status(409).json({ error: cause.kind, message: cause.message, answersOnRecord: cause.answers });
+    return;
+  }
   if (cause instanceof SetupError || cause instanceof DefinitionError) {
     response.status(400).json({ error: 'invalid-definition', message: cause.message });
     return;
@@ -877,6 +916,7 @@ async function presentDraft(draft: SetupDraft, options: DefinitionRouteOptions):
     ...(draft.lookbackDays != null ? { lookbackDays: draft.lookbackDays } : {}),
     ...(draft.pillars != null ? { pillars: draft.pillars } : {}),
     ...(draft.targets != null ? { targets: draft.targets } : {}),
+    ...(draft.journey != null ? { journey: draft.journey } : {}),
     ...(draft.note != null ? { note: draft.note } : {}),
     savedAt: draft.savedAt.toISOString(),
     ...(name != null ? { definitionName: name } : {}),
@@ -953,7 +993,7 @@ async function read(options: DefinitionRouteOptions, id: string): Promise<Assess
  */
 function draftContentFrom(body: unknown, author: string, savedAt: Date): SetupDraft {
   const raw = asObject(body);
-  const { definitionId, fromVersion, name, purpose, owners, lookbackDays, pillars, note } = raw;
+  const { definitionId, fromVersion, name, purpose, owners, lookbackDays, pillars, journey, note } = raw;
 
   if (definitionId != null && typeof definitionId !== 'string') {
     throw new SetupError('A revision names the assessment it revises by id.');
@@ -990,6 +1030,11 @@ function draftContentFrom(body: unknown, author: string, savedAt: Date): SetupDr
   }
   if (pillars != null && !isStrings(pillars)) throw new SetupError('Pillars are named by their ids.');
   if (note != null && typeof note !== 'string') throw new SetupError('A note is a sentence.');
+  // Refused here rather than kept for the confirmation to refuse, for the reason a scope kind is: the
+  // vocabulary is two words, and a draft carrying a third would read as ready and fail at the last step.
+  if (journey != null && !isJourney(journey)) {
+    throw new SetupError('An assessment is either guided or automated, so a draft holds one of those two.');
+  }
 
   const scope = draftScopeFrom(raw.scope);
   const targets = draftTargetsFrom(raw.targets);
@@ -1005,6 +1050,7 @@ function draftContentFrom(body: unknown, author: string, savedAt: Date): SetupDr
     ...(lookbackDays != null ? { lookbackDays } : {}),
     ...(pillars != null ? { pillars } : {}),
     ...(targets != null ? { targets } : {}),
+    ...(journey != null ? { journey } : {}),
     ...(note != null ? { note } : {}),
     savedAt,
   };
@@ -1108,6 +1154,10 @@ function presentVersion(version: DefinitionVersion): DefinitionVersionPayload {
           })),
         }
       : {}),
+    // As stored, so a version that never named a journey is sent without one and the browser reads it
+    // as guided, which is what the contract says absent means. Sending `guided` in its place would make
+    // the history show a decision on versions where nobody took one.
+    ...(version.journey != null ? { journey: version.journey } : {}),
     ...(version.note != null ? { note: version.note } : {}),
   };
 }
@@ -1128,18 +1178,24 @@ function asObject(body: unknown): Record<string, unknown> {
  */
 function draftFrom(body: unknown): Draft {
   const raw = asObject(body);
+  const journey = journeyFrom(raw.journey);
   return {
     measurement: measurementFrom(raw.measurement),
     attribution: attributionFrom(raw.attribution),
     ...(raw.targets != null ? { targets: targetsFrom(raw.targets) } : {}),
+    ...(journey != null ? { journey } : {}),
   };
 }
 
 function revisionFrom(body: Record<string, unknown>): Revision {
   const note = body.note;
-  if (body.measurement == null && body.attribution == null && body.targets == null) {
-    throw new DefinitionError('A revision has to change the measurement, the attribution or the targets.');
+  // The journey is a change in its own right, so a revision naming only it is a revision: switching an
+  // automated assessment to guided touches nothing that is measured or attributed, and a rule that
+  // demanded one of those as well would make the author invent an edit to carry the decision.
+  if (body.measurement == null && body.attribution == null && body.targets == null && body.journey == null) {
+    throw new DefinitionError('A revision has to change the measurement, the attribution, the targets or the journey.');
   }
+  const journey = journeyFrom(body.journey);
   return {
     ...(body.measurement != null ? { measurement: measurementFrom(body.measurement) } : {}),
     ...(body.attribution != null ? { attribution: attributionFrom(body.attribution) } : {}),
@@ -1147,6 +1203,7 @@ function revisionFrom(body: Record<string, unknown>): Revision {
     // `body.targets != null` above and here have to agree, or withdrawing every target would be
     // refused as a revision that changes nothing.
     ...(body.targets != null ? { targets: targetsFrom(body.targets) } : {}),
+    ...(journey != null ? { journey } : {}),
     ...(typeof note === 'string' ? { note } : {}),
   };
 }

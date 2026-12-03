@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router';
+import { createBrowserRouter, RouterProvider, NavLink, Outlet, useSearchParams } from 'react-router';
 import { useEffect, useState } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@databricks/appkit-ui/react';
 import { Menu } from 'lucide-react';
@@ -44,7 +44,7 @@ import { ReviewHeader } from './components/shell/ReviewHeader';
 import { useChromeColumnVisible, navigationSheetOpen, navigationSheetRequested } from './components/shell/chrome-width';
 import { SkipLinks } from './components/shell/SkipLinks';
 import { PRIMARY_TASKS, UTILITIES } from './components/shell/nav';
-import { completedReviewPath } from './completed-review-route';
+import { useCompletedRunRoute } from './completed-review-route';
 
 function Layout() {
   const chromeVisible = useChromeColumnVisible();
@@ -196,13 +196,7 @@ function ScopedLayout() {
  * `completedReview`, so it remains visible as inbox work without hijacking another reader's page.
  */
 function CompletedRunRoute() {
-  const { completedReview } = useAssessment();
-  const navigate = useNavigate();
-  const to = completedReviewPath(completedReview);
-
-  useEffect(() => {
-    if (to != null) void navigate(to);
-  }, [navigate, to]);
+  useCompletedRunRoute();
 
   return null;
 }
@@ -224,6 +218,10 @@ const DEVELOPMENT_ROUTES = import.meta.env.DEV
 /** Exact production compositions with invented, read-only data for local visual acceptance. */
 const CUSTOMER_PREVIEWS = import.meta.env.DEV
   ? [
+      {
+        path: '/preview/start/:state',
+        lazy: async () => ({ Component: (await import('./system/CustomerPreviewPage')).default }),
+      },
       {
         path: '/preview/dashboard/:state',
         lazy: async () => ({ Component: (await import('./system/CustomerPreviewPage')).default }),

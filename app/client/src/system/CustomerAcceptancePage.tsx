@@ -24,6 +24,7 @@ interface AcceptanceReading {
 }
 
 const SHELL_HEADING: Readonly<Record<string, string>> = {
+  start: 'Assess your platform',
   dashboard: 'Architecture overview',
   assess: 'Review',
   investigate: 'Findings & evidence',
@@ -32,7 +33,8 @@ const SHELL_HEADING: Readonly<Record<string, string>> = {
   report: 'Report',
 };
 
-const SHELL_TASK: Readonly<Record<string, string>> = {
+const SHELL_TASK: Readonly<Record<string, string | undefined>> = {
+  start: undefined,
   dashboard: 'Overview',
   assess: 'Assess',
   investigate: 'Findings',
@@ -179,7 +181,9 @@ function AcceptanceFrame({
         const emptyStates = [...document.querySelectorAll<HTMLElement>('[data-empty-reason]')];
         const recommendations = [...document.querySelectorAll<HTMLElement>('[data-customer-action="recommendation"]')];
         const visibleText = document.body.innerText;
-        const shellHeadingNode = document.querySelector<HTMLElement>('.wa-page-header h1');
+        const shellHeadingNode = document.querySelector<HTMLElement>(
+          render.one.surface === 'start' ? 'main h1' : '.wa-page-header h1'
+        );
         const shellHeading = shellHeadingNode?.innerText.trim();
         const currentTask = document
           .querySelector<HTMLElement>('.wa-summary-link[aria-current], .wa-task-link[aria-current]')
@@ -227,7 +231,10 @@ function AcceptanceFrame({
           );
         }
         const shellText = document.querySelector<HTMLElement>('.wa-page-header')?.innerText ?? '';
-        if (!/Preview data/.test(shellText) || /\b(?:Scanning|Run a scan|Run complete)\b/.test(shellText)) {
+        if (
+          (render.one.surface !== 'start' && !/Preview data/.test(shellText)) ||
+          /\b(?:Scanning|Run a scan|Run complete)\b/.test(shellText)
+        ) {
           problems.push('deterministic preview is showing live run state');
         }
         const bodyHeadingText = headings.map((heading) => heading.innerText.trim()).filter((text) => text !== '');

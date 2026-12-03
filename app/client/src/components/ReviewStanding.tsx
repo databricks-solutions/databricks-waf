@@ -8,10 +8,11 @@
 // recorded one, and a grey "unknown" badge beside a score reads as a state the review is in.
 
 import { reviewStanding } from './finalisation-language';
-import type { Finalisation } from '../api/types';
+import type { AssessmentJourney, Finalisation } from '../api/types';
 
 export interface ReviewStandingProps {
   readonly finalisation?: Finalisation;
+  readonly journey?: AssessmentJourney;
   /** A pillar's own words, so a skip names the pillar rather than its id. */
   readonly pillarTitle?: (pillarId: string) => string;
 }
@@ -22,8 +23,8 @@ export interface ReviewStandingProps {
  * The label is a word and the caption is the arithmetic behind it, because the word alone is where
  * "Reviewed" gets quoted from and the fraction is what makes it checkable.
  */
-export function ReviewStandingNote({ finalisation, pillarTitle }: ReviewStandingProps) {
-  const words = reviewStanding(finalisation, pillarTitle ?? ((id) => id));
+export function ReviewStandingNote({ finalisation, pillarTitle, journey }: ReviewStandingProps) {
+  const words = reviewStanding(finalisation, pillarTitle ?? ((id) => id), journey);
   if (words == null) return null;
 
   return (
@@ -42,8 +43,8 @@ export function ReviewStandingNote({ finalisation, pillarTitle }: ReviewStanding
  * application they sit under "How this number is derived" with the other qualifications of the same
  * number. Same sentences either way — the module is the single source of what may be said.
  */
-export function ReviewStandingDetail({ finalisation, pillarTitle }: ReviewStandingProps) {
-  const words = reviewStanding(finalisation, pillarTitle ?? ((id) => id));
+export function ReviewStandingDetail({ finalisation, pillarTitle, journey }: ReviewStandingProps) {
+  const words = reviewStanding(finalisation, pillarTitle ?? ((id) => id), journey);
   if (words == null) return null;
 
   return (

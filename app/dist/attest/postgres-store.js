@@ -17,6 +17,9 @@ var PostgresAttestationStore = class {
 	current(scope) {
 		return this.log.current(scope);
 	}
+	currentOrFail(scope) {
+		return this.log.current(scope, "throw");
+	}
 	get(id, scope) {
 		return this.log.get(id, scope);
 	}

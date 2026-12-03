@@ -28,6 +28,7 @@ export const CUSTOMER_ACCEPTANCE_WIDTHS = [
 export const CUSTOMER_ACCEPTANCE_THEMES = ['light', 'dark'] as const;
 
 export const CUSTOMER_ACCEPTANCE_SURFACES = [
+  { surface: 'start', states: ['first', 'returning', 'blocked'] },
   { surface: 'dashboard', states: DASHBOARD_PREVIEW_STATES },
   { surface: 'assess', states: ASSESS_PREVIEW_STATES },
   { surface: 'investigate', states: CUSTOMER_PREVIEW_STATES },

@@ -2,13 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   ATTENTION_REASONS,
   attentionReason,
+  automatedUnanswered,
   earliestDueBy,
   needsWork,
   pillarToWrite,
+  readyPillars,
   recordedOf,
   resumePillar,
   skippedUnresolved,
   summarisePillars,
+  undecidedPillars,
 } from './review-summary';
 import type { AssessmentReview, AttestableRequirement, Finding, PillarReview } from '../api/types';
 
@@ -415,7 +418,11 @@ describe('the earliest date a due answer stops counting', () => {
           pillarId: 'security-compliance-and-privacy',
           attestation: dueBy('2026-09-10T00:00:00.000Z'),
         }),
-        requirement({ controlId: 'REL-01-01', pillarId: 'reliability', attestation: dueBy('2026-09-01T00:00:00.000Z') }),
+        requirement({
+          controlId: 'REL-01-01',
+          pillarId: 'reliability',
+          attestation: dueBy('2026-09-01T00:00:00.000Z'),
+        }),
       ]
     );
 
@@ -497,5 +504,42 @@ describe('recordedOf', () => {
     const skip = recorded('security', 'skipped');
     expect(recordedOf(review([recorded('operational-excellence'), skip]), 'security')).toEqual(skip);
     expect(recordedOf(review([skip]), 'reliability')).toBeUndefined();
+  });
+});
+
+describe('which pillars a confirm pass takes', () => {
+  const requirements = [
+    requirement({ controlId: 'OE-01-01', pillarId: 'operational-excellence', attestation: answered('current') }),
+    requirement({ controlId: 'SEC-01-01', pillarId: 'security' }),
+  ];
+
+  it('takes only unrecorded pillars with nothing left to answer', () => {
+    const summaries = summarisePillars(PILLARS, review([]), [], requirements);
+
+    expect(readyPillars(summaries).map((one) => one.pillarId)).toEqual(['operational-excellence', 'reliability']);
+    expect(undecidedPillars(summaries).map((one) => one.pillarId)).toEqual([...PILLARS]);
+  });
+
+  it('leaves out a pillar that already has a record, whatever its piles say', () => {
+    const summaries = summarisePillars(PILLARS, review([recorded('reliability', 'skipped')]), [], requirements);
+
+    expect(readyPillars(summaries).map((one) => one.pillarId)).toEqual(['operational-excellence']);
+    expect(undecidedPillars(summaries).map((one) => one.pillarId)).toEqual(['operational-excellence', 'security']);
+  });
+});
+
+describe('what an automated report leaves without an answer', () => {
+  it('counts open pillars from their piles and recorded ones from what the server froze', () => {
+    const requirements = [
+      requirement({ controlId: 'SEC-01-01', pillarId: 'security' }),
+      requirement({ controlId: 'SEC-01-02', pillarId: 'security', askedBecause: 'capped' }),
+      requirement({ controlId: 'REL-01-01', pillarId: 'reliability' }),
+    ];
+    const frozen = { ...recorded('operational-excellence', 'skipped'), unresolvedControlIds: ['OE-1', 'OE-2'] };
+    const summaries = summarisePillars(PILLARS, review([frozen]), [], requirements);
+
+    // Two frozen on the recorded pillar, one open in each of the others; the capped one stands measured.
+    expect(automatedUnanswered(summaries)).toBe(4);
+    expect(automatedUnanswered(summarisePillars(PILLARS, review([recorded('security')]), [], requirements))).toBe(1);
   });
 });

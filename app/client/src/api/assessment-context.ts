@@ -79,6 +79,14 @@ export interface AssessmentValue {
   readonly choices: readonly AssessmentChoice[];
   readonly selected?: AssessmentChoice;
   readonly setChosen: (chosen: Chosen) => void;
+  /**
+   * Read the assessment list again.
+   *
+   * The list is loaded once, above the router, so an assessment created or revised on one page is
+   * invisible to the header's run control and the Dashboard until something reads it again. Whoever
+   * writes a definition calls this once the write is accepted.
+   */
+  readonly reloadDefinitions: () => void;
 }
 
 /** One pillar's own entry for a requirement another pillar also asks for. */

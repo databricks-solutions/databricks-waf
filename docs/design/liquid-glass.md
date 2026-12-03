@@ -32,14 +32,21 @@ remains the product and visual authority.
   assessment or advisory, and contradicted evidence remains visible even on historically verified
   actions. Due dates preserve the calendar day chosen in the action form across time zones.
 
+- Start leads with a conceptual evidence → seven pillars → improvement plan diagram. Compact Guided
+  and Automated cards keep the first decision short, while the comparison and reference material use
+  expandable disclosures with stable help anchors. The shell hides result-only controls on Start.
+- Guided/Automated compatibility preserves stored journey choices, default Guided behavior for legacy
+  definitions, and the journey of frozen reports. Automated assessments reject human answers;
+  switching to Automated refuses when current answers still count or the answer store cannot be read.
+
 The redesign changes presentation and navigation. It preserves scoring, methodology, authorization,
 evidence-sharing, lifecycle mutations and published-result immutability. It introduces no dependency,
 resource, OAuth-scope or database migration changes.
 
 ## Review and verification
 
-The development-only `/preview/acceptance?run=all` page exercises 31 customer states at 1512×845,
-1280×800, 860×900 and 375×812, in both Light and Dark: 248 renders. It checks overflow, clipped
+The development-only `/preview/acceptance?run=all` page exercises 34 customer states at 1512×845,
+1280×800, 860×900 and 375×812, in both Light and Dark: 272 renders. It checks overflow, clipped
 headings/actions, header overlap, task selection, preview isolation, empty-state continuation,
 theme application and compact search naming. Tablet and phone are additional layout checks;
 desktop and laptop remain the supported product scope.
@@ -55,6 +62,7 @@ stays separate from live catalogue reads.
 
 | Screen       | Light                                         | Dark                                         |
 | ------------ | --------------------------------------------- | -------------------------------------------- |
+| Start        | [Screenshot](liquid-glass/start-light.png)    | [Screenshot](liquid-glass/start-dark.png)    |
 | Overview     | [Screenshot](liquid-glass/overview-light.png) | [Screenshot](liquid-glass/overview-dark.png) |
 | Findings     | [Screenshot](liquid-glass/findings-light.png) | [Screenshot](liquid-glass/findings-dark.png) |
 | Improvements | [Screenshot](liquid-glass/improve-light.png)  | [Screenshot](liquid-glass/improve-dark.png)  |

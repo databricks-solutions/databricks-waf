@@ -1,3 +1,4 @@
+import { StartView } from '@/pages/StartPage';
 import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 
@@ -67,6 +68,45 @@ export default function CustomerPreviewPage() {
   useEffect(() => {
     document.title = `${surface[0]?.toUpperCase() ?? ''}${surface.slice(1)} preview · ${requested ?? state}`;
   }, [requested, state, surface]);
+
+  if (routeSurface === 'start') {
+    return (
+      <StartView
+        assessments={
+          requested === 'returning'
+            ? [
+                {
+                  id: 'sample-guided',
+                  name: 'Platform review',
+                  journey: 'guided',
+                  scope: 'All visible workspaces',
+                  definedAt: '2026-12-01T00:00:00Z',
+                },
+                {
+                  id: 'sample-automated',
+                  name: 'Monthly baseline',
+                  journey: 'automated',
+                  scope: 'All visible workspaces',
+                  definedAt: '2026-11-30T00:00:00Z',
+                },
+              ]
+            : []
+        }
+        standings={new Map()}
+        pillars={PREVIEW_PILLARS}
+        questions={{ total: 48, byPillar: {}, core: 28, coreByPillar: {} }}
+        starter={{ working: false, start: () => undefined, run: () => undefined, dismiss: () => undefined }}
+        blocked={
+          requested === 'blocked'
+            ? 'Only assessment owners can start a run. Contact your workspace administrator for access.'
+            : undefined
+        }
+        running={false}
+
+        onExit={() => undefined}
+      />
+    );
+  }
 
   if (surface === 'assess') {
     const assessState = isAssessPreviewState(requested) ? requested : 'review';

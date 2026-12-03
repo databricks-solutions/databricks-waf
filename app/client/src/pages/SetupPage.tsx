@@ -23,7 +23,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, CircleDashed, Info, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CircleCheck, CircleDashed, Info, Trash2 } from 'lucide-react';
+import { useAssessment } from '@/api/assessment-context';
 import {
   useDefinitions,
   useKeepDraft,
@@ -35,20 +36,34 @@ import {
   type DefinitionDraft,
   type DraftContent,
 } from '@/api/hooks';
-import type { AssessmentDefinition, DraftTarget, PillarPlan, SetupDraft } from '@/api/types';
+import { journeyOfDefinition, useJourneyStart, type JourneyStart } from '@/api/journey';
+import type {
+  AssessmentDefinition,
+  AssessmentJourney as Journey,
+  DraftTarget,
+  PillarPlan,
+  SetupDraft,
+} from '@/api/types';
 import { ScopePreview } from '../components/ScopePreview';
 import { AssessmentJourney } from '../components/AssessmentJourney';
+import { JourneyChoice } from '../components/journey/JourneyChoice';
+import { describePhase } from '../components/journey/journey-language';
+import { JourneyNotice } from '../components/journey/JourneyNotice';
 import { WorkspacePicker } from '../components/WorkspacePicker';
 import { CustomerPage, Surface, TaskWorkspace } from '../components/system';
 import { EmptyState } from '../components/ui/EmptyState';
 import {
+  DEFAULT_LOOKBACK_DAYS,
   POLICIES,
   SETUP_STEPS,
   STEPS,
+  describeJourney,
   describePillars,
+  describeSaved,
   describeSaving,
   describeSources,
   describeTargets,
+  journeyFrom,
   listTargets,
   standingOfStep,
   stepFrom,
@@ -62,9 +77,27 @@ const MAX_LOOKBACK = 365;
 export function SetupPage() {
   const [params] = useSearchParams();
   const target = params.get('for') ?? undefined;
+  // The journey a "Change" link on the Start page arrived with, for a new assessment only.
+  const asked = journeyFrom(params.get('journey'));
+  return <SetupSession key={`${target ?? 'new'}:${asked ?? 'default'}`} target={target} asked={asked} />;
+}
 
+/** Each setup route owns its saved confirmation and form lifetime. */
+function SetupSession({ target, asked }: { readonly target: string | undefined; readonly asked: Journey | undefined }) {
   const drafts = useSetupDrafts();
   const definitions = useDefinitions();
+  const { reloadDefinitions } = useAssessment();
+  /*
+   * The assessment the last confirmation wrote, which replaces the wizard with what to do next.
+   *
+   * Held here rather than inside the wizard, because the reloads below unmount the wizard while they
+   * run, and a success state kept in it would vanish with it. The page used to land on the assessments
+   * list instead, whose primary button made a second assessment — a dead end at the exact moment a
+   * person had finished making the first.
+   */
+  const [saved, setSaved] = useState<AssessmentDefinition | undefined>(undefined);
+
+  if (saved != null) return <SetupSaved definition={saved} />;
 
   // Both are needed before the fields can be initialised, and initialising them twice is what a
   // wizard must not do: the second pass would overwrite whatever the reader typed in the first.
@@ -152,12 +185,18 @@ export function SetupPage() {
       key={target ?? 'new'}
       {...(draft != null ? { draft } : {})}
       {...(definition != null ? { definition } : {})}
+      {...(definition == null && asked != null ? { journey: asked } : {})}
       durable={drafts.data?.durable ?? false}
-      onSaved={() => {
+      onSaved={(written) => {
         // The server forgets the draft when the definition lands, so the list this page read on the
-        // way in is now wrong. Re-read rather than patch: the definitions list changed too.
+        // way in is now wrong. Re-read rather than patch: the definitions list changed too — and so did
+        // the provider's, which is the one the header's run control and the Dashboard read from.
         drafts.reload();
         definitions.reload();
+        reloadDefinitions();
+        if (written != null) {
+          setSaved(written);
+        }
       }}
     />
   );
@@ -166,11 +205,14 @@ export function SetupPage() {
 interface SetupProps {
   readonly draft?: SetupDraft;
   readonly definition?: AssessmentDefinition;
+  /** The journey asked for in the address, for a new assessment with no draft saying otherwise. */
+  readonly journey?: Journey;
   readonly durable: boolean;
-  readonly onSaved: () => void;
+  /** Called after a write, with the assessment the server wrote when it was a confirmation. */
+  readonly onSaved: (written?: AssessmentDefinition) => void;
 }
 
-function Setup({ draft, definition, durable, onSaved }: SetupProps) {
+function Setup({ draft, definition, journey: askedJourney, durable, onSaved }: SetupProps) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const workspaces = useSelectableWorkspaces();
@@ -185,7 +227,9 @@ function Setup({ draft, definition, durable, onSaved }: SetupProps) {
   const [name, setName] = useState(draft?.name ?? current?.attribution.name ?? '');
   const [purpose, setPurpose] = useState(draft?.purpose ?? current?.attribution.purpose ?? '');
   const [owners, setOwners] = useState((draft?.owners ?? current?.attribution.owners ?? []).join(', '));
-  const [lookback, setLookback] = useState(String(draft?.lookbackDays ?? current?.measurement.lookbackDays ?? 30));
+  const [lookback, setLookback] = useState(
+    String(draft?.lookbackDays ?? current?.measurement.lookbackDays ?? DEFAULT_LOOKBACK_DAYS)
+  );
   const [wholeAccount, setWholeAccount] = useState(
     (draft?.scope?.kind ?? current?.measurement.scope.kind ?? 'account') !== 'selected'
   );
@@ -196,6 +240,14 @@ function Setup({ draft, definition, durable, onSaved }: SetupProps) {
     draft?.pillars ?? current?.measurement.pillars
   );
   const [targets, setTargets] = useState<readonly DraftTarget[]>(draft?.targets ?? current?.targets ?? []);
+  /*
+   * Undefined until somebody chooses, which is what a draft stores and what the server reads as guided.
+   *
+   * Kept undefined rather than defaulted to guided, so a draft records a journey only when one was
+   * chosen and a revision sends one only when it has one — leaving the server to carry the current
+   * version's journey forward rather than this page asserting one nobody picked.
+   */
+  const [journey, setJourney] = useState<Journey | undefined>(draft?.journey ?? askedJourney ?? current?.journey);
   const [note, setNote] = useState(draft?.note ?? '');
 
   /*
@@ -236,6 +288,7 @@ function Setup({ draft, definition, durable, onSaved }: SetupProps) {
       // author's work and the complaint about it in one go. A row with no pillar at all is not sent,
       // being an empty line somebody added and has not used yet.
       ...(named(targets).length > 0 ? { targets: named(targets) } : {}),
+      ...(journey != null ? { journey } : {}),
       ...(note.trim() !== '' ? { note: note.trim() } : {}),
     }),
     [
@@ -250,6 +303,7 @@ function Setup({ draft, definition, durable, onSaved }: SetupProps) {
       lookbackDays,
       chosenPillars,
       targets,
+      journey,
       note,
     ]
   );
@@ -289,9 +343,11 @@ function Setup({ draft, definition, durable, onSaved }: SetupProps) {
   );
   const preview = useScopePreview(scope);
 
-  const saved = useSaveDefinition(() => {
-    onSaved();
-    void navigate('/definitions');
+  const saved = useSaveDefinition((written) => {
+    onSaved(written);
+    // The success state needs the assessment the server wrote. Without one there is nothing to offer
+    // to run, and the list is the honest place to land.
+    if (written == null) void navigate('/definitions');
   });
 
   // The server's reading of the draft, which is where the strip and the confirmation get their
@@ -379,6 +435,7 @@ function Setup({ draft, definition, durable, onSaved }: SetupProps) {
       // gets here is disabled while the draft still holds one — so this filter is what makes the
       // types honest rather than a second place the rule lives.
       ...(whole(targets).length > 0 ? { targets: whole(targets) } : {}),
+      ...(journey != null ? { journey } : {}),
       ...(note.trim() !== '' ? { note: note.trim() } : {}),
     };
     // Whatever is pending goes first, so a draft left behind by a failed save is the one the reader
@@ -509,6 +566,8 @@ function Setup({ draft, definition, durable, onSaved }: SetupProps) {
 
               {showing === 'sources' && (
                 <SourcesStep
+                  journey={journey}
+                  onJourney={setJourney}
                   pillars={measured}
                   loading={plan.loading}
                   chosen={chosenPillars}
@@ -534,6 +593,7 @@ function Setup({ draft, definition, durable, onSaved }: SetupProps) {
                   state={state}
                   definition={definition}
                   pillarCount={measured.length}
+                  journey={journey}
                   chosen={chosenPillars}
                   targets={targets}
                   pillarTitle={titleOf}
@@ -755,12 +815,25 @@ function ScopeStep({
   );
 }
 
-function SourcesStep({
+/**
+ * Which journey, which pillars, and what a run reads for each.
+ *
+ * The journey comes first, because it changes what the rest of the step means: on an automated
+ * assessment the "only a person can answer" counts below are the requirements that will stay out of
+ * the score, and on a guided one they are the questions somebody will be asked. Exported so its
+ * markup is tested without the wizard around it.
+ */
+export function SourcesStep({
+  journey,
+  onJourney,
   pillars,
   loading,
   chosen,
   onChosen,
 }: {
+  /** Undefined until chosen; shown as guided, which is what it becomes. */
+  readonly journey: Journey | undefined;
+  readonly onJourney: (value: Journey) => void;
   readonly pillars: readonly PillarPlan[];
   readonly loading: boolean;
   readonly chosen: readonly string[] | undefined;
@@ -777,6 +850,8 @@ function SourcesStep({
 
   return (
     <div className="flex flex-col gap-4">
+      <JourneyChoice value={journey ?? 'guided'} onChange={onJourney} />
+
       <p className="wa-body-compact text-wa-text-secondary max-w-prose">{describePillars(chosen, pillars.length)}</p>
 
       <div className="flex flex-wrap gap-2">
@@ -1000,10 +1075,12 @@ function PoliciesStep() {
   );
 }
 
-function ConfirmStep({
+/** Everything in one place before it is written. Exported so the summary is tested on its own. */
+export function ConfirmStep({
   state,
   definition,
   pillarCount,
+  journey,
   chosen,
   targets,
   pillarTitle,
@@ -1019,6 +1096,8 @@ function ConfirmStep({
   readonly state?: SetupDraft;
   readonly definition?: AssessmentDefinition;
   readonly pillarCount: number;
+  /** Undefined until chosen, and confirmed as guided, which is what it becomes. */
+  readonly journey: Journey | undefined;
   readonly chosen: readonly string[] | undefined;
   readonly targets: readonly DraftTarget[];
   readonly pillarTitle: (pillarId: string) => string;
@@ -1082,6 +1161,7 @@ function ConfirmStep({
             }
           />
           <Fact label="Reads" value={`${String(state.lookbackDays ?? 0)} days of history`} />
+          <Fact label="Journey" value={describeJourney(journey)} />
           <Fact label="Pillars" value={describePillars(chosen, pillarCount)} />
           {/* Listed rather than counted. This is the last thing read before the button, and "1
               commitment" is the one fact about a commitment that leaves out the commitment. */}
@@ -1121,6 +1201,74 @@ function ConfirmStep({
         </Link>
       </div>
     </div>
+  );
+}
+
+/**
+ * What the setup ends on: the assessment exists, and the next thing is to run it.
+ *
+ * "Run it now" is the same start as the Start page's — select it, start its run, go where its journey
+ * continues — so a person who used the setup and a person who used the one-action start arrive in the
+ * same place. The list is still one link away, for the person who made this to run another day.
+ */
+function SetupSaved({ definition }: { readonly definition: AssessmentDefinition }) {
+  const starter = useJourneyStart();
+  return <SetupSavedView definition={definition} starter={starter} />;
+}
+
+/** The success state as a function of its props, so its markup is tested without a provider. */
+export function SetupSavedView({
+  definition,
+  starter,
+}: {
+  readonly definition: AssessmentDefinition;
+  readonly starter: Pick<JourneyStart, 'run' | 'working' | 'attempt' | 'phase' | 'failure' | 'dismiss'>;
+}) {
+  const journey = journeyOfDefinition(definition);
+  const copy = describeSaved(definition);
+  const run = (): void => {
+    if (starter.working) return;
+    starter.run(definition.id, journey);
+  };
+
+  return (
+    <CustomerPage>
+      <AssessmentJourney current="collect" detail="The assessment is prepared. Collecting its evidence is next." />
+      <Surface tone="task" label="Assessment saved">
+        <div className="flex flex-col items-start gap-4 px-6 py-6" data-saved={definition.id}>
+          <CircleCheck aria-hidden className="h-8 w-8 text-wa-success" />
+          <h2 className="wa-type-page">{copy.title}</h2>
+          <p className="max-w-prose text-wa-text-secondary">{copy.detail}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="wa-customer-primary-action"
+              aria-busy={starter.working || undefined}
+              aria-disabled={starter.working || undefined}
+              onClick={run}
+            >
+              {starter.working ? 'Starting the run…' : 'Run it now'}
+            </button>
+            <Link className="wa-customer-secondary-action" to="/definitions">
+              See all assessments
+            </Link>
+          </div>
+          {starter.working && starter.phase != null && (
+            <p role="status" className="text-wa-text-secondary">
+              {describePhase(starter.phase)}
+            </p>
+          )}
+          {starter.failure != null && (
+            <JourneyNotice
+              failure={starter.failure}
+              {...(starter.attempt != null ? { attempt: starter.attempt } : {})}
+              onDismiss={starter.dismiss}
+              onRetry={(attempt) => starter.run(attempt.definitionId, attempt.journey)}
+            />
+          )}
+        </div>
+      </Surface>
+    </CustomerPage>
   );
 }
 

@@ -1,10 +1,11 @@
-import { DefinitionError, archive, currentVersion, define, resolveScope, revise, unarchive } from "../define/definition.js";
+import { DefinitionError, JourneyHasAnswersError, archive, becomesAutomated, currentVersion, define, isJourney, journeyFrom, resolveScope, revise, unarchive } from "../define/definition.js";
 import { DefinitionConflict } from "../define/store.js";
 import { SetupError, ready, resumeAt, standingOf, troubles } from "../define/setup.js";
 import { preflight } from "../define/preflight.js";
 //#region server/api/definition-routes.ts
 const NO_STORE = "This installation is not keeping assessment definitions, so there is nowhere to put one. Bind a database and restart, and the definitions you create will survive a deploy.";
 const NO_DRAFTS = "This installation is not keeping unfinished assessments, so leaving this page loses what you have written. Bind a database and restart, and you will be able to come back to it.";
+const ANSWERS_UNREADABLE = "The answers recorded against this assessment could not be read, so whether it can become automated is not known. Nothing was changed. Retry, and check the database connection if it keeps failing.";
 /**
 * A lookback the preview passes to `resolveScope` and that `resolveScope` never reads.
 *
@@ -137,7 +138,14 @@ function registerDefinitionRoutes(app, options) {
 			const revision = revisionFrom(body);
 			if (revision.measurement != null) measurable(revision.measurement, options);
 			targetable(revision.targets, options);
-			const revised = revise(existing, revision, now(), actor);
+			let answers;
+			if (becomesAutomated(existing, revision)) try {
+				answers = await options.answersOnRecord?.(id) ?? [];
+			} catch {
+				await refuse(response, permission.act, 503, "attestations-unavailable", ANSWERS_UNREADABLE);
+				return;
+			}
+			const revised = revise(existing, revision, now(), actor, answers);
 			const added = revised.versions.at(-1);
 			if (added == null) throw new DefinitionError("The revision produced no version.");
 			await store.appendVersion(id, added);
@@ -611,6 +619,14 @@ function respond(response, cause, options) {
 		});
 		return;
 	}
+	if (cause instanceof JourneyHasAnswersError) {
+		response.status(409).json({
+			error: cause.kind,
+			message: cause.message,
+			answersOnRecord: cause.answers
+		});
+		return;
+	}
 	if (cause instanceof SetupError || cause instanceof DefinitionError) {
 		response.status(400).json({
 			error: "invalid-definition",
@@ -656,6 +672,7 @@ async function presentDraft(draft, options) {
 		...draft.lookbackDays != null ? { lookbackDays: draft.lookbackDays } : {},
 		...draft.pillars != null ? { pillars: draft.pillars } : {},
 		...draft.targets != null ? { targets: draft.targets } : {},
+		...draft.journey != null ? { journey: draft.journey } : {},
 		...draft.note != null ? { note: draft.note } : {},
 		savedAt: draft.savedAt.toISOString(),
 		...name != null ? { definitionName: name } : {},
@@ -720,7 +737,7 @@ async function read(options, id) {
 */
 function draftContentFrom(body, author, savedAt) {
 	const raw = asObject(body);
-	const { definitionId, fromVersion, name, purpose, owners, lookbackDays, pillars, note } = raw;
+	const { definitionId, fromVersion, name, purpose, owners, lookbackDays, pillars, journey, note } = raw;
 	if (definitionId != null && typeof definitionId !== "string") throw new SetupError("A revision names the assessment it revises by id.");
 	if (typeof definitionId === "string" && definitionId.trim() === "") throw new SetupError("A revision names the assessment it revises by id. Leave the id out altogether for a new assessment rather than sending an empty one.");
 	if (definitionId != null && fromVersion == null) throw new SetupError("A revision has to say which version it was started from, so it can be told later that somebody else has changed the assessment since.");
@@ -731,6 +748,7 @@ function draftContentFrom(body, author, savedAt) {
 	if (lookbackDays != null && typeof lookbackDays !== "number") throw new SetupError("A lookback is a number of days.");
 	if (pillars != null && !isStrings(pillars)) throw new SetupError("Pillars are named by their ids.");
 	if (note != null && typeof note !== "string") throw new SetupError("A note is a sentence.");
+	if (journey != null && !isJourney(journey)) throw new SetupError("An assessment is either guided or automated, so a draft holds one of those two.");
 	const scope = draftScopeFrom(raw.scope);
 	const targets = draftTargetsFrom(raw.targets);
 	return {
@@ -744,6 +762,7 @@ function draftContentFrom(body, author, savedAt) {
 		...lookbackDays != null ? { lookbackDays } : {},
 		...pillars != null ? { pillars } : {},
 		...targets != null ? { targets } : {},
+		...journey != null ? { journey } : {},
 		...note != null ? { note } : {},
 		savedAt
 	};
@@ -834,6 +853,7 @@ function presentVersion(version) {
 			atLeast: target.atLeast,
 			by: target.by.toISOString()
 		})) } : {},
+		...version.journey != null ? { journey: version.journey } : {},
 		...version.note != null ? { note: version.note } : {}
 	};
 }
@@ -850,19 +870,23 @@ function asObject(body) {
 */
 function draftFrom(body) {
 	const raw = asObject(body);
+	const journey = journeyFrom(raw.journey);
 	return {
 		measurement: measurementFrom(raw.measurement),
 		attribution: attributionFrom(raw.attribution),
-		...raw.targets != null ? { targets: targetsFrom(raw.targets) } : {}
+		...raw.targets != null ? { targets: targetsFrom(raw.targets) } : {},
+		...journey != null ? { journey } : {}
 	};
 }
 function revisionFrom(body) {
 	const note = body.note;
-	if (body.measurement == null && body.attribution == null && body.targets == null) throw new DefinitionError("A revision has to change the measurement, the attribution or the targets.");
+	if (body.measurement == null && body.attribution == null && body.targets == null && body.journey == null) throw new DefinitionError("A revision has to change the measurement, the attribution, the targets or the journey.");
+	const journey = journeyFrom(body.journey);
 	return {
 		...body.measurement != null ? { measurement: measurementFrom(body.measurement) } : {},
 		...body.attribution != null ? { attribution: attributionFrom(body.attribution) } : {},
 		...body.targets != null ? { targets: targetsFrom(body.targets) } : {},
+		...journey != null ? { journey } : {},
 		...typeof note === "string" ? { note } : {}
 	};
 }

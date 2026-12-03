@@ -44,6 +44,8 @@ import { InvalidAttestationError, draftFrom } from '../attest/attestation.js';
 import { registerAttestation } from '../attest/register.js';
 import type { AttestationStore } from '../attest/store.js';
 import type { CatalogueControl } from '../catalogue/catalogue.js';
+import { humanEvidenceRefusal } from '../define/definition.js';
+import type { DefinitionStore } from '../define/store.js';
 import type { Scan } from '../scan/scan.js';
 import type { ScanSummary } from '../scan/store.js';
 import { assessmentOf } from './assessment-query.js';
@@ -65,6 +67,16 @@ export interface ReviewRouteOptions {
    */
   readonly attestations?: AttestationStore;
   readonly control?: (id: string) => CatalogueControl | undefined;
+  /**
+   * Where the assessment a review belongs to is read, for the one question a review cannot answer itself:
+   * whether that assessment takes answers at all.
+   *
+   * A review copies its assessment's id from the run and nothing about the journey, and copying it would
+   * be the wrong answer anyway: the journey that matters is the one the assessment is on now, because an
+   * answer recorded here is read by every later run of it. Absent means nothing is refused for its
+   * journey, which is what a review on an install that keeps no definitions has always done.
+   */
+  readonly definitions?: DefinitionStore;
   /** The catalogue's own cadence for a requirement, so an answer stands for as long as it was asked for. */
   readonly cadenceDays?: (spec: CatalogueControl) => number | undefined;
   /** Human-answerable controls for the reviewed run, in catalogue order. */
@@ -557,6 +569,19 @@ export function registerReviewRoutes(app: Application, options: ReviewRouteOptio
       const boundary = reviewWriteRefusal(assembled.review, pillarId, options.pillars);
       if (boundary != null) {
         await refuse(response, act, boundary.status, boundary.error, boundary.message);
+        return;
+      }
+
+      // An automated assessment takes no answers, from a review any more than from the Answers page, and
+      // the refusal is the same one. Confirm and skip are not asked this: neither records an answer, and
+      // skipping every pillar is how an automated assessment publishes.
+      const assessment =
+        assembled.review.definitionId == null
+          ? undefined
+          : await options.definitions?.get(assembled.review.definitionId);
+      const excluded = assessment == null ? undefined : humanEvidenceRefusal(assessment);
+      if (excluded != null) {
+        await refuse(response, act, 409, excluded.kind, excluded.message);
         return;
       }
 

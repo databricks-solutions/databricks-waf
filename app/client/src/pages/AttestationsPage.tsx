@@ -1,3 +1,4 @@
+import { journeyOf } from '../api/assessment-choice';
 // The requirements no telemetry can reach, and the answers to them.
 //
 // Eighty-two of the catalogue's requirements are about practice rather than configuration: whether
@@ -75,7 +76,7 @@ const SEVERITY_RANK: Readonly<Record<Severity, number>> = {
 };
 
 export function AttestationsPage() {
-  const { pillarTitle } = useAssessment();
+  const { pillarTitle, selected: selectedAssessment } = useAssessment();
   const [params, setParams] = useSearchParams();
   const runId = params.get('runId');
   const definitionId = params.get('definitionId');
@@ -367,6 +368,7 @@ export function AttestationsPage() {
                 />
               ) : (
                 <QuestionPane
+                  readOnly={journeyOf(selectedAssessment) === 'automated'}
                   key={selected.controlId}
                   requirement={selected}
                   pillar={pillarTitle(selected.pillarId)}

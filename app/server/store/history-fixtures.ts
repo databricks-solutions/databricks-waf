@@ -192,7 +192,12 @@ export function risks(controlId: string, revisions: number, seed: number): reado
 }
 
 /** One assessment definition with `revisions` versions, which is what the versions table holds. */
-export function definition(id: string, revisions: number, seed: number, pillars: readonly string[]): AssessmentDefinition {
+export function definition(
+  id: string,
+  revisions: number,
+  seed: number,
+  pillars: readonly string[]
+): AssessmentDefinition {
   const versions: DefinitionVersion[] = [];
   for (let index = 0; index < revisions; index += 1) {
     const createdAt = new Date(START.getTime() + (seed + index) * 30 * DAY_MS);
@@ -223,6 +228,9 @@ export function definition(id: string, revisions: number, seed: number, pillars:
         atLeast: 60 + ((seed + at) % 35),
         by: new Date(createdAt.getTime() + (90 + at * 30) * DAY_MS),
       })),
+      // One journey per assessment rather than one per version: a switch is a rare decision, and a
+      // history that changed journey on every revision would not be one an install accumulates.
+      journey: seed % 3 === 0 ? 'automated' : 'guided',
       // Absent on the first version, which changed nothing — the field's own rule.
       ...(index === 0 ? {} : { note: prose(180, seed + index) }),
     });
@@ -241,7 +249,13 @@ export function plan(id: string, seed: number): ImprovementPlan {
     createdBy: owner(seed),
     createdAt: new Date(START.getTime() + seed * 30 * DAY_MS),
     ...(seed % 4 === 0
-      ? { closed: { at: new Date(START.getTime() + (seed * 30 + 200) * DAY_MS), by: owner(seed), reason: prose(120, seed) } }
+      ? {
+          closed: {
+            at: new Date(START.getTime() + (seed * 30 + 200) * DAY_MS),
+            by: owner(seed),
+            reason: prose(120, seed),
+          },
+        }
       : {}),
     revision: 0,
   };
@@ -258,7 +272,7 @@ export function actions(
   planId: string,
   controlIds: readonly string[],
   revisions: number,
-  seed: number,
+  seed: number
 ): readonly ImprovementAction[] {
   const id = randomUUID();
   const states = ['draft', 'planned', 'in-progress', 'blocked', 'ready-for-validation', 'verified'] as const;
