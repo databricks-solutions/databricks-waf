@@ -192,7 +192,10 @@ export function StartView({
       <div className="wa-start-page">
         <div className="wa-start-intro">
           <div>
-            <p className="wa-start-eyebrow">DATABRICKS WELL-ARCHITECTED</p>
+            <div className="wa-start-brand">
+              <img src="/brand/databricks-mark.svg" alt="" aria-hidden="true" />
+              <span>Databricks Well-Architected</span>
+            </div>
             <h1>Assess your platform</h1>
             <p>See where you stand across seven pillars, then plan what to improve.</p>
             <span className="wa-start-assurance">

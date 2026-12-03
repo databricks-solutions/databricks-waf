@@ -2202,14 +2202,25 @@ describe.skipIf(!bound)('the run record against a real Lakebase database', () =>
         )
         .finally(() => (settled = true));
 
-      // Long enough for a statement that was not waiting to have answered, and the lock table agrees: a
-      // second backend is queued on the advisory lock rather than running.
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      expect(settled).toBe(false);
-      expect(await waitingOnAdvisoryLocks()).toBe(1);
-
-      release();
-      await first;
+      // Observe the second backend reaching the lock. Remote round trips can exceed a fixed sleep.
+      // Always release the held transaction, including when the observation fails, so later tests
+      // can acquire the same lock and the database never waits for an idle-transaction timeout.
+      try {
+        await vi.waitFor(
+          async () => {
+            expect(await waitingOnAdvisoryLocks()).toBe(1);
+            expect(settled).toBe(false);
+          },
+          { timeout: 15_000, interval: 100 }
+        );
+      } finally {
+        release();
+        try {
+          await first;
+        } finally {
+          await second;
+        }
+      }
       const outcome = await second;
 
       // It read the committed row after the wait, saw its lease live, and refused naming it.
@@ -2233,11 +2244,13 @@ describe.skipIf(!bound)('the run record against a real Lakebase database', () =>
       });
       await holding;
 
-      const advisory = await otherStore.open({ ...opening('live-admit-3', 'live-admit-key-3'), kind: 'advisory' });
-
-      expect(advisory.created).toBe(true);
-      release();
-      await first;
+      try {
+        const advisory = await otherStore.open({ ...opening('live-admit-3', 'live-admit-key-3'), kind: 'advisory' });
+        expect(advisory.created).toBe(true);
+      } finally {
+        release();
+        await first;
+      }
     });
 
     it('lets exactly one of two opens issued together through, whichever connection gets there first', async () => {

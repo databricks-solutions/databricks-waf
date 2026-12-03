@@ -176,7 +176,7 @@ export function JourneyChooser({
                   <PillarPicker pillars={pillars} questions={questions} chosen={chosen} onChosen={setChosen} />
                 )}
                 {guided && count != null && (
-                  <span className="wa-start-question-count">{count} questions available · answers save as you go</span>
+                  <span className="wa-start-question-count">{count} questions available. Answers save as you go.</span>
                 )}
                 {!guided && <span className="wa-start-question-count">Switch to Guided to add answers later.</span>}
               </div>
@@ -185,7 +185,7 @@ export function JourneyChooser({
         })}
       </div>
       <p className="wa-start-defaults">
-        New assessments: all visible workspaces · {pillars.length || 'all'} pillars · {lookbackDays} days.
+        New assessments cover all visible workspaces, {pillars.length || 'all'} pillars and {lookbackDays} days.
         <Link to="/definitions/setup">Customize scope</Link>
       </p>
       <div className="wa-start-feedback" role="status" aria-live="polite">
