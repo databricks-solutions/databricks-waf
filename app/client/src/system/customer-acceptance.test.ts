@@ -21,10 +21,10 @@ describe('the local customer-system acceptance matrix', () => {
     expect(new Set(CUSTOMER_ACCEPTANCE_CASES.map((one) => one.id)).size).toBe(CUSTOMER_ACCEPTANCE_CASES.length);
   });
 
-  it('renders every case in both themes at the supported desktop and laptop widths', () => {
-    expect(CUSTOMER_ACCEPTANCE_WIDTHS.map((one) => one.width)).toEqual([1512, 1280]);
+  it('renders every case in both themes at the supported desktop, laptop, tablet and phone widths', () => {
+    expect(CUSTOMER_ACCEPTANCE_WIDTHS.map((one) => one.width)).toEqual([1512, 1280, 860, 375]);
     expect(CUSTOMER_ACCEPTANCE_THEMES).toEqual(['light', 'dark']);
-    expect(CUSTOMER_ACCEPTANCE_RENDER_COUNT).toBe(124);
+    expect(CUSTOMER_ACCEPTANCE_RENDER_COUNT).toBe(248);
   });
 
   it('uses development-only preview routes rather than customer or workspace writes', () => {

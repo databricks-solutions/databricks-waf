@@ -71,7 +71,7 @@ function Layout() {
 
       {/* min-h-0 so the scrolling region below can be shorter than its content rather than growing
           the column past the viewport, which is what would put the scrollbar back on the document. */}
-      <div className="flex min-h-0 min-w-0 flex-col">
+      <div className="wa-workspace flex min-h-0 min-w-0 flex-col">
         <ReviewHeader
           menu={
             // The chrome column is gone below 900px, so the sheet is the only route to the other pages.
@@ -91,16 +91,19 @@ function Layout() {
                 </SheetHeader>
                 <nav className="flex flex-col gap-4 p-3" aria-label="Customer tasks">
                   <NavLink to="/overview" end className="wa-mobile-task" onClick={() => setMobileNavRequested(false)}>
-                    <span className="col-span-2 font-semibold">Dashboard</span>
+                    <span className="col-span-2 font-semibold">Overview</span>
                     <span className="wa-caption col-span-2 text-wa-text-secondary">
                       Posture, coverage and the most important change across the estate
                     </span>
+                  </NavLink>
+                  <NavLink to="/report" className="wa-mobile-task" onClick={() => setMobileNavRequested(false)}>
+                    <span className="col-span-2 font-semibold">Report</span>
                   </NavLink>
                   {PRIMARY_TASKS.map((task) => (
                     <section key={task.label} className="flex flex-col gap-1">
                       <NavLink to={task.to} className="wa-mobile-task" onClick={() => setMobileNavRequested(false)}>
                         <task.icon aria-hidden className="h-4 w-4" />
-                        <span className="font-semibold">{task.label}</span>
+                        <span className="font-semibold">{task.label === 'Investigate' ? 'Findings' : task.label}</span>
                         <span className="wa-caption col-span-2 pl-6 text-wa-text-secondary">{task.hint}</span>
                       </NavLink>
                       <div className="grid grid-cols-2 gap-1 pl-6">

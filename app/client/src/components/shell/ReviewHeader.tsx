@@ -43,6 +43,7 @@ import { RunInFlight } from '../RunInFlight';
 import { RunScanControl } from '../RunScanControl';
 import { ThemeToggle } from '../ThemeToggle';
 import { Palette } from './Palette';
+import { AssessmentScope } from './AssessmentScope';
 import { canonicalCustomerPath, isCustomerPreview, itemFor, taskFor } from './nav';
 import { PillarIcon } from './PillarIcon';
 import { advisoryProvenance, liveProvenance, resultProvenance, scanProvenance } from './provenance';
@@ -90,9 +91,16 @@ export function ReviewHeader({ menu }: ReviewHeaderProps) {
 
   return (
     <header className="wa-page-header">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        {menu != null && <div className="wa-nav-menu -ml-1 shrink-0">{menu}</div>}
-
+      <div className="wa-glass-toolbar">
+        {menu != null && <div className="wa-nav-menu shrink-0">{menu}</div>}
+        <AssessmentScope />
+        <span className="wa-toolbar-section">{globalOrientation ? 'Overview' : section?.label}</span>
+        <div className="wa-toolbar-actions">
+          <Palette />
+          <ThemeToggle />
+        </div>
+      </div>
+      <div className="wa-page-heading flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1">
           <nav aria-label="Breadcrumb" className="wa-caption flex flex-wrap items-center gap-1">
             <span>Well-Architected</span>
@@ -114,7 +122,9 @@ export function ReviewHeader({ menu }: ReviewHeaderProps) {
                     {section.label}
                   </Link>
                 ) : (
-                  <span className="font-medium text-wa-text-secondary">{section.label}</span>
+                  <span className="font-medium text-wa-text-secondary">
+                    {globalOrientation ? 'Overview' : section.label}
+                  </span>
                 )}
               </>
             )}
@@ -128,7 +138,19 @@ export function ReviewHeader({ menu }: ReviewHeaderProps) {
 
           <div className="mt-1 flex flex-wrap items-center gap-3">
             {onPillar && <PillarIcon pillarId={pillarId} className="h-5 w-5 text-wa-text-secondary" />}
-            <h1 className="wa-title-page text-wa-text">{leaf ?? section?.label ?? 'Well-Architected review'}</h1>
+            <h1 className="wa-title-page text-wa-text">
+              {leaf ??
+                (globalOrientation
+                  ? 'Architecture overview'
+                  : canonicalPath === '/investigate'
+                    ? 'Findings & evidence'
+                    : canonicalPath === '/improvements'
+                      ? 'Improvement workspace'
+                      : canonicalPath === '/operate'
+                        ? 'Operate with confidence'
+                        : section?.label) ??
+                'Well-Architected review'}
+            </h1>
             {/* No chip at all on a live page. The two chips each say how far the run behind the page
                 got, and there is no run behind this one — a "Complete" beside figures a scan did not
                 produce would be read as this page's own standing. */}
@@ -176,11 +198,6 @@ export function ReviewHeader({ menu }: ReviewHeaderProps) {
           tabIndex={-1}
           className="flex min-w-0 basis-full flex-wrap items-center justify-end gap-2 sm:basis-auto sm:shrink-0"
         >
-          {/* First of the four, and the only one that is about getting somewhere rather than about
-              the run. It is here because the header is where a reader looks for a search box, and
-              because ⌘K needs something on screen that says it exists. */}
-          <Palette />
-          <ThemeToggle />
           {/* The run in view, which on a historic run record is not the newest one.
               Absent on the advisory pages: this exports an assessment, and offering it beside a page
               of query shapes would hand a reader a file that does not contain what they were reading.
