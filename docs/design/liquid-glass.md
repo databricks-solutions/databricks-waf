@@ -29,7 +29,8 @@ remains the product and visual authority.
   all sections directly and uses the separate print palette.
 - Improvement work supports Board/List and action/owner/requirement filtering. Draft and Blocked
   retain their explicit states; cancelled work remains accessible. Completion claims wait for a later
-  run, and contradicted evidence remains visible even on historically verified actions.
+  assessment or advisory, and contradicted evidence remains visible even on historically verified
+  actions. Due dates preserve the calendar day chosen in the action form across time zones.
 
 The redesign changes presentation and navigation. It preserves scoring, methodology, authorization,
 evidence-sharing, lifecycle mutations and published-result immutability. It introduces no dependency,

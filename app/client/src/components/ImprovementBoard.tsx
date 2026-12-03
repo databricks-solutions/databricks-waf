@@ -9,8 +9,12 @@ import { Badge } from './ui/StatusBadge';
 const LANES: readonly { label: string; hint: string; states: readonly ActionState[] }[] = [
   { label: 'Planned', hint: 'Agreed work and drafts', states: ['draft', 'planned'] },
   { label: 'In progress', hint: 'Active work and blockers', states: ['in-progress', 'blocked'] },
-  { label: 'Waiting on a run', hint: 'Completion claimed; evidence pending', states: ['ready-for-validation'] },
-  { label: 'Verified', hint: 'A later run verified the claim', states: ['verified'] },
+  {
+    label: 'Waiting on evidence',
+    hint: 'A later assessment or advisory verifies the claim',
+    states: ['ready-for-validation'],
+  },
+  { label: 'Verified', hint: 'Later evidence verified the claim', states: ['verified'] },
 ];
 
 /** A read-only projection of the existing action lifecycle. State changes stay in the action record. */
@@ -113,7 +117,9 @@ function ActionCard({ action }: { readonly action: ImprovementAction }) {
         {action.controlIds.length === 0 ? 'Specialist opportunity' : action.controlIds.join(' · ')}
       </p>
       <Badge tone={STATE_TONE[action.state]} Icon={STATE_ICON[action.state]}>
-        {STATE_LABEL[action.state]}
+        {action.state === 'ready-for-validation' && action.controlIds.length === 0
+          ? 'Waiting on an advisory'
+          : STATE_LABEL[action.state]}
       </Badge>
       {action.agreement === 'contradicted' && (
         <p className="wa-action-card-contradicted">Latest evidence still fails</p>
@@ -127,7 +133,7 @@ function ActionCard({ action }: { readonly action: ImprovementAction }) {
           <CalendarDays aria-hidden className="h-3.5 w-3.5" />
           {action.due == null
             ? 'No due date'
-            : new Date(action.due).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+            : new Date(action.due).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })}
           {action.lateness === 'overdue' ? ' · Overdue' : ''}
         </span>
       </div>
