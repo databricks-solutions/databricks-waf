@@ -1,3 +1,4 @@
+import { isJourney } from "./definition.js";
 import { newestFirst, targetOf } from "./setup-store.js";
 //#region server/define/setup-postgres-store.ts
 var PostgresSetupDraftStore = class {
@@ -74,7 +75,7 @@ function revive(row) {
 	const candidate = raw;
 	const savedAt = new Date(candidate.savedAt);
 	if (Number.isNaN(savedAt.getTime())) return void 0;
-	const { name, purpose, owners, lookbackDays, pillars, note, fromVersion } = candidate;
+	const { name, purpose, owners, lookbackDays, pillars, journey, note, fromVersion } = candidate;
 	const scope = scopeOf(candidate.scope);
 	const targets = targetsOf(candidate.targets);
 	return {
@@ -88,6 +89,7 @@ function revive(row) {
 		...typeof lookbackDays === "number" ? { lookbackDays } : {},
 		...isStrings(pillars) ? { pillars } : {},
 		...targets != null ? { targets } : {},
+		...isJourney(journey) ? { journey } : {},
 		...typeof note === "string" ? { note } : {},
 		savedAt
 	};

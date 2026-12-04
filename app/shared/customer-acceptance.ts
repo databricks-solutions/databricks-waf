@@ -21,11 +21,14 @@ export type OperatePreviewState = (typeof OPERATE_PREVIEW_STATES)[number];
 export const CUSTOMER_ACCEPTANCE_WIDTHS = [
   { name: 'desktop', width: 1512, height: 845 },
   { name: 'laptop', width: 1280, height: 800 },
+  { name: 'tablet', width: 860, height: 900 },
+  { name: 'phone', width: 375, height: 812 },
 ] as const;
 
 export const CUSTOMER_ACCEPTANCE_THEMES = ['light', 'dark'] as const;
 
 export const CUSTOMER_ACCEPTANCE_SURFACES = [
+  { surface: 'start', states: ['first', 'returning', 'blocked'] },
   { surface: 'dashboard', states: DASHBOARD_PREVIEW_STATES },
   { surface: 'assess', states: ASSESS_PREVIEW_STATES },
   { surface: 'investigate', states: CUSTOMER_PREVIEW_STATES },

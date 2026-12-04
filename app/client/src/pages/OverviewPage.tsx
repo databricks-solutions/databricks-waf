@@ -1,8 +1,10 @@
 import { Alert, AlertDescription, AlertTitle, Spinner } from '@databricks/appkit-ui/react';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { continuationPath, resultReportPath } from '../assessment-continuation';
+import { journeyOf } from '../api/assessment-choice';
+import { usePublishAutomated, reviewPillarIds } from '../api/publish';
 import { useAssessment } from '../api/assessment-context';
 import {
   useDecisions,
@@ -14,13 +16,18 @@ import {
   useReviewForRun,
 } from '../api/hooks';
 import { summariseChanges } from '../components/change-language';
-import { CONFIDENCE_LABEL, confidenceOf, estateCoverage } from '../components/coverage';
+import {
+  CONFIDENCE_LABEL,
+  confidenceOf,
+  confidenceSentence,
+  estateCoverage,
+  pillarCoverage,
+  postureOf,
+} from '../components/coverage';
 import { evidenceGaps, pillarList } from '../components/evidence-gaps';
 import { affectedPhrase, splitFindings, type RankedFinding } from '../components/finding-rank';
 import { tooLittleMeasured } from '../components/score-range';
-import { ScoreStrip } from '../components/ScoreStrip';
 import { ActionPanel } from '../components/system/ActionPanel';
-import { Signal } from '../components/system/Signal';
 import { CustomerPage, Surface } from '../components/system/Surface';
 import { TechnicalDisclosure } from '../components/system/TechnicalDisclosure';
 import { UnpublishedSummary } from '../components/UnpublishedSummary';
@@ -43,6 +50,8 @@ export function OverviewPage() {
     scanError,
     controlOf,
     pillarTitle,
+    selected,
+    choices,
   } = useAssessment();
   const history = useResultHistory();
   const plan = usePlan();
@@ -56,6 +65,16 @@ export function OverviewPage() {
   );
   const resultChanges = useResultChanges(result?.id ?? '');
   const pillars = catalogue?.pillars ?? [];
+  const latestChoice = choices.find((one) => one.id === latestRun?.stamp.definition?.id);
+  const journey = journeyOf(latestChoice ?? selected);
+  const publishing = usePublishAutomated(undefined, latestRun?.id);
+  const publishPillars =
+    latestReview.data == null
+      ? []
+      : reviewPillarIds(
+          latestReview.data,
+          pillars.map((one) => one.id)
+        );
 
   const decisionByControl = useMemo(
     () => new Map((decisions.data?.decisions ?? []).map((decision) => [decision.controlId, decision])),
@@ -128,9 +147,17 @@ export function OverviewPage() {
 
       {latestRun != null && (scan == null || latestRun.id !== scan.id) && error == null && !loading && !scanning && (
         <UnpublishedSummary
+          journey={journey}
+          publish={{
+            ...publishing,
+            ready: latestReview.data != null && publishPillars.length > 0 && !latestReview.loading,
+            publish: () => {
+              if (latestReview.data != null) publishing.run(latestReview.data, publishPillars);
+            },
+          }}
           scan={latestRun}
           pillars={pillars}
-          review={latestReview.data}
+          review={publishing.review ?? latestReview.data}
           reviewLoading={latestReview.loading}
           reviewIssue={latestReview.error ?? latestReview.reason}
           requirements={attestations.data?.requirements}
@@ -237,21 +264,20 @@ export function PublishedDashboard({
     <>
       <DashboardPosture scan={scan} resultId={resultId} definitionId={scan.stamp.definition?.id ?? null} />
 
-      <DashboardPriority scan={scan} gaps={gaps} first={queue[0]} control={control} actions={actions} />
-
-      <div className="wa-dashboard-work-grid">
-        <DashboardActionQueue queue={queue} held={held} />
+      <div className="wa-overview-priority-grid">
+        <DashboardPriority scan={scan} gaps={gaps} first={queue[0]} control={control} actions={actions} />
+        <DashboardEvidence scan={scan} />
+      </div>
+      <div className="wa-overview-detail-grid">
+        <DashboardPillars scan={scan} pillars={pillars} />
         <div className="wa-dashboard-context-stack">
-          {changes != null && (
-            <DashboardChanges scan={scan} history={history} loading={changes.loading} lines={changes.lines} />
-          )}
+          <DashboardActionQueue queue={queue} held={held} />
           <DashboardMeasurementGaps gaps={gaps} />
         </div>
       </div>
-
-      <TechnicalDisclosure label="Posture by pillar" hint={`${String(pillars.length)} framework pillars`} open>
-        <ScoreStrip scan={scan} history={history} pillars={pillars} />
-      </TechnicalDisclosure>
+      {changes != null && (
+        <DashboardChanges scan={scan} history={history} loading={changes.loading} lines={changes.lines} />
+      )}
     </>
   );
 }
@@ -419,62 +445,135 @@ export function DashboardPosture({
   const unmet = scan.score.counts.fail + scan.score.counts.partial;
 
   return (
-    <Surface
-      tone="raised"
-      title="Current estate posture"
-      description={`Published ${new Date(scan.finishedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`}
-      action={
-        resultId == null ? null : (
-          <Link className="wa-customer-secondary-action" to={resultReportPath(resultId, definitionId)}>
-            Open report <ArrowRight aria-hidden className="h-4 w-4" />
-          </Link>
-        )
-      }
-    >
-      <div className="wa-dashboard-posture">
-        <div className="wa-dashboard-coverage">
-          <p className="wa-type-eyebrow">Assessment coverage</p>
-          <p className="wa-dashboard-coverage-value">{Math.round(coverage.percent)}%</p>
-          <p className="wa-dashboard-coverage-copy">
-            {coverage.assessed.toLocaleString()} of {coverage.applicable.toLocaleString()} applicable requirements were
+    <Surface tone="task" label="Current estate posture">
+      <div className="wa-overview-metrics" data-directional={directional}>
+        <div className="wa-overview-metric wa-overview-score">
+          <p className="wa-type-eyebrow">Measured posture</p>
+          <p className="wa-overview-metric-value">
+            {scan.score.overall == null ? '—' : Math.round(scan.score.overall)}
+            <small> / 100</small>
+          </p>
+          <p className="wa-overview-metric-detail">
+            <ScoreDisclaimerMark /> ·{' '}
+            {directional ? 'Directional—close evidence gaps first' : 'Based on evaluated requirements'}
+          </p>
+        </div>
+        <div className="wa-overview-metric wa-overview-assessed">
+          <p className="wa-type-eyebrow">Assessed coverage</p>
+          <p className="wa-overview-metric-value" aria-label={`${Math.round(coverage.percent)}%`}>
+            {Math.round(coverage.percent)}
+            <small>%</small>
+          </p>
+          <p className="wa-overview-metric-detail">
+            {coverage.assessed.toLocaleString()} of {coverage.applicable.toLocaleString()} applicable requirements
             evaluated.
           </p>
           <div className="wa-dashboard-coverage-track" aria-hidden>
-            <span style={{ width: `${String(Math.min(100, Math.max(0, coverage.percent)))}%` }} />
+            <span style={{ width: `${Math.min(100, Math.max(0, coverage.percent))}%` }} />
           </div>
         </div>
-
-        <div className="wa-signal-grid">
-          <Signal
-            label="Measured posture"
-            value={scan.score.overall == null ? '—' : `${String(Math.round(scan.score.overall))}/100`}
-            detail={
-              <>
-                <ScoreDisclaimerMark /> ·{' '}
-                {directional ? 'Directional—close evidence gaps first' : 'Based on evaluated requirements'}
-              </>
-            }
-            tone={directional ? 'directional' : 'neutral'}
-          />
-          <Signal
-            label="Confidence"
-            value={CONFIDENCE_LABEL[confidence]}
-            detail={`${Math.round(coverage.percent)}% of applicable requirements assessed`}
-            tone={confidence === 'high' ? 'positive' : confidence === 'none' ? 'directional' : 'warning'}
-          />
-          <Signal
-            label="Unmet"
-            value={unmet.toLocaleString()}
-            detail={`${scan.score.counts.fail.toLocaleString()} not met · ${scan.score.counts.partial.toLocaleString()} partly met`}
-            tone={unmet > 0 ? 'critical' : 'positive'}
-          />
-          <Signal
-            label="Unanswered"
-            value={scan.score.counts.unmeasurable.toLocaleString()}
-            detail="Excluded from measured posture"
-            tone={scan.score.counts.unmeasurable > 0 ? 'warning' : 'positive'}
-          />
+        <div className="wa-overview-metric">
+          <p className="wa-type-eyebrow">Evidence confidence</p>
+          <p className="wa-overview-confidence-value">
+            {CONFIDENCE_LABEL[confidence]}
+            <ShieldCheck aria-hidden className="h-6 w-6" />
+          </p>
+          <p className="wa-overview-metric-detail">{confidenceSentence(coverage)}</p>
         </div>
+      </div>
+      <div className="wa-overview-metrics-foot">
+        <span>
+          Published {new Date(scan.finishedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+        </span>
+        <span>
+          {unmet.toLocaleString()} unmet · {scan.score.counts.unmeasurable.toLocaleString()} unanswered
+        </span>
+        {resultId != null && (
+          <Link className="wa-customer-tertiary-action" to={resultReportPath(resultId, definitionId)}>
+            Open report <ArrowRight aria-hidden className="h-4 w-4" />
+          </Link>
+        )}
+      </div>
+    </Surface>
+  );
+}
+
+/** Composition counts distinct scored requirements; unanswered entries use their own denominator. */
+export function DashboardEvidence({ scan }: { readonly scan: Pick<Scan, 'score'> }) {
+  const total = scan.score.scoredControls;
+  const sources = [
+    { key: 'observed', label: 'Automated observations', count: scan.score.composition.observed },
+    { key: 'attested', label: 'Human answers', count: scan.score.composition.attested },
+    { key: 'imported', label: 'Administrator imports', count: scan.score.composition['admin-collected'] },
+  ];
+  return (
+    <Surface tone="task" title="What supports the result" className="wa-overview-evidence">
+      <div className="wa-evidence-bar" aria-hidden>
+        {sources
+          .filter((source) => source.count > 0)
+          .map((source) => (
+            <span key={source.key} data-source={source.key} style={{ flex: source.count }} />
+          ))}
+      </div>
+      <dl className="wa-evidence-legend">
+        {sources.map((source) => (
+          <div key={source.key}>
+            <dt>
+              <span aria-hidden data-source={source.key} />
+              {source.label}
+            </dt>
+            <dd>
+              {source.count.toLocaleString()}
+              <small>{total === 0 ? '—' : `${Math.round((source.count / total) * 100)}%`}</small>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="wa-caption">
+        Of {total.toLocaleString()} distinct scored requirements. {scan.score.counts.unmeasurable.toLocaleString()}{' '}
+        unanswered catalogue entries remain outside the score.
+      </p>
+    </Surface>
+  );
+}
+
+function DashboardPillars({
+  scan,
+  pillars,
+}: {
+  readonly scan: Pick<Scan, 'score'>;
+  readonly pillars: readonly { readonly id: string; readonly title: string }[];
+}) {
+  return (
+    <Surface tone="task" title="Seven pillars" description="Measured posture and assessed coverage, side by side.">
+      <div className="wa-pillar-register">
+        {pillars.map((pillar) => {
+          const score = scan.score.pillars.find((entry) => entry.pillarId === pillar.id);
+          const coverage = score == null ? undefined : pillarCoverage(score);
+          const posture = coverage == null ? undefined : postureOf(score, coverage);
+          const value =
+            posture?.kind === 'scored' || posture?.kind === 'directional' ? Math.round(posture.score) : undefined;
+          return (
+            <Link
+              key={pillar.id}
+              to={`/investigate?pillar=${encodeURIComponent(pillar.id)}`}
+              className="wa-pillar-register-row"
+            >
+              <span>{pillar.title}</span>
+              <span className="wa-pillar-register-meter" aria-hidden>
+                <span style={{ width: `${value ?? 0}%` }} />
+              </span>
+              <strong>
+                {value == null ? '—' : value}
+                {posture?.kind === 'directional' && <small>Directional</small>}
+              </strong>
+              <small>
+                {coverage == null ? 'Not assessed' : `${coverage.assessed} / ${coverage.applicable} assessed`}
+              </small>
+              <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+            </Link>
+          );
+        })}
       </div>
     </Surface>
   );

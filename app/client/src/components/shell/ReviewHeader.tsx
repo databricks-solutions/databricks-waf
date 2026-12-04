@@ -43,6 +43,7 @@ import { RunInFlight } from '../RunInFlight';
 import { RunScanControl } from '../RunScanControl';
 import { ThemeToggle } from '../ThemeToggle';
 import { Palette } from './Palette';
+import { AssessmentScope } from './AssessmentScope';
 import { canonicalCustomerPath, isCustomerPreview, itemFor, taskFor } from './nav';
 import { PillarIcon } from './PillarIcon';
 import { advisoryProvenance, liveProvenance, resultProvenance, scanProvenance } from './provenance';
@@ -57,6 +58,7 @@ export function ReviewHeader({ menu }: ReviewHeaderProps) {
   const { pathname } = useLocation();
   const canonicalPath = canonicalCustomerPath(pathname);
   const preview = isCustomerPreview(pathname);
+  const onStart = canonicalPath === '/start';
   const { pillarId, scanId, resultId } = useParams<{ pillarId: string; scanId: string; resultId: string }>();
   const { scan, result, latestRun, scanning, loading: readingScan, pillarTitle, definitionId } = useAssessment();
   const { advisory, advising, loading: readingAdvisory } = useAdvisor();
@@ -90,79 +92,101 @@ export function ReviewHeader({ menu }: ReviewHeaderProps) {
 
   return (
     <header className="wa-page-header">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        {menu != null && <div className="wa-nav-menu -ml-1 shrink-0">{menu}</div>}
-
-        <div className="min-w-0 flex-1">
-          <nav aria-label="Breadcrumb" className="wa-caption flex flex-wrap items-center gap-1">
-            <span>Well-Architected</span>
-            <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
-            {task != null ? (
-              <Link to={task.to} className="font-medium text-wa-text-secondary hover:text-wa-text hover:underline">
-                {task.label}
-              </Link>
-            ) : !globalOrientation ? (
-              <span className="font-medium text-wa-text-secondary">Utilities</span>
-            ) : null}
-            {section != null && (
-              <>
-                <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
-                {/* A link only where it goes somewhere else. A breadcrumb to the page you are on is
+      <div className="wa-glass-toolbar">
+        {menu != null && <div className="wa-nav-menu shrink-0">{menu}</div>}
+        <AssessmentScope />
+        <span className="wa-toolbar-section">{globalOrientation ? 'Overview' : section?.label}</span>
+        <div className="wa-toolbar-actions">
+          <Palette />
+          <ThemeToggle />
+        </div>
+      </div>
+      {!onStart && (
+        <div className="wa-page-heading flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0 flex-1">
+            <nav aria-label="Breadcrumb" className="wa-caption flex flex-wrap items-center gap-1">
+              <span>Well-Architected</span>
+              <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
+              {task != null ? (
+                <Link to={task.to} className="font-medium text-wa-text-secondary hover:text-wa-text hover:underline">
+                  {task.label}
+                </Link>
+              ) : !globalOrientation ? (
+                <span className="font-medium text-wa-text-secondary">Utilities</span>
+              ) : null}
+              {section != null && (
+                <>
+                  <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
+                  {/* A link only where it goes somewhere else. A breadcrumb to the page you are on is
                     a click that does nothing, and the reader learns to distrust the rest. */}
-                {leaf != null ? (
-                  <Link to={section.to} className="hover:text-wa-text hover:underline">
-                    {section.label}
-                  </Link>
-                ) : (
-                  <span className="font-medium text-wa-text-secondary">{section.label}</span>
-                )}
-              </>
-            )}
-            {leaf != null && (
-              <>
-                <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
-                <span className="font-medium text-wa-text-secondary">{leaf}</span>
-              </>
-            )}
-          </nav>
+                  {leaf != null ? (
+                    <Link to={section.to} className="hover:text-wa-text hover:underline">
+                      {section.label}
+                    </Link>
+                  ) : (
+                    <span className="font-medium text-wa-text-secondary">
+                      {globalOrientation ? 'Overview' : section.label}
+                    </span>
+                  )}
+                </>
+              )}
+              {leaf != null && (
+                <>
+                  <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
+                  <span className="font-medium text-wa-text-secondary">{leaf}</span>
+                </>
+              )}
+            </nav>
 
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            {onPillar && <PillarIcon pillarId={pillarId} className="h-5 w-5 text-wa-text-secondary" />}
-            <h1 className="wa-title-page text-wa-text">{leaf ?? section?.label ?? 'Well-Architected review'}</h1>
-            {/* No chip at all on a live page. The two chips each say how far the run behind the page
+            <div className="mt-1 flex flex-wrap items-center gap-3">
+              {onPillar && <PillarIcon pillarId={pillarId} className="h-5 w-5 text-wa-text-secondary" />}
+              <h1 className="wa-title-page text-wa-text">
+                {leaf ??
+                  (globalOrientation
+                    ? 'Architecture overview'
+                    : canonicalPath === '/investigate'
+                      ? 'Findings & evidence'
+                      : canonicalPath === '/improvements'
+                        ? 'Improvement workspace'
+                        : canonicalPath === '/operate'
+                          ? 'Operate with confidence'
+                          : section?.label) ??
+                  'Well-Architected review'}
+              </h1>
+              {/* No chip at all on a live page. The two chips each say how far the run behind the page
                 got, and there is no run behind this one — a "Complete" beside figures a scan did not
                 produce would be read as this page's own standing. */}
-            {preview ? (
-              <Chip tone="neutral" Icon={CircleDashed} label="Preview data" />
-            ) : onLive ? null : onAdvisory ? (
-              <AdvisoryBadge advisory={advisory} advising={advising} />
-            ) : (
-              <StateBadge scan={shownScan} scanning={scanning} raw={!showingCustomerResult} />
-            )}
-          </div>
+              {preview ? (
+                <Chip tone="neutral" Icon={CircleDashed} label="Preview data" />
+              ) : onLive ? null : onAdvisory ? (
+                <AdvisoryBadge advisory={advisory} advising={advising} />
+              ) : (
+                <StateBadge scan={shownScan} scanning={scanning} raw={!showingCustomerResult} />
+              )}
+            </div>
 
-          {/* The scan's scope is on the line now, in the shape rather than the sentence — see
+            {/* The scan's scope is on the line now, in the shape rather than the sentence — see
               `scopeShape`. The advisory's is still a tooltip because it is a sentence the advisor
               wrote and there is no shape to reduce it to; `32f` covered the assessment's bar and
               the advisor's is the row after it. A tooltip is a poor place for a fact and it is
               where this one was, so nothing has got worse and one of the two has got better. */}
-          <p className="wa-caption mt-1" {...(onAdvisory ? { title: advisory?.scope } : {})}>
-            {/* The loading flag matters on the pages that can draw themselves before their run
+            <p className="wa-caption mt-1" {...(onAdvisory ? { title: advisory?.scope } : {})}>
+              {/* The loading flag matters on the pages that can draw themselves before their run
                 arrives — see `Waiting`. Passed on both branches rather than the one that was measured,
                 because which pages those are is a property of where their content comes from. */}
-            {preview
-              ? 'Deterministic local acceptance data · no workspace record is changed'
-              : onLive
-                ? liveProvenance()
-                : onAdvisory
-                  ? advisoryProvenance(advisory, { loading: readingAdvisory })
-                  : shownResult != null && scanId == null
-                    ? resultProvenance(shownResult)
-                    : scanProvenance(shownScan, { loading: readingScan })}
-          </p>
-        </div>
+              {preview
+                ? 'Deterministic local acceptance data · no workspace record is changed'
+                : onLive
+                  ? liveProvenance()
+                  : onAdvisory
+                    ? advisoryProvenance(advisory, { loading: readingAdvisory })
+                    : shownResult != null && scanId == null
+                      ? resultProvenance(shownResult)
+                      : scanProvenance(shownScan, { loading: readingScan })}
+            </p>
+          </div>
 
-        {/*
+          {/*
           `shrink-0` from `sm` up and not below it. The four controls are 457px of intrinsic width and
           a phone hands them 376px, so on a 390px viewport the group wrapped onto its own line, kept
           its full width anyway, and ran off the right edge — where `.wa-app`'s `overflow-x: hidden`
@@ -171,32 +195,30 @@ export function ReviewHeader({ menu }: ReviewHeaderProps) {
           unreachable on a phone, on five pages. Above `sm` the group must not shrink, because the
           title beside it has `flex-1` and would otherwise squeeze it there instead.
         */}
-        <div
-          id="run-controls"
-          tabIndex={-1}
-          className="flex min-w-0 basis-full flex-wrap items-center justify-end gap-2 sm:basis-auto sm:shrink-0"
-        >
-          {/* First of the four, and the only one that is about getting somewhere rather than about
-              the run. It is here because the header is where a reader looks for a search box, and
-              because ⌘K needs something on screen that says it exists. */}
-          <Palette />
-          <ThemeToggle />
-          {/* The run in view, which on a historic run record is not the newest one.
+          <div
+            id="run-controls"
+            tabIndex={-1}
+            className="flex min-w-0 basis-full flex-wrap items-center justify-end gap-2 sm:basis-auto sm:shrink-0"
+          >
+            {/* The run in view, which on a historic run record is not the newest one.
               Absent on the advisory pages: this exports an assessment, and offering it beside a page
               of query shapes would hand a reader a file that does not contain what they were reading.
               The advisor has no export of its own yet — noted in the plan, not papered over here. */}
-          {!preview && !onAdvisory && (
-            <ExportMenu
-              {...(resultExportable != null ? { resultId: resultExportable } : {})}
-              {...(exportRun != null ? { runId: exportRun } : {})}
-              reportTo={resultExportable != null ? resultReportPath(resultExportable, definitionId ?? null) : '/report'}
-            />
-          )}
-          {/* Whichever run this page is about. The scan control names the assessment the run answers
+            {!preview && !onAdvisory && (
+              <ExportMenu
+                {...(resultExportable != null ? { resultId: resultExportable } : {})}
+                {...(exportRun != null ? { runId: exportRun } : {})}
+                reportTo={
+                  resultExportable != null ? resultReportPath(resultExportable, definitionId ?? null) : '/report'
+                }
+              />
+            )}
+            {/* Whichever run this page is about. The scan control names the assessment the run answers
               to; the advisory one has nothing to name. See both files. */}
-          {!preview && (onAdvisory ? <RunAdvisoryControl /> : <RunScanControl />)}
+            {!preview && (onAdvisory ? <RunAdvisoryControl /> : <RunScanControl />)}
+          </div>
         </div>
-      </div>
+      )}
 
       {/*
         In the header rather than on a page, because a run in flight is true of the app and not of

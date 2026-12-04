@@ -36,7 +36,7 @@ var PostgresEventLog = class {
 	* that does not read hands the requirement to the newest one that does. Both are the exception, so
 	* what a read costs is the requirements and not the statements recorded about them.
 	*/
-	async current(scope) {
+	async current(scope, failure = "read-as-none") {
 		const { db, table, stampColumn, stampOf, revive } = this.options;
 		const operation = `read every ${this.options.noun}`;
 		try {
@@ -68,6 +68,7 @@ var PostgresEventLog = class {
 			return newestFirstBy(newest, stampOf);
 		} catch (error) {
 			this.report(operation, error);
+			if (failure === "throw") throw error;
 			return [];
 		}
 	}

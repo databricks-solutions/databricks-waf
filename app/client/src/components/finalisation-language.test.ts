@@ -158,3 +158,45 @@ describe('what may be said about answers given inside the review', () => {
     expect(words?.detail.join(' ')).toContain('1 answer was given from inside this review.');
   });
 });
+
+describe('what may be said about an automated assessment’s review', () => {
+  const published = standing({
+    finalised: true,
+    recorded: 3,
+    expected: 3,
+    skipped: ['reliability', 'security', 'cost-optimisation'],
+    finalisedBy: 'owner@example.com',
+    finalisedAt: '2026-12-03T02:20:00.000Z',
+  });
+
+  it('calls a report published from automated evidence evidence only, and never says skipped', () => {
+    const words = reviewStanding(published, titleOf, 'automated');
+
+    expect(words?.label).toBe('Evidence only');
+    expect(words?.caption).toBe('Published from automated evidence. No answer from a person is part of it.');
+    expect(words?.detail[0]).toMatch(/^Published from automated evidence by owner@example.com on /);
+    expect(words?.detail).toContain(
+      'The requirements only a person can settle are not answered in this report and stay out of the score.'
+    );
+    const said = [words?.label, words?.caption, ...(words?.detail ?? [])].join(' ').toLowerCase();
+    expect(said).not.toContain('skip');
+    expect(said).not.toContain('reviewed');
+  });
+
+  it('says how far an automated report has got without calling the records skips', () => {
+    const words = reviewStanding(
+      standing({ recorded: 1, expected: 3, skipped: ['reliability'] }),
+      titleOf,
+      'automated'
+    );
+
+    expect(words?.label).toBe('Review not finished');
+    expect(words?.caption).toBe('1 of 3 pillars recorded.');
+    expect([words?.caption, ...(words?.detail ?? [])].join(' ').toLowerCase()).not.toContain('skip');
+  });
+
+  it('keeps the guided sentences unchanged when no journey is named', () => {
+    expect(reviewStanding(published, titleOf)?.label).toBe('Not reviewed');
+    expect(reviewStanding(published, titleOf)?.caption).toContain('skipped');
+  });
+});

@@ -5,7 +5,16 @@
 // click through to findings, and see the previous scan because that page loaded first.
 // Holding it once means the pages are views of the same result by construction.
 
-import { useCallback, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from 'react';
 import {
   useCatalogue,
   useCurrentResult,
@@ -29,12 +38,20 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
   const definitions = useDefinitions();
   const [chosen, setChosen] = useState<Chosen>({ kind: 'unset' });
   const choices = useMemo(() => choicesFrom(definitions.data?.definitions ?? []), [definitions.data]);
+  const historicalChoices = useMemo(() => choicesFrom(definitions.data?.definitions ?? [], true), [definitions.data]);
   const selected = selectedChoice(chosen, choices);
   const definitionId = definitionIdOf(definitions.loading, definitions.data != null, chosen, selected);
 
   return (
     <AssessmentIdContext.Provider value={definitionId}>
-      <AssessmentDataProvider setChosen={setChosen} choices={choices} selected={selected} definitionId={definitionId}>
+      <AssessmentDataProvider
+        setChosen={setChosen}
+        choices={choices}
+        historicalChoices={historicalChoices}
+        selected={selected}
+        definitionId={definitionId}
+        reloadDefinitions={definitions.reload}
+      >
         {children}
       </AssessmentDataProvider>
     </AssessmentIdContext.Provider>
@@ -45,12 +62,16 @@ function AssessmentDataProvider({
   children,
   setChosen,
   choices,
+  historicalChoices,
   selected,
   definitionId,
+  reloadDefinitions,
 }: {
   children: ReactNode;
+  reloadDefinitions: () => void;
   setChosen: Dispatch<SetStateAction<Chosen>>;
   choices: readonly AssessmentChoice[];
+  historicalChoices: readonly AssessmentChoice[];
   selected: AssessmentChoice | undefined;
   definitionId: string | null | undefined;
 }) {
@@ -112,7 +133,20 @@ function AssessmentDataProvider({
   const source = useScan(resultRecord?.runId ?? '');
   const result = useMemo(() => customerResult(resultRecord, source.data), [resultRecord, source.data]);
   const scan = result?.assessment;
+  /*
+   * A report for another assessment than the one being read is not this provider's to show.
+   *
+   * A write can land after the reader has switched assessment (a publication finishing after its page
+   * has gone, for one), and the callback it calls was captured before the switch. So the check reads
+   * the assessment as it is now, through a ref, rather than the one the callback was created under.
+   */
+  const reading = useRef(definitionId);
+  useEffect(() => {
+    reading.current = definitionId;
+  }, [definitionId]);
   const acceptResult = useCallback((accepted: AssessmentResult) => {
+    const of = accepted.finalAssessment?.definition.id;
+    if (of != null && reading.current != null && of !== reading.current) return;
     setFreshResult(accepted);
   }, []);
 
@@ -196,8 +230,10 @@ function AssessmentDataProvider({
     alsoAsking,
     definitionId,
     choices,
+    historicalChoices,
     ...(selected != null ? { selected } : {}),
     setChosen,
+    reloadDefinitions,
   };
 
   return <AssessmentContext.Provider value={value}>{children}</AssessmentContext.Provider>;

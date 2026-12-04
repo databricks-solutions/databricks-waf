@@ -89,6 +89,26 @@ describe('keeping attested answers', () => {
     expect((await answers.historyFor('OE-02-04')).map((entry) => entry.id)).toEqual(['second', 'first']);
   });
 
+  it('answers a failed read with an error for the caller that must not read it as no answers', async () => {
+    const db = new FakePostgres({
+      failOn: (sql) => (sql.startsWith('select') ? new Error('connection reset') : undefined),
+    });
+    const answers = new PostgresAttestationStore({ db });
+
+    // `current` keeps a scan going without its answers; `currentOrFail` is for a decision that cannot.
+    await expect(answers.current('d1')).resolves.toEqual([]);
+    await expect(answers.currentOrFail('d1')).rejects.toThrow('connection reset');
+  });
+
+  it('reads the same answers through either read when the table answers', async () => {
+    const { store: answers } = store();
+    await answers.record(attestation({ id: 'a1', definitionId: 'd1' }));
+    await answers.record(attestation({ id: 'a2', definitionId: 'd2' }));
+
+    expect((await answers.currentOrFail('d1')).map((one) => one.id)).toEqual(['a1']);
+    expect(await answers.currentOrFail('d1')).toEqual(await answers.current('d1'));
+  });
+
   it('says whether it survives a restart, which is the reason to prefer it', () => {
     expect(store().store.durable).toBe(true);
     expect(new InMemoryAttestationStore().durable).toBe(false);

@@ -33,7 +33,7 @@
 // The pattern is schedule-language.ts: the constraint beside the sentence, and a test that fails when
 // the sentence outgrows it. 43c, GAP-033.
 
-import type { Finalisation } from '../api/types';
+import type { AssessmentJourney, Finalisation } from '../api/types';
 
 export interface ReviewStanding {
   /**
@@ -43,7 +43,7 @@ export interface ReviewStanding {
    * at. "Reviewed" over a run with three skipped pillars would be the sentence being more specific
    * than the record under it.
    */
-  readonly label: 'Reviewed' | 'Partly reviewed' | 'Not reviewed' | 'Review not finished';
+  readonly label: 'Reviewed' | 'Partly reviewed' | 'Not reviewed' | 'Review not finished' | 'Evidence only';
   /** One line under the score. */
   readonly caption: string;
   /** The sentences behind it, for the disclosure. In reading order, none of them optional. */
@@ -58,9 +58,11 @@ export interface ReviewStanding {
  */
 export function reviewStanding(
   finalisation: Finalisation | undefined,
-  pillarTitle: (pillarId: string) => string
+  pillarTitle: (pillarId: string) => string,
+  journey: AssessmentJourney = 'guided'
 ): ReviewStanding | null {
   if (finalisation == null) return null;
+  if (journey === 'automated') return automatedStanding(finalisation, pillarTitle);
 
   const { finalised, recorded, expected, confirmed, skipped, cited, refreshed } = finalisation;
   const skips = skipped.map(pillarTitle);
@@ -88,6 +90,43 @@ export function reviewStanding(
         : [
             `${andList(skips)} ${skips.length === 1 ? 'was' : 'were'} skipped. ` +
               `Nobody confirmed ${skips.length === 1 ? 'its' : 'their'} answers in this review.`,
+          ]),
+    ],
+  };
+}
+
+/**
+ * The same facts for an automated assessment, in its own words.
+ *
+ * An automated assessment publishes by recording each pillar without a person's evidence, which the
+ * record stores as a skip. The customer did not skip anything: there was nothing to answer. So the
+ * words are "recorded from automated evidence" and "not answered", and the fields are the same ones
+ * the guided sentences read. A confirmed pillar under an automated assessment is still said as one.
+ */
+function automatedStanding(finalisation: Finalisation, pillarTitle: (pillarId: string) => string): ReviewStanding {
+  const { finalised, recorded, expected, confirmed, skipped } = finalisation;
+  const fromEvidence = skipped.map(pillarTitle);
+  return {
+    label: finalised && confirmed === 0 ? 'Evidence only' : labelFor(finalisation),
+    caption: finalised
+      ? confirmed === 0
+        ? 'Published from automated evidence. No answer from a person is part of it.'
+        : `${String(confirmed)} of ${String(expected)} pillars confirmed, ${String(skipped.length)} from automated evidence.`
+      : `${String(recorded)} of ${String(expected)} pillars recorded.`,
+    detail: [
+      finalised
+        ? `Published from automated evidence by ${finalisation.finalisedBy ?? 'somebody this app did not record'} on ${onDate(finalisation.finalisedAt)}.`
+        : `${String(recorded)} of ${String(expected)} pillars have a record, so this report is not published yet. ` +
+          'The score is what the run measured either way.',
+      ...(confirmed === 0
+        ? ['The requirements only a person can settle are not answered in this report and stay out of the score.']
+        : [
+            `${plural(confirmed, 'pillar')} confirmed, citing ${plural(finalisation.cited, 'answer')} this run already held.`,
+          ]),
+      ...(fromEvidence.length === 0 || confirmed === 0
+        ? []
+        : [
+            `${andList(fromEvidence)} ${fromEvidence.length === 1 ? 'was' : 'were'} recorded from automated evidence, with no answers from a person.`,
           ]),
     ],
   };

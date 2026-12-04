@@ -112,6 +112,12 @@ import { scoreFindings } from '../score/score.js';
 
 vi.setConfig({ testTimeout: 90_000, hookTimeout: 90_000 });
 
+// Boot runs the full migration graph over a remote connection. Multi-connection hooks and the
+// end-to-end restart scenario repeat that graph; their budget must include each network round trip.
+// Ordinary store assertions retain the ninety-second limit above.
+const BOOT_TIMEOUT_MS = 180_000;
+const LIFECYCLE_TIMEOUT_MS = 300_000;
+
 const ENDPOINT = (process.env.LAKEBASE_ENDPOINT ?? '').trim();
 const bound = ENDPOINT !== '';
 
@@ -350,7 +356,7 @@ describe.skipIf(!bound)('the stores against a real Lakebase database', () => {
 
   beforeAll(async () => {
     db = await open(SCHEMA);
-  }, 60_000);
+  }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
     if (db == null) return;
@@ -522,367 +528,371 @@ describe.skipIf(!bound)('the stores against a real Lakebase database', () => {
     ).rejects.toMatchObject({ constraint: 'assessment_results_definition_version_fk' });
   });
 
-  it('locks and projects a Version 2 result atomically, preserving retry identity and rolling back failure', async () => {
-    const definitions = new PostgresDefinitionStore({ db });
-    const definition = define(
-      {
-        measurement: { scope: { kind: 'account' }, lookbackDays: 30 },
-        attribution: { name: 'Live projected assessment', owners: ['someone@example.com'] },
-      },
-      'live-projected-definition',
-      new Date('2026-07-28T00:00:00.000Z'),
-      'someone@example.com'
-    );
-    await definitions.create(definition);
-    const version = definition.versions[0];
-    if (version == null) throw new Error('The projected definition has no first version.');
-    const definitionIdentity = {
-      id: definition.id,
-      version: version.version,
-      fingerprint: version.fingerprint,
-    };
-
-    const scans = new PostgresScanStore({ db });
-    const source = projectionScan(definitionIdentity);
-    await scans.save(source);
-    const evidence = projectionAttestation(definition.id);
-    await new PostgresAttestationStore({ db }).record(evidence);
-
-    const reviews = new PostgresReviewStore({
-      db,
-      pillars: projectionPillars,
-      projector: projectionProjector,
-      newId: () => 'live-projected-result',
-    });
-    const review = opened({
-      id: 'live-projected-review',
-      runId: source.id,
-      openedBy: 'someone@example.com',
-      openedAt: new Date('2026-07-29T00:06:00.000Z'),
-      definitionId: definitionIdentity.id,
-      definitionVersion: definitionIdentity.version,
-      definitionFingerprint: definitionIdentity.fingerprint,
-    });
-    await reviews.open(review);
-    for (const pillarId of projectionPillars.filter((one) => one !== projectionControl.pillarId)) {
-      await reviews.record(
-        skipped(
-          {
-            id: `live-projected-decision-${pillarId}`,
-            reviewId: review.id,
-            runId: review.runId,
-            pillarId,
-            by: 'someone@example.com',
-            at: new Date('2026-07-29T00:07:00.000Z'),
-          },
-          projectionPillars
-        )
+  it(
+    'preserves result identity across concurrency, restart and rollback',
+    async () => {
+      const definitions = new PostgresDefinitionStore({ db });
+      const definition = define(
+        {
+          measurement: { scope: { kind: 'account' }, lookbackDays: 30 },
+          attribution: { name: 'Live projected assessment', owners: ['someone@example.com'] },
+        },
+        'live-projected-definition',
+        new Date('2026-07-28T00:00:00.000Z'),
+        'someone@example.com'
       );
-    }
-    const terminal = confirmed(
-      {
-        id: `live-projected-decision-${projectionControl.pillarId}`,
-        reviewId: review.id,
-        runId: review.runId,
-        pillarId: projectionControl.pillarId,
-        by: 'someone@example.com',
-        at: new Date('2026-07-29T00:08:00.000Z'),
-        attestationIds: [evidence.id],
-      },
-      projectionPillars
-    );
+      await definitions.create(definition);
+      const version = definition.versions[0];
+      if (version == null) throw new Error('The projected definition has no first version.');
+      const definitionIdentity = {
+        id: definition.id,
+        version: version.version,
+        fingerprint: version.fingerprint,
+      };
 
-    const [first, concurrent] = await (async () => {
-      const concurrentDb = await open(SCHEMA);
-      try {
-        const concurrentReviews = new PostgresReviewStore({
-          db: concurrentDb,
-          pillars: projectionPillars,
-          projector: projectionProjector,
-          newId: () => 'live-projected-result',
-        });
-        return await Promise.all([reviews.record(terminal), concurrentReviews.record(terminal)]);
-      } finally {
-        await concurrentDb.end();
-      }
-    })();
-    const retried = await reviews.record(terminal);
+      const scans = new PostgresScanStore({ db });
+      const source = projectionScan(definitionIdentity);
+      await scans.save(source);
+      const evidence = projectionAttestation(definition.id);
+      await new PostgresAttestationStore({ db }).record(evidence);
 
-    expect(first.result?.schemaVersion).toBe(2);
-    expect(concurrent.result).toEqual(first.result);
-    expect(retried.result).toEqual(first.result);
-    expect((await reviews.get(review.id))?.result).toEqual(first.result);
-    const stored = await db.query<{
-      id: string;
-      review_id: string;
-      run_id: string;
-      definition_version: number;
-      definition_fingerprint: string;
-      schema_version: number;
-      public_methodology_version: number;
-      catalogue_revision: string;
-      eligible: boolean;
-      body: unknown;
-      digest: string;
-    }>(
-      `select id, review_id, run_id, definition_version, definition_fingerprint, schema_version,
-              public_methodology_version, catalogue_revision, eligible, body, digest
-         from ${SCHEMA}.assessment_results where review_id = $1`,
-      [review.id]
-    );
-    expect(stored.rows).toHaveLength(1);
-    expect(stored.rows[0]).toMatchObject({
-      id: 'live-projected-result',
-      review_id: review.id,
-      run_id: source.id,
-      definition_version: definitionIdentity.version,
-      definition_fingerprint: definitionIdentity.fingerprint,
-      schema_version: 2,
-      public_methodology_version: 1,
-      catalogue_revision: projectionCatalogue.version.version,
-      eligible: false,
-    });
-    expect(stored.rows[0]?.digest).toBe(digestOf(stored.rows[0]?.body));
-
-    /*
-     * One customer lifecycle over the stores that used to be proved only one at a time.
-     *
-     * The final assessment is the identity for a report and a month publication. The plan deliberately keeps
-     * the raw run as its baseline, while the serving declaration and publication keep the assessment
-     * definition. Re-opening the database below is the process-restart boundary: none of these reads
-     * may be satisfied by an object the writer still holds in memory.
-     */
-    const servingDraft: ServingDraft = {
-      named: [{ catalog: 'main', schema: 'gold', table: 'orders' }],
-      tagged: [],
-      requiredTagKeys: [],
-      requiredMetadata: ['description', 'owner'],
-      policy: [],
-    };
-    const serving = new PostgresServingStore({ db });
-    const declaration = nextDeclaration(
-      servingDraft,
-      undefined,
-      'someone@example.com',
-      new Date('2026-07-29T00:09:00.000Z'),
-      definition.id
-    );
-    await serving.declare(declaration);
-
-    const improvements = new PostgresImprovementStore({ db });
-    const lifecyclePlan = {
-      id: 'live-customer-lifecycle-plan',
-      title: 'Automate the remaining jobs',
-      outcome: 'Every manually started job runs from a platform trigger.',
-      owners: ['platform@example.com'],
-      assessment: { definitionId: definition.id, version: version.version },
-      raisedFrom: source.id,
-      createdBy: 'someone@example.com',
-      createdAt: new Date('2026-07-29T00:10:00.000Z'),
-      revision: 0,
-    };
-    await improvements.addPlan(lifecyclePlan);
-    const lifecycleDraft: ImprovementAction = {
-      id: 'live-customer-lifecycle-action',
-      planId: lifecyclePlan.id,
-      controlIds: [projectionControl.id],
-      outcome: 'The remaining manually started job runs from a Databricks workflow.',
-      definitionOfDone: 'A later assessment reads an active schedule or file-arrival trigger.',
-      owner: 'platform@example.com',
-      priority: 'now',
-      effort: 'small',
-      due: new Date('2026-09-30T23:59:59.999Z'),
-      steps: ['Open the job.', 'Set its trigger.', 'Run the assessment again.'],
-      dependsOn: [],
-      raisedFrom: source.id,
-      state: 'draft',
-      createdBy: 'someone@example.com',
-      createdAt: new Date('2026-07-29T00:11:00.000Z'),
-      history: [],
-      revision: 0,
-    };
-    await improvements.addAction(lifecycleDraft, lifecyclePlan);
-    const plannedAt = new Date('2026-07-29T00:12:00.000Z');
-    await improvements.changeAction(
-      {
-        ...lifecycleDraft,
-        state: 'planned',
-        history: [{ from: 'draft', to: 'planned', at: plannedAt, by: 'person', who: 'someone@example.com' }],
-        revision: 1,
-      },
-      lifecyclePlan
-    );
-
-    const lifecycleMonth = parseMonth('2026-07');
-    if (lifecycleMonth == null || first.result == null)
-      throw new Error('The lifecycle fixture has no month or result.');
-    const publicationJson = JSON.stringify({
-      documentKind: 'databricks-waf-month',
-      documentVersion: 1,
-      month: lifecycleMonth,
-      publicationId: 'live-customer-lifecycle-month',
-      finalResultId: first.result.id,
-      reviewId: first.result.reviewId,
-      runId: first.result.runId,
-      definitionId: definition.id,
-      definitionVersion: version.version,
-    });
-    const publication: Publication = {
-      id: 'live-customer-lifecycle-month',
-      month: lifecycleMonth,
-      publishedAt: new Date('2026-08-01T00:00:00.000Z'),
-      publishedBy: 'someone@example.com',
-      documentVersion: 1,
-      json: publicationJson,
-      csv: `month,publication_id,final_result_id\r\n${lifecycleMonth},live-customer-lifecycle-month,${first.result.id}`,
-      digest: fromBytes(Buffer.from(publicationJson)),
-      ordinal: 1,
-      definitionId: definition.id,
-    };
-    await new PostgresPublicationStore({ db }).publish(publication);
-
-    let restartedIdentity:
-      | {
-          readonly resultId: string;
-          readonly runId: string;
-          readonly reviewId: string;
-          readonly planId: string;
-          readonly actionId: string;
-          readonly foundationFingerprint: string;
-          readonly monthId: string;
-          readonly monthFinalResultId: string;
-        }
-      | undefined;
-    const restarted = await open(SCHEMA);
-    try {
-      const restartedReviews = new PostgresReviewStore({
-        db: restarted,
+      const reviews = new PostgresReviewStore({
+        db,
         pillars: projectionPillars,
         projector: projectionProjector,
+        newId: () => 'live-projected-result',
       });
-      const restartedResult = (await restartedReviews.get(review.id))?.result;
-      const restartedImprovements = new PostgresImprovementStore({ db: restarted });
-      const restartedServing = new PostgresServingStore({ db: restarted });
-      const restartedPublications = new PostgresPublicationStore({ db: restarted });
-
-      expect(restartedResult?.id).toBe(first.result.id);
-      expect(restartedResult?.runId).toBe(source.id);
-      expect((await restartedImprovements.plan(lifecyclePlan.id, definition.id))?.raisedFrom).toBe(source.id);
-      expect((await restartedImprovements.action(lifecycleDraft.id, definition.id))?.state).toBe('planned');
-      expect((await restartedImprovements.action(lifecycleDraft.id, definition.id))?.due?.toISOString()).toBe(
-        lifecycleDraft.due?.toISOString()
-      );
-      expect((await restartedServing.current(definition.id))?.definition.fingerprint).toBe(
-        declaration.definition.fingerprint
-      );
-
-      const restartedPublication = await restartedPublications.byId(publication.id, definition.id);
-      expect(restartedPublication?.json).toBe(publicationJson);
-      const restartedDocument = JSON.parse(restartedPublication?.json ?? '{}') as {
-        readonly finalResultId?: string;
-        readonly reviewId?: string;
-        readonly runId?: string;
-        readonly definitionId?: string;
-        readonly definitionVersion?: number;
-      };
-      expect(restartedDocument).toMatchObject({
-        finalResultId: first.result.id,
-        reviewId: review.id,
+      const review = opened({
+        id: 'live-projected-review',
         runId: source.id,
+        openedBy: 'someone@example.com',
+        openedAt: new Date('2026-07-29T00:06:00.000Z'),
+        definitionId: definitionIdentity.id,
+        definitionVersion: definitionIdentity.version,
+        definitionFingerprint: definitionIdentity.fingerprint,
+      });
+      await reviews.open(review);
+      for (const pillarId of projectionPillars.filter((one) => one !== projectionControl.pillarId)) {
+        await reviews.record(
+          skipped(
+            {
+              id: `live-projected-decision-${pillarId}`,
+              reviewId: review.id,
+              runId: review.runId,
+              pillarId,
+              by: 'someone@example.com',
+              at: new Date('2026-07-29T00:07:00.000Z'),
+            },
+            projectionPillars
+          )
+        );
+      }
+      const terminal = confirmed(
+        {
+          id: `live-projected-decision-${projectionControl.pillarId}`,
+          reviewId: review.id,
+          runId: review.runId,
+          pillarId: projectionControl.pillarId,
+          by: 'someone@example.com',
+          at: new Date('2026-07-29T00:08:00.000Z'),
+          attestationIds: [evidence.id],
+        },
+        projectionPillars
+      );
+
+      const [first, concurrent] = await (async () => {
+        const concurrentDb = await open(SCHEMA);
+        try {
+          const concurrentReviews = new PostgresReviewStore({
+            db: concurrentDb,
+            pillars: projectionPillars,
+            projector: projectionProjector,
+            newId: () => 'live-projected-result',
+          });
+          return await Promise.all([reviews.record(terminal), concurrentReviews.record(terminal)]);
+        } finally {
+          await concurrentDb.end();
+        }
+      })();
+      const retried = await reviews.record(terminal);
+
+      expect(first.result?.schemaVersion).toBe(2);
+      expect(concurrent.result).toEqual(first.result);
+      expect(retried.result).toEqual(first.result);
+      expect((await reviews.get(review.id))?.result).toEqual(first.result);
+      const stored = await db.query<{
+        id: string;
+        review_id: string;
+        run_id: string;
+        definition_version: number;
+        definition_fingerprint: string;
+        schema_version: number;
+        public_methodology_version: number;
+        catalogue_revision: string;
+        eligible: boolean;
+        body: unknown;
+        digest: string;
+      }>(
+        `select id, review_id, run_id, definition_version, definition_fingerprint, schema_version,
+              public_methodology_version, catalogue_revision, eligible, body, digest
+         from ${SCHEMA}.assessment_results where review_id = $1`,
+        [review.id]
+      );
+      expect(stored.rows).toHaveLength(1);
+      expect(stored.rows[0]).toMatchObject({
+        id: 'live-projected-result',
+        review_id: review.id,
+        run_id: source.id,
+        definition_version: definitionIdentity.version,
+        definition_fingerprint: definitionIdentity.fingerprint,
+        schema_version: 2,
+        public_methodology_version: 1,
+        catalogue_revision: projectionCatalogue.version.version,
+        eligible: false,
+      });
+      expect(stored.rows[0]?.digest).toBe(digestOf(stored.rows[0]?.body));
+
+      /*
+       * One customer lifecycle over the stores that used to be proved only one at a time.
+       *
+       * The final assessment is the identity for a report and a month publication. The plan deliberately keeps
+       * the raw run as its baseline, while the serving declaration and publication keep the assessment
+       * definition. Re-opening the database below is the process-restart boundary: none of these reads
+       * may be satisfied by an object the writer still holds in memory.
+       */
+      const servingDraft: ServingDraft = {
+        named: [{ catalog: 'main', schema: 'gold', table: 'orders' }],
+        tagged: [],
+        requiredTagKeys: [],
+        requiredMetadata: ['description', 'owner'],
+        policy: [],
+      };
+      const serving = new PostgresServingStore({ db });
+      const declaration = nextDeclaration(
+        servingDraft,
+        undefined,
+        'someone@example.com',
+        new Date('2026-07-29T00:09:00.000Z'),
+        definition.id
+      );
+      await serving.declare(declaration);
+
+      const improvements = new PostgresImprovementStore({ db });
+      const lifecyclePlan = {
+        id: 'live-customer-lifecycle-plan',
+        title: 'Automate the remaining jobs',
+        outcome: 'Every manually started job runs from a platform trigger.',
+        owners: ['platform@example.com'],
+        assessment: { definitionId: definition.id, version: version.version },
+        raisedFrom: source.id,
+        createdBy: 'someone@example.com',
+        createdAt: new Date('2026-07-29T00:10:00.000Z'),
+        revision: 0,
+      };
+      await improvements.addPlan(lifecyclePlan);
+      const lifecycleDraft: ImprovementAction = {
+        id: 'live-customer-lifecycle-action',
+        planId: lifecyclePlan.id,
+        controlIds: [projectionControl.id],
+        outcome: 'The remaining manually started job runs from a Databricks workflow.',
+        definitionOfDone: 'A later assessment reads an active schedule or file-arrival trigger.',
+        owner: 'platform@example.com',
+        priority: 'now',
+        effort: 'small',
+        due: new Date('2026-09-30T23:59:59.999Z'),
+        steps: ['Open the job.', 'Set its trigger.', 'Run the assessment again.'],
+        dependsOn: [],
+        raisedFrom: source.id,
+        state: 'draft',
+        createdBy: 'someone@example.com',
+        createdAt: new Date('2026-07-29T00:11:00.000Z'),
+        history: [],
+        revision: 0,
+      };
+      await improvements.addAction(lifecycleDraft, lifecyclePlan);
+      const plannedAt = new Date('2026-07-29T00:12:00.000Z');
+      await improvements.changeAction(
+        {
+          ...lifecycleDraft,
+          state: 'planned',
+          history: [{ from: 'draft', to: 'planned', at: plannedAt, by: 'person', who: 'someone@example.com' }],
+          revision: 1,
+        },
+        lifecyclePlan
+      );
+
+      const lifecycleMonth = parseMonth('2026-07');
+      if (lifecycleMonth == null || first.result == null)
+        throw new Error('The lifecycle fixture has no month or result.');
+      const publicationJson = JSON.stringify({
+        documentKind: 'databricks-waf-month',
+        documentVersion: 1,
+        month: lifecycleMonth,
+        publicationId: 'live-customer-lifecycle-month',
+        finalResultId: first.result.id,
+        reviewId: first.result.reviewId,
+        runId: first.result.runId,
         definitionId: definition.id,
         definitionVersion: version.version,
       });
-      restartedIdentity = {
-        resultId: restartedResult?.id ?? '',
-        runId: restartedResult?.runId ?? '',
-        reviewId: restartedResult?.reviewId ?? '',
-        planId: lifecyclePlan.id,
-        actionId: lifecycleDraft.id,
-        foundationFingerprint: (await restartedServing.current(definition.id))?.definition.fingerprint ?? '',
-        monthId: publication.id,
-        monthFinalResultId: restartedDocument.finalResultId ?? '',
+      const publication: Publication = {
+        id: 'live-customer-lifecycle-month',
+        month: lifecycleMonth,
+        publishedAt: new Date('2026-08-01T00:00:00.000Z'),
+        publishedBy: 'someone@example.com',
+        documentVersion: 1,
+        json: publicationJson,
+        csv: `month,publication_id,final_result_id\r\n${lifecycleMonth},live-customer-lifecycle-month,${first.result.id}`,
+        digest: fromBytes(Buffer.from(publicationJson)),
+        ordinal: 1,
+        definitionId: definition.id,
       };
-    } finally {
-      await restarted.end();
-    }
+      await new PostgresPublicationStore({ db }).publish(publication);
 
-    const rollbackSource = projectionScan(definitionIdentity, 'live-projected-rollback-run');
-    await scans.save(rollbackSource);
-    const rollbackReview = opened({
-      id: 'live-projected-rollback-review',
-      runId: rollbackSource.id,
-      openedBy: 'someone@example.com',
-      openedAt: new Date('2026-07-29T00:09:00.000Z'),
-      definitionId: definitionIdentity.id,
-      definitionVersion: definitionIdentity.version,
-      definitionFingerprint: definitionIdentity.fingerprint,
-    });
-    await reviews.open(rollbackReview);
-    for (const pillarId of projectionPillars.filter((one) => one !== projectionControl.pillarId)) {
-      await reviews.record(
-        skipped(
-          {
-            id: `live-projected-rollback-decision-${pillarId}`,
-            reviewId: rollbackReview.id,
-            runId: rollbackReview.runId,
-            pillarId,
-            by: 'someone@example.com',
-            at: new Date('2026-07-29T00:10:00.000Z'),
-          },
-          projectionPillars
-        )
-      );
-    }
-    await expect(
-      reviews.record(
-        confirmed(
-          {
-            id: `live-projected-rollback-decision-${projectionControl.pillarId}`,
-            reviewId: rollbackReview.id,
-            runId: rollbackReview.runId,
-            pillarId: projectionControl.pillarId,
-            by: 'someone@example.com',
-            at: new Date('2026-07-29T00:11:00.000Z'),
-            attestationIds: ['missing-live-projected-attestation'],
-          },
-          projectionPillars
-        )
-      )
-    ).rejects.toThrow(/attestation cited by this review could not be read/i);
-    const rolledBackPillars = await db.query<{ pillar_id: string }>(
-      `select pillar_id from ${SCHEMA}.pillar_reviews where review_id = $1`,
-      [rollbackReview.id]
-    );
-    const rolledBackResults = await db.query<{ id: string }>(
-      `select id from ${SCHEMA}.assessment_results where review_id = $1`,
-      [rollbackReview.id]
-    );
-    expect(rolledBackPillars.rows).toHaveLength(projectionPillars.length - 1);
-    expect(rolledBackPillars.rows.map((one) => one.pillar_id)).not.toContain(projectionControl.pillarId);
-    expect(rolledBackResults.rows).toHaveLength(0);
+      let restartedIdentity:
+        | {
+            readonly resultId: string;
+            readonly runId: string;
+            readonly reviewId: string;
+            readonly planId: string;
+            readonly actionId: string;
+            readonly foundationFingerprint: string;
+            readonly monthId: string;
+            readonly monthFinalResultId: string;
+          }
+        | undefined;
+      const restarted = await open(SCHEMA);
+      try {
+        const restartedReviews = new PostgresReviewStore({
+          db: restarted,
+          pillars: projectionPillars,
+          projector: projectionProjector,
+        });
+        const restartedResult = (await restartedReviews.get(review.id))?.result;
+        const restartedImprovements = new PostgresImprovementStore({ db: restarted });
+        const restartedServing = new PostgresServingStore({ db: restarted });
+        const restartedPublications = new PostgresPublicationStore({ db: restarted });
 
-    const lifecycleReport = process.env.WAF_LIVE_LIFECYCLE_REPORT;
-    if (lifecycleReport != null && restartedIdentity != null) {
-      writeFileSync(
-        lifecycleReport,
-        `${JSON.stringify(
-          {
-            restarted: true,
-            definition: definitionIdentity,
-            ...restartedIdentity,
-            rollback: {
-              runId: rollbackSource.id,
+        expect(restartedResult?.id).toBe(first.result.id);
+        expect(restartedResult?.runId).toBe(source.id);
+        expect((await restartedImprovements.plan(lifecyclePlan.id, definition.id))?.raisedFrom).toBe(source.id);
+        expect((await restartedImprovements.action(lifecycleDraft.id, definition.id))?.state).toBe('planned');
+        expect((await restartedImprovements.action(lifecycleDraft.id, definition.id))?.due?.toISOString()).toBe(
+          lifecycleDraft.due?.toISOString()
+        );
+        expect((await restartedServing.current(definition.id))?.definition.fingerprint).toBe(
+          declaration.definition.fingerprint
+        );
+
+        const restartedPublication = await restartedPublications.byId(publication.id, definition.id);
+        expect(restartedPublication?.json).toBe(publicationJson);
+        const restartedDocument = JSON.parse(restartedPublication?.json ?? '{}') as {
+          readonly finalResultId?: string;
+          readonly reviewId?: string;
+          readonly runId?: string;
+          readonly definitionId?: string;
+          readonly definitionVersion?: number;
+        };
+        expect(restartedDocument).toMatchObject({
+          finalResultId: first.result.id,
+          reviewId: review.id,
+          runId: source.id,
+          definitionId: definition.id,
+          definitionVersion: version.version,
+        });
+        restartedIdentity = {
+          resultId: restartedResult?.id ?? '',
+          runId: restartedResult?.runId ?? '',
+          reviewId: restartedResult?.reviewId ?? '',
+          planId: lifecyclePlan.id,
+          actionId: lifecycleDraft.id,
+          foundationFingerprint: (await restartedServing.current(definition.id))?.definition.fingerprint ?? '',
+          monthId: publication.id,
+          monthFinalResultId: restartedDocument.finalResultId ?? '',
+        };
+      } finally {
+        await restarted.end();
+      }
+
+      const rollbackSource = projectionScan(definitionIdentity, 'live-projected-rollback-run');
+      await scans.save(rollbackSource);
+      const rollbackReview = opened({
+        id: 'live-projected-rollback-review',
+        runId: rollbackSource.id,
+        openedBy: 'someone@example.com',
+        openedAt: new Date('2026-07-29T00:09:00.000Z'),
+        definitionId: definitionIdentity.id,
+        definitionVersion: definitionIdentity.version,
+        definitionFingerprint: definitionIdentity.fingerprint,
+      });
+      await reviews.open(rollbackReview);
+      for (const pillarId of projectionPillars.filter((one) => one !== projectionControl.pillarId)) {
+        await reviews.record(
+          skipped(
+            {
+              id: `live-projected-rollback-decision-${pillarId}`,
               reviewId: rollbackReview.id,
-              terminalPillarWritten: false,
-              resultWritten: false,
+              runId: rollbackReview.runId,
+              pillarId,
+              by: 'someone@example.com',
+              at: new Date('2026-07-29T00:10:00.000Z'),
             },
-          },
-          null,
-          2
-        )}\n`
+            projectionPillars
+          )
+        );
+      }
+      await expect(
+        reviews.record(
+          confirmed(
+            {
+              id: `live-projected-rollback-decision-${projectionControl.pillarId}`,
+              reviewId: rollbackReview.id,
+              runId: rollbackReview.runId,
+              pillarId: projectionControl.pillarId,
+              by: 'someone@example.com',
+              at: new Date('2026-07-29T00:11:00.000Z'),
+              attestationIds: ['missing-live-projected-attestation'],
+            },
+            projectionPillars
+          )
+        )
+      ).rejects.toThrow(/attestation cited by this review could not be read/i);
+      const rolledBackPillars = await db.query<{ pillar_id: string }>(
+        `select pillar_id from ${SCHEMA}.pillar_reviews where review_id = $1`,
+        [rollbackReview.id]
       );
-    }
-  });
+      const rolledBackResults = await db.query<{ id: string }>(
+        `select id from ${SCHEMA}.assessment_results where review_id = $1`,
+        [rollbackReview.id]
+      );
+      expect(rolledBackPillars.rows).toHaveLength(projectionPillars.length - 1);
+      expect(rolledBackPillars.rows.map((one) => one.pillar_id)).not.toContain(projectionControl.pillarId);
+      expect(rolledBackResults.rows).toHaveLength(0);
+
+      const lifecycleReport = process.env.WAF_LIVE_LIFECYCLE_REPORT;
+      if (lifecycleReport != null && restartedIdentity != null) {
+        writeFileSync(
+          lifecycleReport,
+          `${JSON.stringify(
+            {
+              restarted: true,
+              definition: definitionIdentity,
+              ...restartedIdentity,
+              rollback: {
+                runId: rollbackSource.id,
+                reviewId: rollbackReview.id,
+                terminalPillarWritten: false,
+                resultWritten: false,
+              },
+            },
+            null,
+            2
+          )}\n`
+        );
+      }
+    },
+    LIFECYCLE_TIMEOUT_MS
+  );
 
   it('reads a scan back with its dates as dates and its document intact', async () => {
     const scans = new PostgresScanStore({ db });
@@ -1278,7 +1288,7 @@ describe.skipIf(!bound)('the audit log against a real Lakebase database', () => 
   beforeAll(async () => {
     db = await open(AUDIT);
     log = new PostgresAuditLog(db);
-  }, 60_000);
+  }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
     if (db == null) return;
@@ -1422,7 +1432,7 @@ describe.skipIf(!bound)('the lost-event markers against a real Lakebase database
     // A second connection to the same schema, which is what a second replica of the app is.
     other = await open(GAPS);
     gaps = new PostgresAuditGapLog(db);
-  }, 60_000);
+  }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
     if (db != null) await db.query(`drop schema if exists ${GAPS} cascade`);
@@ -1436,7 +1446,9 @@ describe.skipIf(!bound)('the lost-event markers against a real Lakebase database
 
   it('keeps a marker with its time as a time and its target, newest first', async () => {
     await gaps.record(gap('live-gap-1', '2026-08-01T00:00:00.000Z'));
-    await gaps.record(gap('live-gap-2', '2026-08-03T00:00:00.000Z', { actor: 'priya@example.com', outcome: 'refused' }));
+    await gaps.record(
+      gap('live-gap-2', '2026-08-03T00:00:00.000Z', { actor: 'priya@example.com', outcome: 'refused' })
+    );
     await gaps.record(gap('live-gap-3', '2026-08-02T00:00:00.000Z', { target: undefined as never }));
 
     const { gaps: found } = await gaps.unacknowledged();
@@ -1511,10 +1523,14 @@ describe.skipIf(!bound)('the lost-event markers against a real Lakebase database
     // A marker with no action, and an acknowledgement naming nothing: each is the check refusing a row
     // that would be unreadable as either kind.
     await expect(
-      db.query(`insert into ${GAPS}.audit_gaps (id, kind, at, actor, cause) values ('live-bad-1', 'gap', now(), 'x', 'y')`)
+      db.query(
+        `insert into ${GAPS}.audit_gaps (id, kind, at, actor, cause) values ('live-bad-1', 'gap', now(), 'x', 'y')`
+      )
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
-      db.query(`insert into ${GAPS}.audit_gaps (id, kind, at, actor) values ('live-bad-2', 'acknowledgement', now(), 'x')`)
+      db.query(
+        `insert into ${GAPS}.audit_gaps (id, kind, at, actor) values ('live-bad-2', 'acknowledgement', now(), 'x')`
+      )
     ).rejects.toMatchObject({ code: '23514' });
     await expect(
       db.query(`insert into ${GAPS}.audit_gaps (id, kind, at, actor) values ('live-bad-3', 'other', now(), 'x')`)
@@ -1576,7 +1592,7 @@ describe.skipIf(!bound)('a database that predates digests', () => {
       `insert into ${OLD}.scans (id, started_at, summary, body) values ($1, $2, '{}'::jsonb, '{}'::jsonb)`,
       ['before-digests', new Date('2026-07-01T00:00:00.000Z')]
     );
-  }, 60_000);
+  }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
     if (db == null) return;
@@ -1584,22 +1600,25 @@ describe.skipIf(!bound)('a database that predates digests', () => {
     await db.end();
   }, 60_000);
 
-  it('adds the column on boot and keeps the row that has no digest', async () => {
-    await ensureSchema(db, OLD);
-    const scans = new PostgresScanStore({ db });
-    await scans.save(scan('after-digests', '2026-08-05T00:00:00.000Z', 0.6));
+  it(
+    'adds the column on boot and keeps the row that has no digest',
+    async () => {
+      await ensureSchema(db, OLD);
+      const scans = new PostgresScanStore({ db });
+      await scans.save(scan('after-digests', '2026-08-05T00:00:00.000Z', 0.6));
 
-    const report = await verifyRecords({ db });
-    const table = report.tables.find((one) => one.table === 'scans');
+      const report = await verifyRecords({ db });
+      const table = report.tables.find((one) => one.table === 'scans');
 
-    // The old row is unstamped and the new one is intact, and neither is reported as altered — which
-    // is the honest reading of a database that has been through this change.
-    expect(table).toMatchObject({ total: 2, checked: 2, intact: 1, unstamped: 1, altered: [] });
-    expect(report.intact).toBe(true);
-    expect(describeVerification(report)).toContain('unstamped rather than verified');
-    // Longer than the default because this is the only case that runs the whole of `ensureSchema`
-    // inside the test rather than in `beforeAll`, and that is a couple of dozen round trips.
-  }, 60_000);
+      // The old row is unstamped and the new one is intact, and neither is reported as altered — which
+      // is the honest reading of a database that has been through this change.
+      expect(table).toMatchObject({ total: 2, checked: 2, intact: 1, unstamped: 1, altered: [] });
+      expect(report.intact).toBe(true);
+      expect(describeVerification(report)).toContain('unstamped rather than verified');
+      // This repeats the full migration graph over the remote connection inside the assertion.
+    },
+    BOOT_TIMEOUT_MS
+  );
 });
 
 /*
@@ -1627,7 +1646,7 @@ describe.skipIf(!bound)('retention against a real Lakebase database', () => {
     store = new PostgresRetentionStore(db);
     gateway = new PostgresRetentionGateway(db);
     log = new PostgresAuditLog(db);
-  }, 60_000);
+  }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
     if (db == null) return;
@@ -1961,7 +1980,7 @@ describe.skipIf(!bound)('the run record against a real Lakebase database', () =>
   beforeAll(async () => {
     db = await open(RUNS);
     store = new PostgresRunStore(db);
-  }, 60_000);
+  }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
     if (db == null) return;
@@ -2132,7 +2151,7 @@ describe.skipIf(!bound)('the run record against a real Lakebase database', () =>
       other = await open(RUNS);
       watcher = await open(RUNS);
       otherStore = new PostgresRunStore(other);
-    }, 60_000);
+    }, BOOT_TIMEOUT_MS);
 
     afterAll(async () => {
       await other?.end();
@@ -2183,14 +2202,25 @@ describe.skipIf(!bound)('the run record against a real Lakebase database', () =>
         )
         .finally(() => (settled = true));
 
-      // Long enough for a statement that was not waiting to have answered, and the lock table agrees: a
-      // second backend is queued on the advisory lock rather than running.
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      expect(settled).toBe(false);
-      expect(await waitingOnAdvisoryLocks()).toBe(1);
-
-      release();
-      await first;
+      // Observe the second backend reaching the lock. Remote round trips can exceed a fixed sleep.
+      // Always release the held transaction, including when the observation fails, so later tests
+      // can acquire the same lock and the database never waits for an idle-transaction timeout.
+      try {
+        await vi.waitFor(
+          async () => {
+            expect(await waitingOnAdvisoryLocks()).toBe(1);
+            expect(settled).toBe(false);
+          },
+          { timeout: 15_000, interval: 100 }
+        );
+      } finally {
+        release();
+        try {
+          await first;
+        } finally {
+          await second;
+        }
+      }
       const outcome = await second;
 
       // It read the committed row after the wait, saw its lease live, and refused naming it.
@@ -2214,11 +2244,13 @@ describe.skipIf(!bound)('the run record against a real Lakebase database', () =>
       });
       await holding;
 
-      const advisory = await otherStore.open({ ...opening('live-admit-3', 'live-admit-key-3'), kind: 'advisory' });
-
-      expect(advisory.created).toBe(true);
-      release();
-      await first;
+      try {
+        const advisory = await otherStore.open({ ...opening('live-admit-3', 'live-admit-key-3'), kind: 'advisory' });
+        expect(advisory.created).toBe(true);
+      } finally {
+        release();
+        await first;
+      }
     });
 
     it('lets exactly one of two opens issued together through, whichever connection gets there first', async () => {
@@ -2293,7 +2325,7 @@ describe.skipIf(!bound)('the reads that count and exclude in SQL, against a real
 
   beforeAll(async () => {
     db = await open(`${SCHEMA}_reads`);
-  }, 60_000);
+  }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
     if (db == null) return;
@@ -2451,7 +2483,7 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
 
   beforeAll(async () => {
     db = await open(LATEST);
-  }, 60_000);
+  }, BOOT_TIMEOUT_MS);
 
   afterAll(async () => {
     if (db == null) return;
@@ -2476,7 +2508,12 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
     };
   }
 
-  function excluded(id: string, controlId: string, definitionId: string | undefined, hours: number): ApplicabilityDecision {
+  function excluded(
+    id: string,
+    controlId: string,
+    definitionId: string | undefined,
+    hours: number
+  ): ApplicabilityDecision {
     return {
       id,
       controlId,
@@ -2495,7 +2532,7 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
   const byId = <T extends { readonly id: string }>(records: readonly T[]): T[] =>
     [...records].sort((a, b) => a.id.localeCompare(b.id));
 
-  it('reads the register of acceptances as the in-memory store does, at each requirement\'s newest revision', async () => {
+  it("reads the register of acceptances as the in-memory store does, at each requirement's newest revision", async () => {
     const postgres = new PostgresRiskStore({ db });
     const memory = new InMemoryRiskStore();
     const written = [
@@ -2508,7 +2545,12 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
       await postgres.record(one);
       await memory.record(one);
     }
-    const ended = revokedRisk(written[0], 'raj@example.com', 'The read-only grant was removed.', new Date(AT.getTime() + 9 * 3_600_000));
+    const ended = revokedRisk(
+      written[0],
+      'raj@example.com',
+      'The read-only grant was removed.',
+      new Date(AT.getTime() + 9 * 3_600_000)
+    );
     await postgres.revoke(ended);
     await memory.revoke(ended);
 
@@ -2532,9 +2574,10 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
     await memory.record(standing);
     await postgres.revoke(revokedRisk(standing, 'raj@example.com', 'Ended in the March change.', AT));
     // The revocation is the newest revision and its body is not an acceptance any more.
-    await db.query(`update ${db.schema}.accepted_risks set body = '{"id":"live-r5"}'::jsonb where id = $1 and revision = 1`, [
-      'live-r5',
-    ]);
+    await db.query(
+      `update ${db.schema}.accepted_risks set body = '{"id":"live-r5"}'::jsonb where id = $1 and revision = 1`,
+      ['live-r5']
+    );
 
     expect(await postgres.all('live-def-c')).toEqual(await memory.all('live-def-c'));
     expect(errors).toContain('read accepted risks');
@@ -2585,13 +2628,38 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
       { ...base, id: 'live-z-first', controlId: 'LA-01', definitionId: 'live-def-a' },
       { ...base, id: 'live-a-second', controlId: 'LA-01', definitionId: 'live-def-a', supersedes: 'live-z-first' },
       // A requirement with a single newest record, and an older one beneath it.
-      { ...base, id: 'live-old', controlId: 'LA-02', definitionId: 'live-def-a', attestedAt: new Date('2026-07-01T00:00:00.000Z') },
-      { ...base, id: 'live-new', controlId: 'LA-02', definitionId: 'live-def-a', attestedAt: new Date('2026-08-05T00:00:00.000Z') },
+      {
+        ...base,
+        id: 'live-old',
+        controlId: 'LA-02',
+        definitionId: 'live-def-a',
+        attestedAt: new Date('2026-07-01T00:00:00.000Z'),
+      },
+      {
+        ...base,
+        id: 'live-new',
+        controlId: 'LA-02',
+        definitionId: 'live-def-a',
+        attestedAt: new Date('2026-08-05T00:00:00.000Z'),
+      },
       // The same requirement in another assessment, newer than either, which must not decide this one's.
-      { ...base, id: 'live-other', controlId: 'LA-01', definitionId: 'live-def-b', attestedAt: new Date('2026-09-01T00:00:00.000Z') },
+      {
+        ...base,
+        id: 'live-other',
+        controlId: 'LA-01',
+        definitionId: 'live-def-b',
+        attestedAt: new Date('2026-09-01T00:00:00.000Z'),
+      },
       // A chain through a record older than the two it joins: `live-c` carries the stamp of `live-a`.
       { ...base, id: 'live-a', controlId: 'LA-03', definitionId: 'live-def-a' },
-      { ...base, id: 'live-b', controlId: 'LA-03', definitionId: 'live-def-a', attestedAt: new Date('2026-07-01T00:00:00.000Z'), supersedes: 'live-a' },
+      {
+        ...base,
+        id: 'live-b',
+        controlId: 'LA-03',
+        definitionId: 'live-def-a',
+        attestedAt: new Date('2026-07-01T00:00:00.000Z'),
+        supersedes: 'live-a',
+      },
       { ...base, id: 'live-c', controlId: 'LA-03', definitionId: 'live-def-a', supersedes: 'live-b' },
     ];
     for (const one of records) {
@@ -2625,9 +2693,7 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
     }
 
     for (const scope of [undefined, null, 'live-def-a'] as const) {
-      expect(byId(await postgres.current(scope)), `scope ${String(scope)}`).toEqual(
-        byId(await memory.current(scope))
-      );
+      expect(byId(await postgres.current(scope)), `scope ${String(scope)}`).toEqual(byId(await memory.current(scope)));
     }
   });
 
@@ -2635,7 +2701,11 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
     const errors: string[] = [];
     const postgres = new PostgresAttestationStore({ db, onError: (operation) => errors.push(operation) });
     const memory = new InMemoryAttestationStore();
-    const readable = { ...attestation('live-fb-ok', '2026-08-01T01:00:00.000Z'), controlId: 'LF-01', definitionId: 'live-def-f' };
+    const readable = {
+      ...attestation('live-fb-ok', '2026-08-01T01:00:00.000Z'),
+      controlId: 'LF-01',
+      definitionId: 'live-def-f',
+    };
     await postgres.record(readable);
     await memory.record(readable);
     // Written behind the store, as a build with another shape or an edit in psql would: the newest
@@ -2643,7 +2713,14 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
     await db.query(
       `insert into ${db.schema}.attestations (id, control_id, attested_at, body, digest, definition_id)
          values ($1, $2, $3, $4::jsonb, $5, $6)`,
-      ['live-fb-bad', 'LF-01', new Date('2026-09-01T00:00:00.000Z'), JSON.stringify({ id: 'live-fb-bad' }), 'x', 'live-def-f']
+      [
+        'live-fb-bad',
+        'LF-01',
+        new Date('2026-09-01T00:00:00.000Z'),
+        JSON.stringify({ id: 'live-fb-bad' }),
+        'x',
+        'live-def-f',
+      ]
     );
 
     const current = await postgres.current('live-def-f');
@@ -2690,7 +2767,12 @@ describe.skipIf(!bound)('the newest-revision reads against a real Lakebase datab
     };
     for (const id of ['live-g1', 'live-g2', 'live-g3']) {
       const first = define(draft, id, new Date('2026-08-01T00:00:00.000Z'), 'alice@example.com');
-      const second = revise(first, { attribution: { name: `Renamed ${id}`, owners: [] } }, new Date('2026-08-02T00:00:00.000Z'), 'alice@example.com');
+      const second = revise(
+        first,
+        { attribution: { name: `Renamed ${id}`, owners: [] } },
+        new Date('2026-08-02T00:00:00.000Z'),
+        'alice@example.com'
+      );
       await postgres.create(first);
       await memory.create(first);
       const added = second.versions[1];

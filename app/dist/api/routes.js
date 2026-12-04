@@ -9,6 +9,7 @@ import { StatementExecutor } from "../collect/sql/statements.js";
 import { decidedByAnswer } from "../resolve/finding.js";
 import { probeReach } from "../collect/rest/reach.js";
 import { InvalidAttestationError, cadenceDaysFor, draftFrom, stateOf } from "../attest/attestation.js";
+import { inMemoryEvidenceMutation } from "../define/evidence-mutation.js";
 import { BLOCKED_QUESTIONS } from "../attest/blocked-questions.js";
 import { CAPPED_QUESTIONS } from "../attest/capped-questions.js";
 import { INCONCLUSIVE_QUESTIONS } from "../attest/inconclusive-questions.js";
@@ -18,7 +19,7 @@ import { registerDecision } from "../decide/register.js";
 import { parked, standingsFor } from "../decide/standing.js";
 import { answeredControls } from "../score/score.js";
 import { contained } from "./contain.js";
-import { currentVersion } from "../define/definition.js";
+import { currentVersion, humanEvidenceRefusal } from "../define/definition.js";
 import { probeStatement, sourcesFor } from "../define/preflight.js";
 import { registerDefinitionRoutes } from "./definition-routes.js";
 import { projectScan, projectScanPayload } from "../share/projection.js";
@@ -123,10 +124,13 @@ function registerApi(served, options) {
 			return;
 		}
 	}
+	const answerStore = options.attestations;
 	registerDefinitionRoutes(app, {
+		withDefinitionEvidenceMutation: options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation,
 		...options.definitions != null ? { definitions: options.definitions } : {},
 		...options.drafts != null ? { drafts: options.drafts } : {},
 		...options.definitionStorage != null ? { definitionStorage: options.definitionStorage } : {},
+		...answerStore != null ? { answersOnRecord: (id) => answerStore.currentOrFail(id) } : {},
 		store: options.store,
 		pillars: options.pillars ?? options.catalogue.pillars.map((pillar) => pillar.id),
 		permitted: (request, response, action, context) => permitted(request, response, options, action, context),
@@ -1024,6 +1028,7 @@ function registerApi(served, options) {
 		respondToFailure
 	});
 	registerReviewRoutes(app, {
+		withDefinitionEvidenceMutation: options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation,
 		reader: readerOf,
 		...options.reviews != null ? { reviews: options.reviews } : {},
 		...options.reviewStorage != null ? { reviewStorage: options.reviewStorage } : {},
@@ -1031,6 +1036,7 @@ function registerApi(served, options) {
 		scans: options.store,
 		pillars: options.catalogue.pillars.map((pillar) => pillar.id),
 		...options.attestations != null ? { attestations: options.attestations } : {},
+		...options.definitions != null ? { definitions: options.definitions } : {},
 		control: (id) => controlIndex(options.catalogue).get(id),
 		cadenceDays: (spec) => asked(spec).cadenceDays,
 		requirementsFor: (scan) => {
@@ -1178,10 +1184,21 @@ function registerApi(served, options) {
 			const unreachable = unreachableMeasurements(reference);
 			const capped = cappedMeasurements(reference);
 			const runPillars = reference?.requestedPillars ?? (reference?.score.pillars.length ? reference.score.pillars.map((pillar) => pillar.pillarId) : void 0);
+			let assessed;
+			if (requestedRunId === "") try {
+				assessed = await assessedPillars(scope, options);
+			} catch {
+				response.status(503).json({
+					error: "attestations-unavailable",
+					message: "The assessment could not be read, so which pillars its questions belong to is not known. Retry, and check the database connection if it keeps failing."
+				});
+				return;
+			}
+			const asks = requestedRunId === "" ? assessed : runPillars;
 			const payload = {
 				durable: store.durable,
 				...store.durable ? {} : { durabilityNote: options.attestationStorage ?? NO_ATTESTATION_STORE },
-				requirements: attestable(options.catalogue, options.registry, measured, inconclusive, unreachable, capped).filter((control) => requestedRunId === "" || runPillars == null || runPillars.includes(control.pillarId)).map((control) => ({
+				requirements: attestable(options.catalogue, options.registry, measured, inconclusive, unreachable, capped).filter((control) => asks == null || asks.includes(control.pillarId)).map((control) => ({
 					controlId: control.id,
 					pillarId: control.pillarId,
 					principleId: control.principleId,
@@ -1287,34 +1304,50 @@ function registerApi(served, options) {
 			const permission = await permitted(request, response, options, "attestation.record");
 			const { actor } = permission;
 			act = permission.act;
-			const control = controlIndex(options.catalogue);
-			const draft = draftFrom(request.body, (id) => control.get(id) != null);
-			const spec = control.get(draft.controlId);
-			if (spec == null) {
-				await act.failed("unknown-control", {
-					kind: "control",
-					id: draft.controlId
-				});
-				response.status(400).json({
-					error: "unknown-control",
-					message: `No requirement with id ${draft.controlId}.`
-				});
-				return;
-			}
 			const definitionId = assessmentOf(request) ?? void 0;
-			const attestation = await registerAttestation({
-				store,
-				draft,
-				actor,
-				severity: spec.severity,
-				cadenceDays: asked(spec).cadenceDays,
-				...definitionId != null ? { definitionId } : {}
-			});
-			await act.performed({
-				kind: "control",
-				id: draft.controlId
-			});
-			response.status(201).json(presentAttestation(attestation));
+			await (await (options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation)(definitionId, async () => {
+				if (definitionId != null) {
+					const refused = await unanswerable(definitionId, options);
+					if (refused != null) return async () => {
+						await permission.act.failed(refused.error, {
+							kind: "definition",
+							id: definitionId
+						});
+						response.status(refused.status).json({
+							error: refused.error,
+							message: refused.message
+						});
+					};
+				}
+				const control = controlIndex(options.catalogue);
+				const draft = draftFrom(request.body, (id) => control.get(id) != null);
+				const spec = control.get(draft.controlId);
+				if (spec == null) return async () => {
+					await permission.act.failed("unknown-control", {
+						kind: "control",
+						id: draft.controlId
+					});
+					response.status(400).json({
+						error: "unknown-control",
+						message: `No requirement with id ${draft.controlId}.`
+					});
+				};
+				const attestation = await registerAttestation({
+					store,
+					draft,
+					actor,
+					severity: spec.severity,
+					cadenceDays: asked(spec).cadenceDays,
+					...definitionId != null ? { definitionId } : {}
+				});
+				return async () => {
+					await permission.act.performed({
+						kind: "control",
+						id: draft.controlId
+					});
+					response.status(201).json(presentAttestation(attestation));
+				};
+			}))();
 		} catch (cause) {
 			await act?.failed(cause);
 			if (cause instanceof InvalidAttestationError) {
@@ -1845,6 +1878,60 @@ async function answeringDefinition(id, options) {
 		definition,
 		version: currentVersion(definition)
 	};
+}
+/**
+* Why an answer cannot be recorded against this assessment, if it cannot.
+*
+* An answer is stamped with the assessment it was given to, and only an answer with that stamp can be read
+* by the assessment's runs or cited by its reviews: `projection.ts` refuses any other. So an answer to an
+* id nothing holds is one no run could ever read, and an archived assessment takes no new runs to read
+* one. Both used to be stored regardless, because nothing here read the definition. The journey made this
+* route read it, and the two older refusals cost nothing more once it does.
+*
+* The kinds are the ones a run naming the same assessment is refused with, and two of the statuses are not.
+* Archived and automated answer 409 rather than 400 because the request is well formed: what refuses it is
+* the assessment's state, and the remedy is to change that state rather than the request. An install that
+* keeps no definitions answers 503, as this route already does for an install that keeps no answers,
+* because the remedy is the install's configuration. `chooseStore` never builds one; a test harness can.
+* The automated refusal is the domain's, shared with the review route, so the two places that take
+* answers give one rule and one sentence.
+*/
+async function unanswerable(id, options) {
+	if (options.definitions == null) return {
+		status: 503,
+		error: "assessments-unavailable",
+		message: "This install does not keep assessment definitions, so an answer cannot be recorded against one."
+	};
+	const definition = await options.definitions.get(id);
+	if (definition == null) return {
+		status: 404,
+		error: "assessment-not-found",
+		message: `No assessment with id ${id} is recorded here, so an answer given to it could never be counted.`
+	};
+	if (definition.archivedAt != null) return {
+		status: 409,
+		error: "assessment-archived",
+		message: `"${currentVersion(definition).attribution.name}" was archived on ${definition.archivedAt.toISOString().slice(0, 10)}, so it takes no new answers. Put it back from the assessments list to answer it again.`
+	};
+	const excluded = humanEvidenceRefusal(definition);
+	return excluded == null ? void 0 : {
+		status: 409,
+		error: excluded.kind,
+		message: excluded.message
+	};
+}
+/**
+* The pillars an assessment's current version asks about, for the questions put before any run is named.
+*
+* Undefined where the version names none, which means every pillar, and where there is no assessment to
+* read: the unscoped view, an install that keeps no definitions, or an id nothing holds. Each of those
+* keeps the whole question set, which is what this route served before it read the definition at all.
+* The current version rather than any other, because it is the one the next run will answer to.
+*/
+async function assessedPillars(scope, options) {
+	if (scope == null || options.definitions == null) return void 0;
+	const definition = await options.definitions.get(scope);
+	return definition == null ? void 0 : currentVersion(definition).measurement.pillars;
 }
 /**
 * Why this build cannot measure what was asked for, if it cannot.

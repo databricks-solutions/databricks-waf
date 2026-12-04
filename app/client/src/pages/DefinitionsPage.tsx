@@ -20,14 +20,22 @@
 // stop half way and go and ask who owns the estate. What this page keeps is the list, the version
 // history, the preflight, and the offer to pick up whatever was left unfinished.
 //
-// What is deliberately not here yet: the first-visit orientation. That is the rest of A2.
+// Each row also says which journey the assessment is on and offers to run it, which the list did not
+// do before: a person who had just defined one landed here and found every action except the one they
+// came for. An automated assessment can take answers later ("Add answers"); the reverse is not
+// offered, because the server refuses it once answers are on record.
 
-import { AlertTriangle, Archive, ArchiveRestore, Plus, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, Archive, ArchiveRestore, ListChecks, Play, Plus, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { useAssessment } from '@/api/assessment-context';
 import { useCheckDefinition, useDefinitions, useKeepDraft, useSaveDefinition, useSetupDrafts } from '@/api/hooks';
-import type { AssessmentDefinition, Preflight, SetupDraft } from '@/api/types';
+import { journeyOfDefinition, questionsPath, useJourneyStart, type JourneyStart } from '@/api/journey';
+import type { AssessmentDefinition, AssessmentJourney, Preflight, SetupDraft } from '@/api/types';
 import { describeChange, describeOwners, describeScope } from './definitions-language';
+import { describePhase } from '../components/journey/journey-language';
+import { JourneyTag } from '../components/JourneyTag';
+import { JourneyNotice } from '../components/journey/JourneyNotice';
 import { PreflightReport } from '../components/PreflightReport';
 import { CustomerPage, PageLead, Surface } from '../components/system/Surface';
 import { Disclosure } from '../components/ui/Disclosure';
@@ -45,9 +53,30 @@ export function DefinitionsPage() {
   const drafts = useSetupDrafts();
   const checked = useCheckDefinition();
   const kept = useKeepDraft();
+  const { reloadDefinitions } = useAssessment();
+  const starter = useJourneyStart();
 
+  // Every write here re-reads both lists: this page's, and the provider's that the header's run control
+  // and the Dashboard read from. An archive the header did not hear about leaves the archived assessment
+  // selectable there until a reload.
   const saved = useSaveDefinition(() => {
     definitions.reload();
+    reloadDefinitions();
+  });
+
+  /*
+   * "Add answers" on its own save, so its refusal lands on the row it was pressed on.
+   *
+   * The archive save above reports at the top of the page, which is right for a row that has just been
+   * closed. A journey change refused — somebody revised it first, or the server will not make the move
+   * — is about one assessment that is still open, and the reader is looking at that row.
+   */
+  const [switching, setSwitching] = useState<string | undefined>(undefined);
+  const [switched, setSwitched] = useState<string | undefined>(undefined);
+  const journeys = useSaveDefinition((written) => {
+    definitions.reload();
+    reloadDefinitions();
+    setSwitched(written?.id);
   });
 
   const all = definitions.data?.definitions ?? [];
@@ -208,6 +237,16 @@ export function DefinitionsPage() {
                     onArchive={() => saved.archive(definition.id)}
                     onUnarchive={() => saved.unarchive(definition.id)}
                     onCheck={() => checked.check(definition.id)}
+                    onRun={() => starter.run(definition.id, journeyOfDefinition(definition))}
+                    starter={starter}
+                    onAddAnswers={(fromVersion) => {
+                      setSwitched(undefined);
+                      setSwitching(definition.id);
+                      journeys.changeJourney(definition.id, 'guided', fromVersion);
+                    }}
+                    addingAnswers={journeys.saving && switching === definition.id}
+                    {...(switching === definition.id && journeys.error != null ? { answersError: journeys.error } : {})}
+                    answersAdded={switched === definition.id}
                     busy={saved.saving}
                     checking={checked.checking && checked.forDefinition === definition.id}
                     // Result and refusal both keyed to the assessment they came from. A panel of
@@ -272,11 +311,18 @@ function UnfinishedRow({ draft, onDiscard }: { readonly draft: SetupDraft; reado
   );
 }
 
-function DefinitionRow({
+/** One assessment, its history, and what can be done with it. Exported so its actions are tested. */
+export function DefinitionRow({
   definition,
   onArchive,
   onUnarchive,
   onCheck,
+  onRun,
+  starter,
+  onAddAnswers,
+  addingAnswers = false,
+  answersError,
+  answersAdded = false,
   busy,
   checking,
   preflight,
@@ -286,15 +332,29 @@ function DefinitionRow({
   readonly onArchive: () => void;
   readonly onUnarchive: () => void;
   readonly onCheck: () => void;
+  /** Runs it and continues its journey, as the Start page's start does. */
+  readonly onRun?: () => void;
+  /** The page's one start, so a row knows whether the start under way is its own. */
+  readonly starter?: Pick<JourneyStart, 'run' | 'working' | 'attempt' | 'phase' | 'failure' | 'dismiss'>;
+  /** Switches an automated assessment to guided, from the version on screen. */
+  readonly onAddAnswers?: (fromVersion: number) => void;
+  readonly addingAnswers?: boolean;
+  /** The server's refusal of "Add answers", in its own words. */
+  readonly answersError?: string;
+  /** The switch landed, so the row can point at the questions it opened. */
+  readonly answersAdded?: boolean;
   readonly busy: boolean;
   readonly checking: boolean;
   readonly preflight?: Preflight;
   readonly checkError?: string;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const [addingConfirm, setAddingConfirm] = useState(false);
   const notice = useId();
   const advice = useId();
+  const answersNotice = useId();
   const proceed = useRef<HTMLButtonElement | null>(null);
+  const proceedAnswers = useRef<HTMLButtonElement | null>(null);
 
   // The notice replaces the button that opened it, so without this focus is left on an element that
   // no longer exists and lands on the document body: the warning renders where focus is not, and a
@@ -304,21 +364,32 @@ function DefinitionRow({
   useEffect(() => {
     if (confirming) proceed.current?.focus();
   }, [confirming]);
+  // The same reason, for the same shape of notice.
+  useEffect(() => {
+    if (addingConfirm) proceedAnswers.current?.focus();
+  }, [addingConfirm]);
 
   const current = definition.versions.at(-1);
   if (current == null) return null;
 
   const archived = definition.archivedAt != null;
+  const journey: AssessmentJourney = journeyOfDefinition(definition);
+  const running = starter?.working === true && starter.attempt?.definitionId === definition.id;
+  const startBlocked = starter?.working === true;
+  const runFailure =
+    starter?.failure != null && starter.attempt?.definitionId === definition.id ? starter.failure : undefined;
 
   return (
-    <div className="wa-row flex flex-col items-start gap-2">
+    <div className="wa-row flex flex-col items-start gap-2" data-definition={definition.id}>
       <div className="flex w-full flex-wrap items-baseline justify-between gap-2">
         {/* The state goes beside the name rather than into the version caption on the far right, which
             is where it was. An archived assessment is styled like an open one and sits in the same
             list, so on a page of fourteen the only thing distinguishing it was four words at the end
-            of a line nobody reads — and the row a reader would then act on is the wrong one. */}
-        <span className="flex min-w-0 items-baseline gap-2">
+            of a line nobody reads — and the row a reader would then act on is the wrong one. The
+            journey sits there too, for the same reason: it decides what running it leads to. */}
+        <span className="flex min-w-0 flex-wrap items-baseline gap-2">
           <span className="text-wa-text min-w-0 truncate font-medium">{current.attribution.name}</span>
+          <JourneyTag journey={journey} />
           {archived && <span className="wa-badge shrink-0">Archived</span>}
         </span>
         <span className="wa-caption shrink-0">Version {current.version}</span>
@@ -358,11 +429,38 @@ function DefinitionRow({
         </div>
       )}
 
-      {!archived && !confirming && (
+      {!archived && !confirming && !addingConfirm && (
         <div className="flex flex-wrap gap-2 pt-1">
-          {/* First of the three, because it is the one to do before a run rather than after a
-              change of mind. It executes statements on the customer's warehouse, so it is worded as
-              the check it is and not as a preview. */}
+          {/* First, because running it is what somebody who opened this list most often came to do.
+              The same start as the Start page's, so it continues the assessment's journey afterwards. */}
+          {onRun != null && (
+            <button
+              type="button"
+              className="wa-button-secondary"
+              aria-busy={running || undefined}
+              aria-disabled={startBlocked || undefined}
+              onClick={() => {
+                if (startBlocked) return;
+                onRun();
+              }}
+            >
+              <Play aria-hidden className="h-4 w-4" />
+              {running ? 'Starting the run…' : 'Run now'}
+            </button>
+          )}
+          {journey === 'automated' && onAddAnswers != null && (
+            <button
+              type="button"
+              className="wa-button-secondary"
+              onClick={() => setAddingConfirm(true)}
+              disabled={addingAnswers}
+            >
+              <ListChecks aria-hidden className="h-4 w-4" />
+              {addingAnswers ? 'Adding answers…' : 'Add answers'}
+            </button>
+          )}
+          {/* It executes statements on the customer's warehouse, so it is worded as the check it is and
+              not as a preview — and it is the one to do before a first run on an unfamiliar identity. */}
           <button type="button" className="wa-button-secondary" onClick={onCheck} disabled={busy || checking}>
             <ShieldCheck aria-hidden className="h-4 w-4" />
             {checking ? 'Checking the sources…' : 'Check it can run'}
@@ -375,6 +473,67 @@ function DefinitionRow({
             Archive
           </button>
         </div>
+      )}
+
+      {running && starter?.phase != null && (
+        <p role="status" className="wa-body-compact text-wa-text-secondary">
+          {describePhase(starter.phase)}
+        </p>
+      )}
+      {runFailure != null && starter != null && (
+        <JourneyNotice
+          failure={runFailure}
+          {...(starter.attempt != null ? { attempt: starter.attempt } : {})}
+          onDismiss={starter.dismiss}
+          onRetry={(attempt) => starter.run(attempt.definitionId, attempt.journey)}
+        />
+      )}
+
+      {/* Two presses, like Archive, because the move is one-way in practice: once an answer is on
+          record the server refuses to take the assessment back to automated. The notice says so before
+          the press rather than after the refusal. */}
+      {!archived && addingConfirm && onAddAnswers != null && (
+        <div className="wa-notice-warning mt-1 space-y-2">
+          <p className="wa-body-compact text-wa-text" id={answersNotice}>
+            Add answers to <span className="font-medium">{current.attribution.name}</span>? It becomes a guided
+            assessment, as a new version that changes nothing else: the questions about practices the app cannot read
+            open for answering. Once an answer is on record it cannot go back to automated.
+          </p>
+          <p className="flex flex-wrap gap-2">
+            <button
+              ref={proceedAnswers}
+              type="button"
+              className="wa-button-primary"
+              aria-describedby={answersNotice}
+              disabled={addingAnswers}
+              onClick={() => {
+                onAddAnswers(current.version);
+                setAddingConfirm(false);
+              }}
+            >
+              <ListChecks aria-hidden className="h-4 w-4" />
+              Make it guided
+            </button>
+            <button type="button" className="wa-button-secondary" onClick={() => setAddingConfirm(false)}>
+              Keep it automated
+            </button>
+          </p>
+        </div>
+      )}
+
+      {answersError != null && (
+        <p className="wa-body-compact text-wa-danger" role="alert">
+          {answersError}
+        </p>
+      )}
+
+      {answersAdded && journey === 'guided' && (
+        <p className="wa-body-compact text-wa-text" role="status">
+          {current.attribution.name} is now guided.{' '}
+          <Link className="text-wa-action hover:underline" to={questionsPath(definition.id)}>
+            Open its questions
+          </Link>
+        </p>
       )}
 
       {/* Two presses, following the removal on the retention page, and for a narrower reason: this

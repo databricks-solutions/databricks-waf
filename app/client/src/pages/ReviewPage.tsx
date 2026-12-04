@@ -7,30 +7,60 @@
 // lapsed is a list nobody finishes. This page splits the three piles per pillar and only the
 // attention pile is a question.
 //
-// Confirm freezes the exact current attestation ids after every attention item is closed. Skip
-// freezes every manual control it leaves unresolved. Neither can be undone, which is why both ask
+// Confirm includes the exact current attestation ids after every attention item is closed. Skip
+// records every manual control it leaves unresolved. Neither can be undone, which is why both ask
 // before they write, and why the skip's notice refuses to call itself a review.
 //
 // The answer piles are scoped to the reviewed run and read from the live attestation store. The
 // server rechecks that same set at write time; the browser summary is guidance, never authority.
+//
+// Two journeys share the route and not the page:
+//
+// - Guided: the pillar piles above, one decision at a time, and "Confirm all ready pillars", which
+//   confirms in turn every pillar with nothing left to answer and leaves the rest where they are.
+// - Automated: there is nothing to answer, so the per-pillar prompts are replaced by one panel that
+//   says what the run measured and how many requirements need a person, and one action that
+//   publishes the report from automated evidence. The server stores that as a skip of each pillar;
+//   this page never says so.
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { AlertTriangle, ArrowRight, CheckCircle2, CircleSlash } from 'lucide-react';
 import { answerWalkPath, reviewPath } from '../assessment-continuation';
+import { journeyOf, publishedJourneyOf } from '../api/assessment-choice';
 import { useAssessment } from '../api/assessment-context';
-import { useAnswerInReview, useAttestations, useOpenReviews, useRecordPillar, useReview, useScan } from '../api/hooks';
+import {
+  useAnswerInReview,
+  useAttestations,
+  useOpenReviews,
+  useRecordPillar,
+  useReview,
+  useScan,
+  type AnswerInReview,
+  type RecordPillar,
+} from '../api/hooks';
+import { usePublishAutomated, useRecordInTurn, type InTurnState } from '../api/publish';
 import { AnswerForm, answerFormKey } from '../components/AnswerForm';
 import { AssessmentJourney } from '../components/AssessmentJourney';
+import { estateCoverage } from '../components/coverage';
 import { StateBadge } from '../components/StateBadge';
 import { CustomerPage, PageLead, Surface } from '../components/system/Surface';
 import { TechnicalDisclosure } from '../components/system/TechnicalDisclosure';
 import { EmptyState, type EmptyReason } from '../components/ui/EmptyState';
+import { AutomatedPublishAction, type PublishControls } from '../components/UnpublishedSummary';
 import { ASKED_LABEL, attributionPhrase, renewalPhrase, stateOf } from './attest-language';
+import { automatedReadyLead, publishConsequence } from './dashboard-language';
 import {
   ATTENTION_LABEL,
+  CONFIRM_ALL_READY,
+  automatedMeasuredPhrase,
+  automatedPillarCaption,
+  automatedUnansweredPhrase,
   automaticPhrase,
   citedPhrase,
+  confirmAllNotice,
+  confirmAllProgress,
+  confirmAllStopped,
   confirmNotice,
   finalisedPhrase,
   finalDecisionNotice,
@@ -44,14 +74,23 @@ import {
   waitingPhrase,
 } from './review-language';
 import {
+  automatedUnanswered,
   earliestDueBy,
   pillarToWrite,
+  readyPillars,
   resumePillar,
   skippedUnresolved,
   summarisePillars,
+  undecidedPillars,
   type PillarSummary,
 } from './review-summary';
-import type { AttestableRequirement, ReviewAnswer } from '../api/types';
+import type {
+  AssessmentJourney as Journey,
+  AssessmentReview,
+  AttestableRequirement,
+  ReviewAnswer,
+  Score,
+} from '../api/types';
 
 const EMPTY_REQUIREMENTS: readonly AttestableRequirement[] = [];
 
@@ -219,7 +258,15 @@ export function AssessStatePage({
 
 export function ReviewPage() {
   const { reviewId } = useParams<{ reviewId: string }>();
-  const { catalogue, pillarTitle, error: assessmentError, acceptResult } = useAssessment();
+  const {
+    catalogue,
+    pillarTitle,
+    error: assessmentError,
+    acceptResult,
+    selected,
+    choices,
+    historicalChoices,
+  } = useAssessment();
   const [params, setParams] = useSearchParams();
   const review = useReview(reviewId ?? '');
   const answers = useAttestations(review.data == null ? null : review.data.runId);
@@ -235,6 +282,14 @@ export function ReviewPage() {
     review.accept(written);
     answers.reload();
   });
+  // Both passes write through the route a single decision uses, and land each record on the page as
+  // it is written. A confirm pass that completes the review stays here to say so; a publication from
+  // automated evidence goes to the Dashboard, which is what the person published it for.
+  const confirming = useRecordInTurn('confirm', {
+    onWritten: review.accept,
+    onPublished: (result) => acceptResult(result),
+  });
+  const publishing = usePublishAutomated(review.accept);
 
   const cataloguePillarIds = useMemo(() => (catalogue?.pillars ?? []).map((one) => one.id), [catalogue?.pillars]);
   const pillarIds = useMemo(() => {
@@ -253,7 +308,6 @@ export function ReviewPage() {
 
   const requested = params.get('pillar');
   const currentId = resumePillar(summaries, requested);
-  const current = summaries.find((one) => one.pillarId === currentId);
 
   const go = (pillarId: string) => {
     const next = new URLSearchParams(params);
@@ -417,25 +471,111 @@ export function ReviewPage() {
 
   const assembled = review.data;
 
+  const definition = scan.data.stamp.definition;
+  const choice =
+    (historicalChoices ?? choices).find((one) => one.id === definition?.id) ??
+    (selected?.id === definition?.id ? selected : undefined);
   if (assembled.result != null) {
-    return <PublishedReview review={assembled} />;
+    return (
+      <PublishedReview review={assembled} journey={publishedJourneyOf(choice, assembled.result, definition?.version)} />
+    );
   }
+
+  const journey = journeyOf(choice);
+  if (journey === 'automated') {
+    return (
+      <AutomatedReview
+        review={assembled}
+        summaries={summaries}
+        pillarTitle={pillarTitle}
+        score={scan.data.score}
+        publish={{
+          phase: publishing.phase,
+          done: publishing.done,
+          total: publishing.total,
+          ...(publishing.current != null ? { current: publishing.current } : {}),
+          ...(publishing.error != null ? { error: publishing.error } : {}),
+          ready: pillarIds.length > 0,
+          publish: () => publishing.run(assembled, pillarIds),
+        }}
+      />
+    );
+  }
+
+  return (
+    <GuidedReview
+      review={assembled}
+      summaries={summaries}
+      currentId={currentId}
+      pillarTitle={pillarTitle}
+      onPillar={go}
+      recording={recording}
+      answering={answering}
+      busy={recording.saving || review.loading || confirming.phase === 'working'}
+      confirmAll={{
+        phase: confirming.phase,
+        done: confirming.done,
+        total: confirming.total,
+        ...(confirming.current != null ? { current: confirming.current } : {}),
+        ...(confirming.error != null ? { error: confirming.error } : {}),
+        run: (pillarIdsToConfirm) => confirming.run(assembled, pillarIdsToConfirm),
+        reset: confirming.reset,
+      }}
+    />
+  );
+}
+
+/** What the confirm pass hands the page: its state, and how to start or continue it. */
+export interface ConfirmAllControls extends Pick<InTurnState, 'phase' | 'done' | 'total' | 'current' | 'error'> {
+  readonly run: (pillarIds: readonly string[]) => void;
+  readonly reset?: () => void;
+  /** Open on the consequence step, for a preview of it. */
+  readonly confirming?: boolean;
+}
+
+/**
+ * The guided review, independent of API reads so the preview renders the exact composition.
+ *
+ * One pillar at a time on the left with its three piles and its decision, the status of every pillar
+ * on the right, and one action over the whole review: confirm every pillar that is ready.
+ */
+export function GuidedReview({
+  review,
+  summaries,
+  currentId,
+  pillarTitle,
+  onPillar,
+  recording,
+  answering,
+  busy,
+  confirmAll,
+}: {
+  readonly review: AssessmentReview;
+  readonly summaries: readonly PillarSummary[];
+  readonly currentId?: string;
+  readonly pillarTitle: (pillarId: string) => string;
+  readonly onPillar: (pillarId: string) => void;
+  readonly recording: Pick<RecordPillar, 'confirm' | 'skip' | 'saving' | 'error' | 'errorPillarId'>;
+  readonly answering: AnswerInReview;
+  readonly busy: boolean;
+  readonly confirmAll: ConfirmAllControls;
+}) {
+  const current = summaries.find((one) => one.pillarId === currentId);
+  const decided = review.pillars.length;
+  const total = summaries.length;
 
   return (
     <CustomerPage className="wa-assess-page">
       <PageLead
         eyebrow="Assess · Review"
         headingLevel={2}
-        title="Decide the remaining evidence"
-        summary="Review what the run measured, keep current human evidence, and answer only what remains unsettled."
+        title="Review and publish"
+        summary="Confirm each pillar once its questions are answered. The last pillar you decide publishes the report."
         context={
           <>
-            <span>{progressPhrase(assembled.pillars.length, pillarIds.length)}</span>
-            <span>
-              Indicative pillar scores are on the Dashboard; the report publishes after every selected pillar is
-              reviewed
-            </span>
-            <span>{openedPhrase(assembled)}</span>
+            <span>{progressPhrase(decided, total)}</span>
+            <span>Indicative pillar scores are on the Dashboard until the report is published</span>
+            <span>{openedPhrase(review)}</span>
           </>
         }
         actions={
@@ -446,17 +586,11 @@ export function ReviewPage() {
       />
       <AssessmentJourney
         current="review"
-        detail="Prepare and Collect are complete. Review the remaining pillar decisions before Publish."
+        detail="Prepare and Collect are complete. Decide each pillar to publish the report."
       />
-      {assembled.durable === false && (
-        <div className="wa-assess-warning" role="alert">
-          <AlertTriangle aria-hidden />
-          <p>
-            Reviews are being held in memory and will be lost when the app restarts.{' '}
-            {assembled.durabilityNote ?? 'Unset WAF_DEMO_NO_PERSISTENCE and restart to keep them.'}
-          </p>
-        </div>
-      )}
+      {review.durable === false && <DurabilityWarning note={review.durabilityNote} />}
+
+      <ConfirmReadyAction summaries={summaries} pillarTitle={pillarTitle} confirmAll={confirmAll} busy={busy} />
 
       <div className="wa-assess-workspace">
         <Surface
@@ -464,10 +598,10 @@ export function ReviewPage() {
           title={current == null ? 'Choose a pillar' : pillarTitle(current.pillarId)}
           description={
             current == null
-              ? 'Choose the next pillar whose evidence you want to decide.'
+              ? 'Choose the next pillar to decide.'
               : current.recorded == null
                 ? current.attention.length === 0
-                  ? 'The evidence is ready for a confirm or an explicit skip.'
+                  ? 'Ready to confirm. You can also skip it.'
                   : `${String(current.attention.length)} ${current.attention.length === 1 ? 'question remains' : 'questions remain'} before this pillar can be confirmed.`
                 : pillarCaption(current.recorded, current.attention.length)
           }
@@ -477,7 +611,7 @@ export function ReviewPage() {
             <EmptyState
               reason="not-yet-collected"
               heading="Choose a pillar"
-              detail="Each pillar shows what the run measured, which answers remain current, and which decision is still required."
+              detail="Each pillar shows what the run measured, which answers still count, and what is left to decide."
             />
           ) : (
             <PillarPane
@@ -485,24 +619,24 @@ export function ReviewPage() {
               summary={current}
               summaries={summaries}
               title={pillarTitle(current.pillarId)}
-              runId={assembled.runId}
-              definitionId={assembled.definitionId ?? ''}
+              runId={review.runId}
+              definitionId={review.definitionId ?? ''}
               recording={recording}
               answering={answering}
-              answeredHere={assembled.answers}
-              busy={recording.saving || review.loading}
-              finalDecision={assembled.pillars.length === pillarIds.length - 1 && current.recorded == null}
+              answeredHere={review.answers}
+              busy={busy}
+              finalDecision={decided === total - 1 && current.recorded == null}
             />
           )}
         </Surface>
 
         <Surface
           tone="section"
-          title="Assessment progress"
-          description={progressPhrase(assembled.pillars.length, pillarIds.length)}
+          title="Pillars"
+          description={progressPhrase(decided, total)}
           className="wa-assess-progress"
         >
-          {pillarIds.length === 0 ? (
+          {total === 0 ? (
             <EmptyState
               reason="not-yet-collected"
               heading="Reading the catalogue"
@@ -518,7 +652,7 @@ export function ReviewPage() {
                     data-selected={one.pillarId === currentId}
                     data-pillar={one.pillarId}
                     aria-current={one.pillarId === currentId}
-                    onClick={() => go(one.pillarId)}
+                    onClick={() => onPillar(one.pillarId)}
                   >
                     <span>{pillarTitle(one.pillarId)}</span>
                     <small>{pillarCaption(one.recorded, one.attention.length)}</small>
@@ -528,9 +662,9 @@ export function ReviewPage() {
             </ol>
           )}
           <div className="wa-assess-progress-foot">
-            <Link to={runTo(assembled.runId, assembled.definitionId ?? '')}>Collected run</Link>
+            <Link to={runTo(review.runId, review.definitionId ?? '')}>Collected run</Link>
             <Link
-              to={`/answers?runId=${encodeURIComponent(assembled.runId)}&definitionId=${encodeURIComponent(assembled.definitionId ?? '')}`}
+              to={`/answers?runId=${encodeURIComponent(review.runId)}&definitionId=${encodeURIComponent(review.definitionId ?? '')}`}
             >
               Human evidence
             </Link>
@@ -541,12 +675,274 @@ export function ReviewPage() {
   );
 }
 
-export function PublishedReview({ review }: { readonly review: import('../api/types').AssessmentReview }) {
+function DurabilityWarning({ note }: { readonly note?: string }) {
+  return (
+    <div className="wa-assess-warning" role="alert">
+      <AlertTriangle aria-hidden />
+      <p>
+        Reviews are being held in memory and will be lost when the app restarts.{' '}
+        {note ?? 'Unset WAF_DEMO_NO_PERSISTENCE and restart to keep them.'}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Confirm, in turn, every pillar with nothing left to answer, leaving the rest where they are.
+ *
+ * Asks first, naming the pillars, and says plainly when the pass will publish the report: that is
+ * when the ready pillars are every pillar still open. Renders nothing while no pillar is ready.
+ */
+export function ConfirmReadyAction({
+  summaries,
+  pillarTitle,
+  confirmAll,
+  busy,
+}: {
+  readonly summaries: readonly PillarSummary[];
+  readonly pillarTitle: (pillarId: string) => string;
+  readonly confirmAll: ConfirmAllControls;
+  readonly busy: boolean;
+}) {
+  const [asking, setAsking] = useState(confirmAll.confirming === true);
+  const noticeId = useId();
+  const proceed = useRef<HTMLButtonElement | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const moved = useRef(false);
+  // The pillars named in the notice are the pillars the pass writes: fixed when the person agrees,
+  // so a pillar that becomes ready while the pass runs is not confirmed without having been named.
+  const [named, setNamed] = useState<readonly string[]>([]);
+  const ready = readyPillars(summaries);
+  const open = undecidedPillars(summaries);
+  const phase = confirmAll.phase;
+
+  useEffect(() => {
+    if (!moved.current) return;
+    if (phase === 'idle') (asking ? proceed : opener).current?.focus();
+  }, [asking, phase]);
+
+  if (phase === 'working') {
+    return (
+      <section className="wa-assess-confirmation" aria-label={CONFIRM_ALL_READY}>
+        <p role="status" aria-atomic="true">
+          {confirmAllProgress(confirmAll.done, confirmAll.total)}
+          {confirmAll.current != null ? ` · ${pillarTitle(confirmAll.current)}` : ''}
+        </p>
+      </section>
+    );
+  }
+
+  if (phase === 'stopped') {
+    return (
+      <section className="wa-assess-confirmation" aria-label={CONFIRM_ALL_READY}>
+        <p role="alert" className="wa-assess-error">
+          {confirmAll.error}
+        </p>
+        <p>{confirmAllStopped(confirmAll.done, confirmAll.total)}</p>
+        <div className="wa-assess-decision-actions">
+          <button
+            type="button"
+            className="wa-customer-primary-action"
+            disabled={busy}
+            onClick={() => confirmAll.run(named)}
+          >
+            Try again
+          </button>
+          <button
+            type="button"
+            className="wa-customer-secondary-action"
+            onClick={() => {
+              confirmAll.reset?.();
+              setAsking(false);
+            }}
+          >
+            Stop here
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (ready.length === 0) return null;
+
+  const titles = ready.map((one) => pillarTitle(one.pillarId));
+  const publishes = ready.length === open.length;
+
+  return (
+    <section className="wa-assess-decision" aria-label={CONFIRM_ALL_READY}>
+      {asking ? (
+        <div className="wa-assess-confirmation">
+          <p id={noticeId}>{confirmAllNotice(titles, publishes, earliestDueBy(summaries))}</p>
+          <div className="wa-assess-decision-actions">
+            <button
+              ref={proceed}
+              type="button"
+              className="wa-customer-primary-action"
+              aria-describedby={noticeId}
+              disabled={busy}
+              onClick={() => {
+                const ids = ready.map((one) => one.pillarId);
+                setNamed(ids);
+                confirmAll.run(ids);
+              }}
+            >
+              {ready.length === 1 ? `Confirm ${titles[0] ?? ''}` : `Confirm ${String(ready.length)} pillars`}
+            </button>
+            <button
+              type="button"
+              className="wa-customer-secondary-action"
+              disabled={busy}
+              onClick={() => {
+                moved.current = true;
+                setAsking(false);
+              }}
+            >
+              Not now
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="wa-assess-decision-actions">
+          <button
+            ref={opener}
+            type="button"
+            className="wa-customer-secondary-action"
+            disabled={busy}
+            onClick={() => {
+              moved.current = true;
+              setAsking(true);
+            }}
+          >
+            {CONFIRM_ALL_READY} ({String(ready.length)})
+          </button>
+          <p className="wa-assess-decision-help">
+            {ready.length === 1 ? '1 pillar has' : `${String(ready.length)} pillars have`} nothing left to answer.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * The automated review: what the run measured, what needs a person, and publish.
+ *
+ * One panel rather than seven pillar panes, because an automated assessment has no answer to give and
+ * no pillar decision of its own to make. The status list still names every pillar, so a pass that
+ * stopped part-way says which are recorded.
+ */
+export function AutomatedReview({
+  review,
+  summaries,
+  pillarTitle,
+  score,
+  publish,
+}: {
+  readonly review: AssessmentReview;
+  readonly summaries: readonly PillarSummary[];
+  readonly pillarTitle: (pillarId: string) => string;
+  readonly score: Score;
+  readonly publish: PublishControls;
+}) {
+  const coverage = estateCoverage(score);
+  const unanswered = automatedUnanswered(summaries);
+  const decided = review.pillars.length;
+  return (
+    <CustomerPage className="wa-assess-page">
+      <PageLead
+        eyebrow="Assess · Publish"
+        headingLevel={2}
+        title="Publish the automated report"
+        summary="This assessment is evidence only. Publishing records every pillar from what this run measured."
+        context={
+          <>
+            <span>{progressPhrase(decided, summaries.length)}</span>
+            <span>{openedPhrase(review)}</span>
+          </>
+        }
+        actions={
+          <Link className="wa-customer-secondary-action" to="/overview">
+            Dashboard
+          </Link>
+        }
+      />
+      <AssessmentJourney
+        current="publish"
+        detail="Prepare and Collect are complete. Publish from automated evidence."
+      />
+      {review.durable === false && <DurabilityWarning note={review.durabilityNote} />}
+
+      <div className="wa-assess-workspace">
+        <Surface tone="task" title="What this report will say" className="wa-assess-task">
+          <section className="wa-assess-evidence-section">
+            <h3>Measured by this run</h3>
+            <p>{automatedMeasuredPhrase(coverage.assessed, coverage.applicable)}</p>
+            <p>
+              <Link className="wa-customer-tertiary-action" to={runTo(review.runId, review.definitionId ?? '')}>
+                This run
+              </Link>
+            </p>
+          </section>
+          <section className="wa-assess-evidence-section">
+            <h3>Needs a person</h3>
+            <p>{automatedUnansweredPhrase(unanswered)}</p>
+          </section>
+          <AutomatedPublishAction
+            title="Ready to publish"
+            lead={automatedReadyLead(unanswered)}
+            consequence={publishConsequence(unanswered)}
+            publish={publish}
+            pillarTitle={pillarTitle}
+            evidence={runTo(review.runId, review.definitionId ?? '')}
+          />
+        </Surface>
+
+        <Surface
+          tone="section"
+          title="Pillars"
+          description={progressPhrase(decided, summaries.length)}
+          className="wa-assess-progress"
+        >
+          <ol className="wa-assess-pillar-list">
+            {summaries.map((one) => (
+              <li key={one.pillarId}>
+                <p className="wa-assess-pillar-button" data-pillar={one.pillarId}>
+                  <span>{pillarTitle(one.pillarId)}</span>
+                  <small>
+                    {automatedPillarCaption(
+                      one.recorded,
+                      one.automatic.length,
+                      one.recorded?.kind === 'skipped'
+                        ? (one.recorded.unresolvedControlIds?.length ?? 0)
+                        : one.recorded?.kind === 'confirmed'
+                          ? 0
+                          : skippedUnresolved(one)
+                    )}
+                  </small>
+                </p>
+              </li>
+            ))}
+          </ol>
+        </Surface>
+      </div>
+    </CustomerPage>
+  );
+}
+
+export function PublishedReview({
+  review,
+  journey = 'guided',
+}: {
+  readonly review: AssessmentReview;
+  /** An automated report is published from automated evidence, and says so rather than counting skips. */
+  readonly journey?: Journey;
+}) {
   const result = review.result;
   if (result == null) return null;
   const confirmed = result.pillars.filter((one) => one.kind === 'confirmed').length;
   const skipped = result.pillars.filter((one) => one.kind === 'skipped').length;
   const reasons = result.finalAssessment?.publication.reasons ?? [];
+  const automated = journey === 'automated';
 
   return (
     <CustomerPage className="wa-assess-page">
@@ -554,7 +950,11 @@ export function PublishedReview({ review }: { readonly review: import('../api/ty
         eyebrow="Assess · Publish"
         headingLevel={2}
         title="Assessment complete"
-        summary="The published report is ready and the Dashboard now reads from it."
+        summary={
+          automated
+            ? 'The report is published from automated evidence and the Dashboard now reads from it.'
+            : 'The published report is ready and the Dashboard now reads from it.'
+        }
         context={finalisedPhrase(result)}
         actions={
           <Link className="wa-customer-secondary-action" to="/operate">
@@ -583,8 +983,14 @@ export function PublishedReview({ review }: { readonly review: import('../api/ty
           <CheckCircle2 aria-hidden className="wa-assess-published-icon" />
           <dl className="wa-assess-result-facts">
             <ReviewFact label="Pillars recorded" value={String(result.pillars.length)} />
-            <ReviewFact label="Confirmed" value={String(confirmed)} />
-            <ReviewFact label="Skipped" value={String(skipped)} />
+            {automated ? (
+              <ReviewFact label="Answers included" value={String(result.attestationIds.length)} />
+            ) : (
+              <>
+                <ReviewFact label="Confirmed" value={String(confirmed)} />
+                <ReviewFact label="Skipped" value={String(skipped)} />
+              </>
+            )}
           </dl>
           {reasons.length > 0 && (
             <div className="wa-assess-publication-hold">
@@ -628,8 +1034,8 @@ function PillarPane({
   readonly title: string;
   readonly runId: string;
   readonly definitionId: string;
-  readonly recording: ReturnType<typeof useRecordPillar>;
-  readonly answering: ReturnType<typeof useAnswerInReview>;
+  readonly recording: Pick<RecordPillar, 'confirm' | 'skip' | 'saving' | 'error' | 'errorPillarId'>;
+  readonly answering: AnswerInReview;
   readonly answeredHere: readonly ReviewAnswer[];
   readonly busy: boolean;
   readonly finalDecision: boolean;
@@ -665,8 +1071,8 @@ function PillarPane({
     <>
       {finalDecision && (
         <div className="wa-assess-final-note" role="status">
-          <p>Complete the review</p>
-          <p>The next accepted confirm or skip completes the selected pillar review and publishes the report.</p>
+          <p>Last pillar</p>
+          <p>{finalDecisionNotice()}</p>
         </div>
       )}
 
@@ -699,7 +1105,7 @@ function PillarPane({
                     disabled={busy}
                     onClick={() => setPending('confirm')}
                   >
-                    {finalDecision ? 'Confirm and finalise assessment' : 'Confirm this pillar'}
+                    {finalDecision ? 'Confirm and publish' : 'Confirm this pillar'}
                   </button>
                 )}
                 <button
@@ -708,14 +1114,14 @@ function PillarPane({
                   disabled={busy}
                   onClick={() => setPending('skip')}
                 >
-                  {finalDecision ? 'Skip and finalise assessment' : 'Skip this pillar'}
+                  {finalDecision ? 'Skip and publish' : 'Skip this pillar'}
                 </button>
               </div>
               {summary.attention.length > 0 && (
                 <p className="wa-assess-decision-help" id={confirmHelpId}>
-                  Start with the question named on the action. {String(summary.attention.length)}{' '}
-                  {summary.attention.length === 1 ? 'question needs' : 'questions need'} an answer or refresh before
-                  this pillar can be confirmed.
+                  {String(summary.attention.length)}{' '}
+                  {summary.attention.length === 1 ? 'question needs' : 'questions need'} an answer before this pillar
+                  can be confirmed. The button opens the first one.
                 </p>
               )}
             </div>
@@ -774,7 +1180,7 @@ function PillarPane({
       <section className="wa-assess-evidence-section">
         <h3>On record now</h3>
         <p>{reusedPhrase(summary.reused.length)}</p>
-        {/* What the button freezes, beside the current records it is derived from. Standing rather
+        {/* What a confirm includes, beside the current records it is derived from. Standing rather
             than only in the notice, because a reader deciding whether to confirm needs it before
             they press, not after. */}
         <p>{citedPhrase(summary.cited)}</p>
@@ -801,7 +1207,7 @@ function PillarPane({
         <p>
           {summary.attention.length === 0
             ? 'Nothing to ask in this pillar.'
-            : 'These are the questions this review asks. Answers that still count sit under On record now, not here.'}
+            : 'Only these questions stand between this pillar and a confirm. Answers that still count are under On record now.'}
         </p>
         {summary.attention.length > 0 && (
           <ul className="wa-assess-question-list">

@@ -20,6 +20,7 @@ import type {
   Advisory,
   AdvisoryHistory,
   ApiError,
+  AssessmentDefinition,
   AssessmentResult,
   AssessmentReview,
   Attestations,
@@ -32,6 +33,7 @@ import type {
   EvidenceScript,
   EvidenceImports,
   EvidenceImportVerdict,
+  AssessmentJourney,
   DefinitionAttribution,
   DefinitionMeasurement,
   DraftTarget as DraftTargetPayload,
@@ -864,6 +866,57 @@ export function useRecordPillar(reviewId: string, onSaved?: (written: Assessment
   };
 }
 
+/** What one pillar write came back with: the review as written, or the server's own sentence. */
+export type PillarWrite =
+  | { readonly written: AssessmentReview; readonly error?: undefined; readonly code?: undefined }
+  | { readonly written?: undefined; readonly error: string; readonly code?: string };
+
+/**
+ * One confirm or skip, through the path and the error reading `useRecordPillar` uses.
+ *
+ * For a caller that records several pillars in turn and has to decide between writes what to do
+ * next, which a hook holding one write's state cannot tell it. Never throws: a network failure is
+ * the same kind of answer as a refusal, a sentence to show beside the action that caused it.
+ */
+export async function writePillarDecision(
+  reviewId: string,
+  pillarId: string,
+  kind: 'confirm' | 'skip',
+  definitionId: string | null | undefined
+): Promise<PillarWrite> {
+  const at = reviewPillarWritePath(reviewId, pillarId, kind, definitionId);
+  if (at == null) return { error: 'A pillar record has to name the review and the pillar.' };
+  try {
+    const response = await fetch(at, { method: 'POST' });
+    if (!response.ok) {
+      const { message, code } = await readError(response);
+      return { error: message, ...(code != null ? { code } : {}) };
+    }
+    return { written: (await response.json()) as AssessmentReview };
+  } catch (cause) {
+    return { error: cause instanceof Error ? cause.message : 'The record could not be written.' };
+  }
+}
+
+/**
+ * The review as the server holds it now, or nothing when it cannot be read.
+ *
+ * For the caller above after a refused write: a refusal can mean somebody else recorded the pillar
+ * first, and only the stored review can say whether that is what happened.
+ */
+export async function readReview(
+  reviewId: string,
+  definitionId: string | null | undefined
+): Promise<AssessmentReview | undefined> {
+  const path = withAssessment(reviewId === '' ? null : `/api/reviews/${encodeURIComponent(reviewId)}`, definitionId);
+  if (path == null) return undefined;
+  try {
+    return (await getJson<AssessmentReview>(path)).data;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * What a person needs in order to answer one question honestly, where somebody has written it.
  *
@@ -1002,6 +1055,8 @@ export interface DraftContent {
   readonly lookbackDays?: number;
   readonly pillars?: readonly string[];
   readonly targets?: readonly DraftTargetPayload[];
+  /** Absent until the author chooses, and read as guided when the draft becomes an assessment. */
+  readonly journey?: AssessmentJourney;
   readonly note?: string;
 }
 
@@ -1172,6 +1227,8 @@ export interface DefinitionDraft {
   readonly attribution: DefinitionAttribution;
   /** What the assessment commits to reaching, which is versioned but not part of the fingerprint. */
   readonly targets?: readonly PillarTargetPayload<string>[];
+  /** Guided or automated. Versioned like `targets`, outside the fingerprint; absent reads as guided. */
+  readonly journey?: AssessmentJourney;
   /**
    * The version this change was made from, on a revision.
    *
@@ -1187,6 +1244,15 @@ export interface SaveDefinition {
   readonly save: (id: string | undefined, draft: DefinitionDraft) => void;
   readonly archive: (id: string) => void;
   readonly unarchive: (id: string) => void;
+  /**
+   * Moves an assessment to another journey, as a version that changes nothing else.
+   *
+   * Its own call rather than a `save` with the journey edited in, because `save` sends the whole
+   * draft and the page offering this ("Add answers" on an automated assessment) has no draft: it has
+   * the current version and one field to change. The server refuses a move from guided to automated
+   * once answers are on record, and that refusal arrives as `error` like every other one here.
+   */
+  readonly changeJourney: (id: string, journey: AssessmentJourney, fromVersion: number) => void;
   readonly saving: boolean;
   /** A sentence to show the reader. Set when the server refused. */
   readonly error?: string;
@@ -1206,8 +1272,14 @@ export interface SaveDefinition {
  * One hook for the four because they share a failure the page has to handle identically: the
  * caller may not be permitted, and the answer is a sentence rather than a status. Revising has the
  * extra one — somebody else got there first — which arrives as `staleAt`.
+ *
+ * `onSaved` is handed the assessment as the server wrote it. A create is the only way to learn the
+ * new id, and the setup's success state needs it to offer "Run it now"; a caller that only wants to
+ * re-read its list ignores the argument, which is every caller this had before it took one.
+ * Undefined when the response did not carry a readable definition, which none of the routes does
+ * today but which a caller has to survive rather than crash on.
  */
-export function useSaveDefinition(onSaved?: () => void): SaveDefinition {
+export function useSaveDefinition(onSaved?: (saved: AssessmentDefinition | undefined) => void): SaveDefinition {
   const [state, setState] = useState<{ saving: boolean; error?: string; staleAt?: number }>({ saving: false });
 
   const send = useCallback(
@@ -1230,8 +1302,9 @@ export function useSaveDefinition(onSaved?: () => void): SaveDefinition {
             setState({ saving: false, error: message, ...(stale != null && { staleAt: stale }) });
             return;
           }
+          const saved = await definitionFrom(response);
           setState({ saving: false });
-          onSaved?.();
+          onSaved?.(saved);
         })
         .catch((cause: unknown) => {
           setState({
@@ -1250,6 +1323,10 @@ export function useSaveDefinition(onSaved?: () => void): SaveDefinition {
     },
     archive: (id) => send(`/api/definitions/${encodeURIComponent(id)}/archive`, {}),
     unarchive: (id) => send(`/api/definitions/${encodeURIComponent(id)}/unarchive`, {}),
+    changeJourney: (id, journey, fromVersion) => {
+      const { path, body } = journeyRequest(id, journey, fromVersion);
+      send(path, body);
+    },
     saving: state.saving,
     ...(state.error != null && { error: state.error }),
     ...(state.staleAt != null && { staleAt: state.staleAt }),
@@ -1280,6 +1357,39 @@ export function definitionRequest(
 
   const { fromVersion: _fromVersion, note: _note, ...rest } = draft;
   return { path: '/api/definitions', body: rest };
+}
+
+/**
+ * A revision that changes the journey and nothing else.
+ *
+ * The version it was made from goes with it, as on every revision: it is the concurrency control,
+ * and a journey changed against a copy somebody else has since replaced should be refused rather
+ * than written on top of their version. Nothing else is sent, so the scope, pillars, targets and
+ * attribution carry forward exactly as they are — which is the whole promise of "Add answers".
+ */
+export function journeyRequest(
+  id: string,
+  journey: AssessmentJourney,
+  fromVersion: number
+): { readonly path: string; readonly body: { readonly journey: AssessmentJourney; readonly fromVersion: number } } {
+  return { path: `/api/definitions/${encodeURIComponent(id)}/versions`, body: { journey, fromVersion } };
+}
+
+/**
+ * The definition a create or a revision answered with.
+ *
+ * Both routes answer 201 with the whole definition. Checked for an id rather than cast blindly,
+ * because the caller is about to put that id in a URL and a run request.
+ */
+async function definitionFrom(response: Response): Promise<AssessmentDefinition | undefined> {
+  try {
+    const body = (await response.json()) as Partial<AssessmentDefinition> | null;
+    return body != null && typeof body.id === 'string' && Array.isArray(body.versions)
+      ? (body as AssessmentDefinition)
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -1368,6 +1478,11 @@ export interface SubmitAnswer {
   readonly saving: boolean;
   /** A sentence naming the field to fix, straight from the server's own validation. */
   readonly error?: string;
+  /**
+   * The server's code for that refusal, when it gave one, so a page can tell "you may not answer"
+   * (a 403 from the assessor gate) from "this answer is wrong" without parsing the sentence.
+   */
+  readonly code?: string;
   /** The control id last recorded, so the page can confirm against the row the reader used. */
   readonly saved?: string;
 }
@@ -1381,7 +1496,9 @@ export interface SubmitAnswer {
  * response would be maintaining a second, partial copy of what the server just decided.
  */
 export function useSubmitAnswer(onSaved?: () => void): SubmitAnswer {
-  const [state, setState] = useState<{ saving: boolean; error?: string; saved?: string }>({ saving: false });
+  const [state, setState] = useState<{ saving: boolean; error?: string; code?: string; saved?: string }>({
+    saving: false,
+  });
   const path = useScopedPath('/api/attestations');
 
   const submit = useCallback(
@@ -1395,8 +1512,8 @@ export function useSubmitAnswer(onSaved?: () => void): SubmitAnswer {
       })
         .then(async (response) => {
           if (!response.ok) {
-            const { message } = await readError(response);
-            setState({ saving: false, error: message });
+            const { message, code } = await readError(response);
+            setState({ saving: false, error: message, ...(code != null && { code }) });
             return;
           }
           setState({ saving: false, saved: draft.controlId });

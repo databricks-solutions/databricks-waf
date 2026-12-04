@@ -41,6 +41,10 @@ export class PostgresAttestationStore implements AttestationStore {
     return this.log.current(scope);
   }
 
+  currentOrFail(scope?: AssessmentScope): Promise<readonly Attestation[]> {
+    return this.log.current(scope, 'throw');
+  }
+
   get(id: string, scope?: AssessmentScope): Promise<Attestation | undefined> {
     return this.log.get(id, scope);
   }

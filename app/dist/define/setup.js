@@ -1,4 +1,4 @@
-import { currentVersion } from "./definition.js";
+import { currentVersion, isJourney } from "./definition.js";
 //#region server/define/setup.ts
 /**
 * The steps of the setup, in the order they are asked.
@@ -148,4 +148,4 @@ function standingOf(draft, definition) {
 }
 var SetupError = class extends Error {};
 //#endregion
-export { SETUP_STEPS, SetupError, ready, resumeAt, standingOf, troubles };
+export { SETUP_STEPS, SetupError, isJourney, ready, resumeAt, standingOf, troubles };

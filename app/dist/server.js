@@ -77,7 +77,7 @@ async function main() {
 	});
 	const assessorGroup = configuredGroup();
 	console.log(`[authorize] changes are restricted to members of the ${assessorGroup} group`);
-	const { store, attestations, decisions, definitions, drafts, imports, audit: auditLog, auditGaps, improvements, improvementExplanation: improvementStorage, notes, noteExplanation: noteStorage, serving, servingExplanation: servingStorage, reviews, reviewExplanation: reviewStorage, validations, validationExplanation: validationStorage, risks, riskExplanation: riskStorage, applicability: applicabilityStore, explanation: storage, attestationExplanation: attestationStorage, decisionExplanation: decisionStorage, definitionExplanation: definitionStorage, verify: verifyRecords, ping: pingDatabase, retention: retentionStore, retentionGateway, runs: runStore, advisories: advisoryStore, planExtracts, publications: publicationStore, close: closeStore } = await chooseStore({
+	const { store, attestations, decisions, definitions, drafts, imports, audit: auditLog, auditGaps, improvements, improvementExplanation: improvementStorage, notes, noteExplanation: noteStorage, serving, servingExplanation: servingStorage, reviews, reviewExplanation: reviewStorage, validations, validationExplanation: validationStorage, risks, riskExplanation: riskStorage, applicability: applicabilityStore, explanation: storage, attestationExplanation: attestationStorage, decisionExplanation: decisionStorage, definitionExplanation: definitionStorage, verify: verifyRecords, ping: pingDatabase, retention: retentionStore, retentionGateway, runs: runStore, advisories: advisoryStore, planExtracts, publications: publicationStore, close: closeStore, withDefinitionEvidenceMutation } = await chooseStore({
 		pillars: catalogue.pillars.map((pillar) => pillar.id),
 		projector,
 		onError: (operation, error) => {
@@ -157,6 +157,7 @@ async function main() {
 			onPluginsReady(appkit) {
 				appkit.server.extend((app) => {
 					registerApi(app, {
+						...withDefinitionEvidenceMutation == null ? {} : { withDefinitionEvidenceMutation },
 						catalogue,
 						registry,
 						runner,
