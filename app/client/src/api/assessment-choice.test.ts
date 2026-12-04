@@ -61,9 +61,24 @@ describe('the journey a published report is presented under', () => {
     finalAssessment: { definition: { version: 1 } },
   };
 
-  it('calls an evidence-only report automated when the assessment was or is automated', () => {
+  it('uses the published version after switches in either direction', () => {
     expect(publishedJourneyOf({ journey: 'guided', automatedVersions: [1] }, evidenceOnly)).toBe('automated');
-    expect(publishedJourneyOf({ journey: 'automated', automatedVersions: [2] }, evidenceOnly)).toBe('automated');
+    expect(publishedJourneyOf({ journey: 'automated', automatedVersions: [2] }, evidenceOnly)).toBe('guided');
+  });
+
+  it('keeps archived version history available without offering it for new runs', () => {
+    const archived = { ...definition([version(1, { journey: 'automated' })]), archivedAt: '2026-12-03T00:00:00Z' };
+    expect(choicesFrom([archived])).toEqual([]);
+    const [historical] = choicesFrom([archived], true);
+    expect(publishedJourneyOf(historical, evidenceOnly)).toBe('automated');
+  });
+
+  it('uses the immutable run version for legacy reports and never infers their mode from today', () => {
+    const legacy = { pillars: [skipped], attestationIds: [] };
+    const choice = { journey: 'automated' as const, automatedVersions: [2] };
+    expect(publishedJourneyOf(choice, legacy)).toBe('guided');
+    expect(publishedJourneyOf(choice, legacy, 1)).toBe('guided');
+    expect(publishedJourneyOf(choice, legacy, 2)).toBe('automated');
   });
 
   it('never calls a report with a confirmed pillar or a cited answer evidence only', () => {

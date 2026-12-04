@@ -46,27 +46,17 @@ export interface PublishedRecord {
   readonly finalAssessment?: { readonly definition: { readonly version: number } };
 }
 
-/**
- * The journey a published report is presented under.
- *
- * The record decides first: a report is evidence only when no pillar was confirmed and no answer was
- * cited, and only such a report may be called automated. Then the assessment decides whether it is
- * presented as one: the version it was published under was automated, or the assessment is automated
- * now (a run collected under a guided version and published from automated evidence after a switch is
- * still a report nobody answered for, and must not be said in the guided words about skipped pillars).
- * A report with a person's evidence in it is a guided report, whatever the assessment became later.
- */
+/** The immutable definition version owns a published report's journey, including archived assessments. */
 export function publishedJourneyOf(
   choice: Pick<AssessmentChoice, 'journey' | 'automatedVersions'> | undefined,
-  record: PublishedRecord | undefined
+  record: PublishedRecord | undefined,
+  runVersion?: number
 ): AssessmentJourney {
   if (record == null) return journeyOf(choice);
   const evidenceOnly = record.attestationIds.length === 0 && record.pillars.every((one) => one.kind === 'skipped');
   if (!evidenceOnly) return 'guided';
-  const version = record.finalAssessment?.definition.version;
-  return journeyOf(choice) === 'automated' || versionJourneyOf(choice, version) === 'automated'
-    ? 'automated'
-    : 'guided';
+  const version = record.finalAssessment?.definition.version ?? runVersion;
+  return version == null ? 'guided' : versionJourneyOf(choice, version);
 }
 
 /**
@@ -87,10 +77,13 @@ export function versionJourneyOf(
 export type Chosen =
   { readonly kind: 'unset' } | { readonly kind: 'none' } | { readonly kind: 'one'; readonly id: string };
 
-export function choicesFrom(definitions: readonly AssessmentDefinition[]): readonly AssessmentChoice[] {
+export function choicesFrom(
+  definitions: readonly AssessmentDefinition[],
+  includeArchived = false
+): readonly AssessmentChoice[] {
   const named: AssessmentChoice[] = [];
   for (const definition of definitions) {
-    if (definition.archivedAt != null) continue;
+    if (!includeArchived && definition.archivedAt != null) continue;
     const current: DefinitionVersion | undefined = definition.versions.at(-1);
     if (current == null) continue;
     const automatedVersions = definition.versions

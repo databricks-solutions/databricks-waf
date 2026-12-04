@@ -170,36 +170,6 @@ async function serve(
 }
 
 /**
- * Releases its waiters only once enough of them have arrived.
- *
- * Needed because the race this suite has to reproduce cannot happen by itself: two requests to one
- * Node process are served one after the other, so a handler that reads and then writes is never
- * interrupted between the two. Armed after setup, so the requests that build the fixture are not
- * counted as waiters.
- */
-class Barrier {
-  private armed = false;
-  private waiting: (() => void)[] = [];
-
-  constructor(private readonly width: number) {}
-
-  arm(): void {
-    this.armed = true;
-  }
-
-  reached(): Promise<void> {
-    if (!this.armed) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      this.waiting.push(resolve);
-      if (this.waiting.length < this.width) return;
-      const released = this.waiting;
-      this.waiting = [];
-      for (const release of released) release();
-    });
-  }
-}
-
-/**
  * A whole scan, of which these routes read two fields.
  *
  * Built in full rather than cast from the two that matter. A cast would compile today and stop
@@ -423,41 +393,9 @@ describe('revising a definition', () => {
     expect(read.definitions[0]?.versions.at(-1)?.attribution.name).toBe('Mine');
   });
 
-  /*
-   * The same race one moment earlier, and the reason the store has a constraint of its own.
-   *
-   * Above, the second request arrived after the first had landed, so the version it declared was
-   * visibly stale and the route caught it. Here both requests read version 1 before either wrote, so
-   * both declarations were true when they were made and the route has nothing to compare against.
-   * Only the store's key refuses this one.
-   *
-   * The interleaving is forced rather than hoped for. Two `fetch` calls in a `Promise.all` run to
-   * completion one after the other on a single event loop, which is why the first version of this
-   * test passed while exercising the route's check instead of the store's — the assertion on the
-   * message below is what keeps it honest about which of the two refused.
-   */
-  it('refuses the loser of a race that both callers were entitled to start', async () => {
-    const definitions = new InMemoryDefinitionStore();
-    // Holds every reader until two have arrived, so both handlers see version 1 as current.
-    const readers = new Barrier(2);
-    const gated: DefinitionStore = {
-      durable: definitions.durable,
-      all: () => definitions.all(),
-      create: (definition) => definitions.create(definition),
-      appendVersion: (id, version) => definitions.appendVersion(id, version),
-      archive: (id, at) => definitions.archive(id, at),
-      unarchive: (id) => definitions.unarchive(id),
-      get: async (id) => {
-        const found = await definitions.get(id);
-        await readers.reached();
-        return found;
-      },
-    };
-
-    const { base } = await serve({ definitions: gated });
-    // Created before the barrier can matter, since creating reads nothing.
+  it('serializes concurrent revisions and refuses the stale caller', async () => {
+    const { base, definitions } = await serve();
     const created = (await (await post(base, '/api/definitions', BODY)).json()) as DefinitionPayload;
-    readers.arm();
 
     const [first, second] = await Promise.all([
       post(base, `/api/definitions/${created.id}/versions`, {
@@ -475,9 +413,7 @@ describe('revising a definition', () => {
     const loser = first.status === 409 ? first : second;
     const body = (await loser.json()) as { error: string; message: string };
     expect(body.error).toBe('stale-definition');
-    // The store's sentence, not the route's. If this ever reads "is now current" again, the
-    // interleaving stopped happening and the test went back to proving something else.
-    expect(body.message).toContain('already exists');
+    expect(body.message).toContain('now current');
 
     // Exactly two versions, so the loser appended nothing on top of the winner.
     const stored = await definitions.get(created.id);

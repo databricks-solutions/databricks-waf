@@ -27,7 +27,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'rea
 import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { AlertTriangle, ArrowRight, CheckCircle2, CircleSlash } from 'lucide-react';
 import { answerWalkPath, reviewPath } from '../assessment-continuation';
-import { journeyOf } from '../api/assessment-choice';
+import { journeyOf, publishedJourneyOf } from '../api/assessment-choice';
 import { useAssessment } from '../api/assessment-context';
 import {
   useAnswerInReview,
@@ -258,8 +258,15 @@ export function AssessStatePage({
 
 export function ReviewPage() {
   const { reviewId } = useParams<{ reviewId: string }>();
-  const { catalogue, pillarTitle, error: assessmentError, acceptResult, selected } = useAssessment();
-  const journey = journeyOf(selected);
+  const {
+    catalogue,
+    pillarTitle,
+    error: assessmentError,
+    acceptResult,
+    selected,
+    choices,
+    historicalChoices,
+  } = useAssessment();
   const [params, setParams] = useSearchParams();
   const review = useReview(reviewId ?? '');
   const answers = useAttestations(review.data == null ? null : review.data.runId);
@@ -464,10 +471,17 @@ export function ReviewPage() {
 
   const assembled = review.data;
 
+  const definition = scan.data.stamp.definition;
+  const choice =
+    (historicalChoices ?? choices).find((one) => one.id === definition?.id) ??
+    (selected?.id === definition?.id ? selected : undefined);
   if (assembled.result != null) {
-    return <PublishedReview review={assembled} journey={journey} />;
+    return (
+      <PublishedReview review={assembled} journey={publishedJourneyOf(choice, assembled.result, definition?.version)} />
+    );
   }
 
+  const journey = journeyOf(choice);
   if (journey === 'automated') {
     return (
       <AutomatedReview

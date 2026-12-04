@@ -9,6 +9,7 @@ import { StatementExecutor } from "../collect/sql/statements.js";
 import { decidedByAnswer } from "../resolve/finding.js";
 import { probeReach } from "../collect/rest/reach.js";
 import { InvalidAttestationError, cadenceDaysFor, draftFrom, stateOf } from "../attest/attestation.js";
+import { inMemoryEvidenceMutation } from "../define/evidence-mutation.js";
 import { BLOCKED_QUESTIONS } from "../attest/blocked-questions.js";
 import { CAPPED_QUESTIONS } from "../attest/capped-questions.js";
 import { INCONCLUSIVE_QUESTIONS } from "../attest/inconclusive-questions.js";
@@ -125,6 +126,7 @@ function registerApi(served, options) {
 	}
 	const answerStore = options.attestations;
 	registerDefinitionRoutes(app, {
+		withDefinitionEvidenceMutation: options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation,
 		...options.definitions != null ? { definitions: options.definitions } : {},
 		...options.drafts != null ? { drafts: options.drafts } : {},
 		...options.definitionStorage != null ? { definitionStorage: options.definitionStorage } : {},
@@ -1026,6 +1028,7 @@ function registerApi(served, options) {
 		respondToFailure
 	});
 	registerReviewRoutes(app, {
+		withDefinitionEvidenceMutation: options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation,
 		reader: readerOf,
 		...options.reviews != null ? { reviews: options.reviews } : {},
 		...options.reviewStorage != null ? { reviewStorage: options.reviewStorage } : {},
@@ -1302,47 +1305,49 @@ function registerApi(served, options) {
 			const { actor } = permission;
 			act = permission.act;
 			const definitionId = assessmentOf(request) ?? void 0;
-			if (definitionId != null) {
-				const refused = await unanswerable(definitionId, options);
-				if (refused != null) {
-					await act.failed(refused.error, {
-						kind: "definition",
-						id: definitionId
-					});
-					response.status(refused.status).json({
-						error: refused.error,
-						message: refused.message
-					});
-					return;
+			await (await (options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation)(definitionId, async () => {
+				if (definitionId != null) {
+					const refused = await unanswerable(definitionId, options);
+					if (refused != null) return async () => {
+						await permission.act.failed(refused.error, {
+							kind: "definition",
+							id: definitionId
+						});
+						response.status(refused.status).json({
+							error: refused.error,
+							message: refused.message
+						});
+					};
 				}
-			}
-			const control = controlIndex(options.catalogue);
-			const draft = draftFrom(request.body, (id) => control.get(id) != null);
-			const spec = control.get(draft.controlId);
-			if (spec == null) {
-				await act.failed("unknown-control", {
-					kind: "control",
-					id: draft.controlId
+				const control = controlIndex(options.catalogue);
+				const draft = draftFrom(request.body, (id) => control.get(id) != null);
+				const spec = control.get(draft.controlId);
+				if (spec == null) return async () => {
+					await permission.act.failed("unknown-control", {
+						kind: "control",
+						id: draft.controlId
+					});
+					response.status(400).json({
+						error: "unknown-control",
+						message: `No requirement with id ${draft.controlId}.`
+					});
+				};
+				const attestation = await registerAttestation({
+					store,
+					draft,
+					actor,
+					severity: spec.severity,
+					cadenceDays: asked(spec).cadenceDays,
+					...definitionId != null ? { definitionId } : {}
 				});
-				response.status(400).json({
-					error: "unknown-control",
-					message: `No requirement with id ${draft.controlId}.`
-				});
-				return;
-			}
-			const attestation = await registerAttestation({
-				store,
-				draft,
-				actor,
-				severity: spec.severity,
-				cadenceDays: asked(spec).cadenceDays,
-				...definitionId != null ? { definitionId } : {}
-			});
-			await act.performed({
-				kind: "control",
-				id: draft.controlId
-			});
-			response.status(201).json(presentAttestation(attestation));
+				return async () => {
+					await permission.act.performed({
+						kind: "control",
+						id: draft.controlId
+					});
+					response.status(201).json(presentAttestation(attestation));
+				};
+			}))();
 		} catch (cause) {
 			await act?.failed(cause);
 			if (cause instanceof InvalidAttestationError) {

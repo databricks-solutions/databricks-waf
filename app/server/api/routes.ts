@@ -1,3 +1,4 @@
+import { inMemoryEvidenceMutation, type DefinitionEvidenceMutation } from '../define/evidence-mutation.js';
 // The HTTP surface.
 //
 // Thin by intention: each route validates, calls one thing, and shapes the answer.
@@ -169,6 +170,7 @@ import type {
 } from '../../shared/api/contract.js';
 
 export interface ApiOptions {
+  readonly withDefinitionEvidenceMutation?: DefinitionEvidenceMutation;
   readonly catalogue: Catalogue;
   /**
    * Which signals answer which requirements.
@@ -462,6 +464,7 @@ export function registerApi(served: Application, options: ApiOptions): void {
   // because they are private to this module; see `definition-routes.ts` for why that is deliberate.
   const answerStore = options.attestations;
   registerDefinitionRoutes(app, {
+    withDefinitionEvidenceMutation: options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation,
     ...(options.definitions != null ? { definitions: options.definitions } : {}),
     ...(options.drafts != null ? { drafts: options.drafts } : {}),
     ...(options.definitionStorage != null ? { definitionStorage: options.definitionStorage } : {}),
@@ -1780,6 +1783,7 @@ export function registerApi(served: Application, options: ApiOptions): void {
   // the result that exists only when every pillar has one. Completing a scan does not replace
   // current(); only finalising a review does.
   registerReviewRoutes(app, {
+    withDefinitionEvidenceMutation: options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation,
     reader: readerOf,
     ...(options.reviews != null ? { reviews: options.reviews } : {}),
     ...(options.reviewStorage != null ? { reviewStorage: options.reviewStorage } : {}),
@@ -2147,37 +2151,48 @@ export function registerApi(served: Application, options: ApiOptions): void {
       // statement that was never going to be kept. An answer naming no assessment is the unscoped view and
       // is taken as it always was.
       const definitionId = assessmentOf(request) ?? undefined;
-      if (definitionId != null) {
-        const refused = await unanswerable(definitionId, options);
-        if (refused != null) {
-          await act.failed(refused.error, { kind: 'definition', id: definitionId });
-          response.status(refused.status).json({ error: refused.error, message: refused.message });
-          return;
+      const finish = await (options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation)(
+        definitionId,
+        async () => {
+          if (definitionId != null) {
+            const refused = await unanswerable(definitionId, options);
+            if (refused != null) {
+              return async () => {
+                await permission.act.failed(refused.error, { kind: 'definition', id: definitionId });
+                response.status(refused.status).json({ error: refused.error, message: refused.message });
+              };
+            }
+          }
+
+          const control = controlIndex(options.catalogue);
+          const draft = draftFrom(request.body, (id) => control.get(id) != null);
+          const spec = control.get(draft.controlId);
+          if (spec == null) {
+            return async () => {
+              await permission.act.failed('unknown-control', { kind: 'control', id: draft.controlId });
+              response
+                .status(400)
+                .json({ error: 'unknown-control', message: `No requirement with id ${draft.controlId}.` });
+            };
+          }
+
+          const attestation = await registerAttestation({
+            store,
+            draft,
+            actor,
+            severity: spec.severity,
+            // The same cadence the question was asked under. Reading it from one place means an
+            // answer cannot be given on a quarterly question and then stand for a year.
+            cadenceDays: asked(spec).cadenceDays,
+            ...(definitionId != null ? { definitionId } : {}),
+          });
+          return async () => {
+            await permission.act.performed({ kind: 'control', id: draft.controlId });
+            response.status(201).json(presentAttestation(attestation));
+          };
         }
-      }
-
-      const control = controlIndex(options.catalogue);
-      const draft = draftFrom(request.body, (id) => control.get(id) != null);
-      const spec = control.get(draft.controlId);
-      if (spec == null) {
-        await act.failed('unknown-control', { kind: 'control', id: draft.controlId });
-        response.status(400).json({ error: 'unknown-control', message: `No requirement with id ${draft.controlId}.` });
-        return;
-      }
-
-      const attestation = await registerAttestation({
-        store,
-        draft,
-        actor,
-        severity: spec.severity,
-        // The same cadence the question was asked under. Reading it from one place means an
-        // answer cannot be given on a quarterly question and then stand for a year.
-        cadenceDays: asked(spec).cadenceDays,
-        ...(definitionId != null ? { definitionId } : {}),
-      });
-      await act.performed({ kind: 'control', id: draft.controlId });
-
-      response.status(201).json(presentAttestation(attestation));
+      );
+      await finish();
     } catch (cause) {
       await act?.failed(cause);
       if (cause instanceof InvalidAttestationError) {

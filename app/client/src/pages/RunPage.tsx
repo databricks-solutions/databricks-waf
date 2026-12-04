@@ -86,7 +86,7 @@ export function RunPage() {
   const opening = useOpenReview((id) => {
     void navigate(`/review/${id}`);
   });
-  const { pillarTitle, definitionId, choices } = useAssessment();
+  const { pillarTitle, definitionId, choices, historicalChoices } = useAssessment();
   const run = useScan(scanId ?? '');
   const finalResult = useResult(ofRun.data?.result?.id ?? '');
   const changes = useRunChanges(scanId ?? '');
@@ -238,8 +238,9 @@ export function RunPage() {
             scan={final.assessment}
             pillarTitle={pillarTitle}
             journey={publishedJourneyOf(
-              choices.find((one) => one.id === scan.stamp.definition?.id),
-              finalResult.data
+              (historicalChoices ?? choices).find((one) => one.id === scan.stamp.definition?.id),
+              finalResult.data,
+              scan.stamp.definition?.version
             )}
           />
         ) : (

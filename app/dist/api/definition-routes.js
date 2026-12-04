@@ -1,3 +1,4 @@
+import { inMemoryEvidenceMutation } from "../define/evidence-mutation.js";
 import { DefinitionError, JourneyHasAnswersError, archive, becomesAutomated, currentVersion, define, isJourney, journeyFrom, resolveScope, revise, unarchive } from "../define/definition.js";
 import { DefinitionConflict } from "../define/store.js";
 import { SetupError, ready, resumeAt, standingOf, troubles } from "../define/setup.js";
@@ -122,39 +123,36 @@ function registerDefinitionRoutes(app, options) {
 			} });
 			const { actor } = permission;
 			act = permission.act;
-			const existing = await store.get(id);
-			if (existing == null) {
-				await refuse(response, permission.act, 404, "unknown-definition", `No assessment with id ${id}.`);
-				return;
-			}
-			const body = asObject(request.body);
-			const from = body.fromVersion;
-			if (typeof from !== "number" || !Number.isInteger(from)) throw new DefinitionError("A revision has to say which version it was made from, so a change made against a copy somebody else has already replaced can be refused rather than applied.");
-			const current = currentVersion(existing);
-			if (from !== current.version) {
-				await refuse(response, permission.act, 409, "stale-definition", `This was revised from version ${String(from)}, and version ${String(current.version)} is now current — ${current.createdBy} changed it. Re-read it and decide against what they changed.`, { currentVersion: current.version });
-				return;
-			}
-			const revision = revisionFrom(body);
-			if (revision.measurement != null) measurable(revision.measurement, options);
-			targetable(revision.targets, options);
-			let answers;
-			if (becomesAutomated(existing, revision)) try {
-				answers = await options.answersOnRecord?.(id) ?? [];
-			} catch {
-				await refuse(response, permission.act, 503, "attestations-unavailable", ANSWERS_UNREADABLE);
-				return;
-			}
-			const revised = revise(existing, revision, now(), actor, answers);
-			const added = revised.versions.at(-1);
-			if (added == null) throw new DefinitionError("The revision produced no version.");
-			await store.appendVersion(id, added);
-			await act.performed({
-				kind: "definition",
-				id
-			});
-			await forget(options, actor, id);
-			response.status(201).json(present(revised));
+			await (await (options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation)(id, async () => {
+				const existing = await store.get(id);
+				if (existing == null) return () => refuse(response, permission.act, 404, "unknown-definition", `No assessment with id ${id}.`);
+				const body = asObject(request.body);
+				const from = body.fromVersion;
+				if (typeof from !== "number" || !Number.isInteger(from)) throw new DefinitionError("A revision has to say which version it was made from, so a change made against a copy somebody else has already replaced can be refused rather than applied.");
+				const current = currentVersion(existing);
+				if (from !== current.version) return () => refuse(response, permission.act, 409, "stale-definition", `This was revised from version ${String(from)}, and version ${String(current.version)} is now current — ${current.createdBy} changed it. Re-read it and decide against what they changed.`, { currentVersion: current.version });
+				const revision = revisionFrom(body);
+				if (revision.measurement != null) measurable(revision.measurement, options);
+				targetable(revision.targets, options);
+				let answers;
+				if (becomesAutomated(existing, revision)) try {
+					answers = await options.answersOnRecord?.(id) ?? [];
+				} catch {
+					return () => refuse(response, permission.act, 503, "attestations-unavailable", ANSWERS_UNREADABLE);
+				}
+				const revised = revise(existing, revision, now(), actor, answers);
+				const added = revised.versions.at(-1);
+				if (added == null) throw new DefinitionError("The revision produced no version.");
+				await store.appendVersion(id, added);
+				return async () => {
+					await permission.act.performed({
+						kind: "definition",
+						id
+					});
+					await forget(options, actor, id);
+					response.status(201).json(present(revised));
+				};
+			}))();
 		} catch (cause) {
 			await act?.failed(cause);
 			respond(response, cause, options);

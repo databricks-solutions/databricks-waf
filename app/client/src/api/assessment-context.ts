@@ -77,6 +77,8 @@ export interface AssessmentValue {
    */
   readonly definitionId: string | null | undefined;
   readonly choices: readonly AssessmentChoice[];
+  /** Version history for published records, including archived assessments. */
+  readonly historicalChoices?: readonly AssessmentChoice[];
   readonly selected?: AssessmentChoice;
   readonly setChosen: (chosen: Chosen) => void;
   /**

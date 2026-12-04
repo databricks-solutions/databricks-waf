@@ -38,6 +38,7 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
   const definitions = useDefinitions();
   const [chosen, setChosen] = useState<Chosen>({ kind: 'unset' });
   const choices = useMemo(() => choicesFrom(definitions.data?.definitions ?? []), [definitions.data]);
+  const historicalChoices = useMemo(() => choicesFrom(definitions.data?.definitions ?? [], true), [definitions.data]);
   const selected = selectedChoice(chosen, choices);
   const definitionId = definitionIdOf(definitions.loading, definitions.data != null, chosen, selected);
 
@@ -46,6 +47,7 @@ export function AssessmentProvider({ children }: { children: ReactNode }) {
       <AssessmentDataProvider
         setChosen={setChosen}
         choices={choices}
+        historicalChoices={historicalChoices}
         selected={selected}
         definitionId={definitionId}
         reloadDefinitions={definitions.reload}
@@ -60,6 +62,7 @@ function AssessmentDataProvider({
   children,
   setChosen,
   choices,
+  historicalChoices,
   selected,
   definitionId,
   reloadDefinitions,
@@ -68,6 +71,7 @@ function AssessmentDataProvider({
   reloadDefinitions: () => void;
   setChosen: Dispatch<SetStateAction<Chosen>>;
   choices: readonly AssessmentChoice[];
+  historicalChoices: readonly AssessmentChoice[];
   selected: AssessmentChoice | undefined;
   definitionId: string | null | undefined;
 }) {
@@ -226,6 +230,7 @@ function AssessmentDataProvider({
     alsoAsking,
     definitionId,
     choices,
+    historicalChoices,
     ...(selected != null ? { selected } : {}),
     setChosen,
     reloadDefinitions,
