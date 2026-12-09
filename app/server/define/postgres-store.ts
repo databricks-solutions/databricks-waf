@@ -19,7 +19,7 @@
 
 import { digestOf } from '../records/digest.js';
 import type { Postgres } from '../store/postgres.js';
-import type { AssessmentDefinition, DefinitionVersion } from './definition.js';
+import { isJourney, type AssessmentDefinition, type DefinitionVersion } from './definition.js';
 import { DefinitionConflict, newestFirst, type DefinitionStore } from './store.js';
 
 /** Postgres' code for a unique or primary key violation. */
@@ -73,7 +73,7 @@ export class PostgresDefinitionStore implements DefinitionStore {
         db.query<DefinitionRow>(`select id, archived_at from ${db.schema}.assessment_definitions where id = $1`, [id]),
         db.query<VersionRow>(
           `select definition_id, body from ${db.schema}.assessment_definition_versions where definition_id = $1`,
-          [id],
+          [id]
         ),
       ]);
       return this.assemble(definitions.rows, versions.rows, operation)[0];
@@ -87,7 +87,7 @@ export class PostgresDefinitionStore implements DefinitionStore {
   private assemble(
     definitions: readonly DefinitionRow[],
     versions: readonly VersionRow[],
-    operation: string,
+    operation: string
   ): AssessmentDefinition[] {
     const byDefinition = new Map<string, DefinitionVersion[]>();
     let unreadable = 0;
@@ -104,7 +104,7 @@ export class PostgresDefinitionStore implements DefinitionStore {
     if (unreadable > 0) {
       this.options.onError?.(
         operation,
-        new Error(`${String(unreadable)} stored definition versions could not be read and were skipped.`),
+        new Error(`${String(unreadable)} stored definition versions could not be read and were skipped.`)
       );
     }
 
@@ -140,7 +140,7 @@ export class PostgresDefinitionStore implements DefinitionStore {
         `insert into ${db.schema}.assessment_definitions (id, created_at, archived_at)
            values ($1, $2, $3)
          on conflict (id) do nothing`,
-        [definition.id, first.createdAt, definition.archivedAt ?? null],
+        [definition.id, first.createdAt, definition.archivedAt ?? null]
       );
       await this.insertVersion(definition.id, first);
     } catch (error) {
@@ -167,7 +167,7 @@ export class PostgresDefinitionStore implements DefinitionStore {
       // and a second call is genuinely idempotent rather than quietly moving the date forward.
       await db.query(
         `update ${db.schema}.assessment_definitions set archived_at = $2 where id = $1 and archived_at is null`,
-        [id, at],
+        [id, at]
       );
     } catch (error) {
       this.options.onError?.(`archive assessment definition ${id}`, error);
@@ -183,7 +183,7 @@ export class PostgresDefinitionStore implements DefinitionStore {
       // which one means "archived now".
       await db.query(
         `update ${db.schema}.assessment_definitions set archived_at = null where id = $1 and archived_at is not null`,
-        [id],
+        [id]
       );
     } catch (error) {
       this.options.onError?.(`reopen assessment definition ${id}`, error);
@@ -205,7 +205,7 @@ export class PostgresDefinitionStore implements DefinitionStore {
           version.createdAt,
           JSON.stringify(version),
           digestOf(version),
-        ],
+        ]
       );
     } catch (error) {
       // No `on conflict do nothing` here, unlike the append-only logs. There, a repeated id is the
@@ -233,7 +233,7 @@ function revive(raw: unknown): DefinitionVersion | undefined {
   if (raw == null || typeof raw !== 'object') return undefined;
   const candidate: Record<string, unknown> = raw as Record<string, unknown>;
 
-  const { version, fingerprint, createdBy, measurement, attribution, note } = candidate;
+  const { version, fingerprint, createdBy, measurement, attribution, journey, note } = candidate;
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return undefined;
   if (typeof fingerprint !== 'string' || !fingerprint.startsWith('sha256:')) return undefined;
   if (typeof createdBy !== 'string') return undefined;
@@ -255,6 +255,12 @@ function revive(raw: unknown): DefinitionVersion | undefined {
     measurement: measurement as DefinitionVersion['measurement'],
     attribution: attribution as DefinitionVersion['attribution'],
     ...targetsFrom(candidate.targets),
+    // Kept only when it is one of the two words. A version with any other value is read without one,
+    // which is guided, rather than refused like a missing fingerprint: the journey decides whether the
+    // assessment takes answers, not what its runs are compared against, so a word this build does not
+    // know should not cost the customer the assessment. Guided is also what a build that predates
+    // journeys reads every version as, so this is the reading an older instance gives the same row.
+    ...(isJourney(journey) ? { journey } : {}),
     ...(typeof note === 'string' && note !== '' ? { note } : {}),
   };
 }

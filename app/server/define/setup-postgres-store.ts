@@ -15,7 +15,7 @@
 // what they would have to do anyway.
 
 import type { Postgres } from '../store/postgres.js';
-import type { DraftScope, DraftTarget, SetupDraft } from './setup.js';
+import { isJourney, type DraftScope, type DraftTarget, type SetupDraft } from './setup.js';
 import { newestFirst, targetOf, type SetupDraftStore } from './setup-store.js';
 
 export interface PostgresSetupDraftStoreOptions {
@@ -116,7 +116,7 @@ function revive(row: DraftRow): SetupDraft | undefined {
   const savedAt = new Date(candidate.savedAt as string);
   if (Number.isNaN(savedAt.getTime())) return undefined;
 
-  const { name, purpose, owners, lookbackDays, pillars, note, fromVersion } = candidate;
+  const { name, purpose, owners, lookbackDays, pillars, journey, note, fromVersion } = candidate;
   const scope = scopeOf(candidate.scope);
   const targets = targetsOf(candidate.targets);
 
@@ -131,6 +131,9 @@ function revive(row: DraftRow): SetupDraft | undefined {
     ...(typeof lookbackDays === 'number' ? { lookbackDays } : {}),
     ...(isStrings(pillars) ? { pillars } : {}),
     ...(targets != null ? { targets } : {}),
+    // Dropped unless it is one of the two words, as a scope kind is. A third word carried back would be
+    // refused on confirmation, after the author had been told the draft was ready.
+    ...(isJourney(journey) ? { journey } : {}),
     ...(typeof note === 'string' ? { note } : {}),
     savedAt,
   };

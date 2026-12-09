@@ -194,6 +194,40 @@ describe('the customer hierarchy between adjacent surfaces', () => {
   }
 });
 
+describe('colour cues remain readable across both themes and print', () => {
+  const print = declarations(css, '@media print {');
+  for (const theme of [':root,', 'html.dark,'] as const) {
+    const tokens = declarations(css, theme);
+    const label = theme === ':root,' ? 'light' : 'dark';
+    for (const source of ['observed', 'attested', 'imported']) {
+      it(`${source} evidence reads on its tinted surface in ${label}`, () => {
+        expect(
+          contrast(
+            colour(tokens.get(`--wa-evidence-${source}`) ?? ''),
+            colour(tokens.get(`--wa-evidence-${source}-soft`) ?? '')
+          )
+        ).toBeGreaterThanOrEqual(4.5);
+      });
+      it(`${source} evidence remains visible when printing from ${label}`, () => {
+        const ink = print.get(`--wa-evidence-${source}`) ?? tokens.get(`--wa-evidence-${source}`) ?? '';
+        expect(contrast(colour(ink), colour(print.get('--wa-surface') ?? ''))).toBeGreaterThanOrEqual(3);
+      });
+    }
+    for (const status of ['success', 'warning', 'danger']) {
+      it(`${status} chart marks stand apart from their track in ${label}`, () => {
+        expect(
+          contrast(colour(tokens.get(`--wa-${status}-fill`) ?? ''), colour(tokens.get('--wa-chart-track') ?? ''))
+        ).toBeGreaterThanOrEqual(3);
+      });
+    }
+    it(`informational badges read in ${label}`, () => {
+      expect(
+        contrast(colour(tokens.get('--wa-info') ?? ''), colour(tokens.get('--wa-info-soft') ?? ''))
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
+
 interface Colour {
   readonly r: number;
   readonly g: number;

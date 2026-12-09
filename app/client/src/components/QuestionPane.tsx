@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 // One question, everything a reader needs to answer it, and the form that records the answer.
 //
 // Extracted from AttestationsPage when the guided pass arrived, on the same reasoning as the detail
@@ -31,9 +32,10 @@ export interface QuestionPaneProps {
   readonly submission: ReturnType<typeof useSubmitAnswer>;
   /** The walk's step controls, rendered under the form where the reader's hand already is. */
   readonly footer?: React.ReactNode;
+  readonly readOnly?: boolean;
 }
 
-export function QuestionPane({ requirement, pillar, submission, footer }: QuestionPaneProps) {
+export function QuestionPane({ requirement, pillar, submission, footer, readOnly = false }: QuestionPaneProps) {
   const state = stateOf(requirement);
   const answer = requirement.attestation;
 
@@ -105,14 +107,23 @@ export function QuestionPane({ requirement, pillar, submission, footer }: Questi
       <div>
         {/* Keyed, so the fields reset when the subject changes — a different requirement, or this one
             after an answer is recorded. See answerFormKey. */}
-        <AnswerForm
-          key={answerFormKey(requirement)}
-          requirement={requirement}
-          onSubmit={submission.submit}
-          saving={submission.saving}
-          {...(submission.error != null ? { error: submission.error } : {})}
-          saved={submission.saved === requirement.controlId}
-        />
+        {readOnly ? (
+          <Surface tone="task" title="Automated evidence only">
+            <p>This assessment leaves questions that need a person unmeasured. Switch to Guided to record answers.</p>
+            <Link className="wa-button-secondary" to="/definitions">
+              Add answers in Guided
+            </Link>
+          </Surface>
+        ) : (
+          <AnswerForm
+            key={answerFormKey(requirement)}
+            requirement={requirement}
+            onSubmit={submission.submit}
+            saving={submission.saving}
+            {...(submission.error != null ? { error: submission.error } : {})}
+            saved={submission.saved === requirement.controlId}
+          />
+        )}
       </div>
 
       {footer}

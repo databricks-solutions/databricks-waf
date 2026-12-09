@@ -228,6 +228,7 @@ export function ReportDocument({
   raisedByControl,
   notesByControl,
   assessment,
+  authoredGuidance,
 }: {
   readonly scan: Scan;
   readonly resultId: string;
@@ -242,6 +243,8 @@ export function ReportDocument({
   readonly byControl: ReadonlyMap<string, Decision>;
   readonly raisedByControl: ReadonlyMap<string, readonly ImprovementAction[]>;
   readonly notesByControl: ReadonlyMap<string, readonly Note[]>;
+  /** Preview fixtures can suppress catalogue reads that do not describe their synthetic records. */
+  readonly authoredGuidance?: ReactNode;
   readonly assessment: {
     readonly controlOf: (controlId: string) => CatalogueControl | undefined;
     readonly pillarTitle: (pillarId: string) => string;
@@ -343,6 +346,7 @@ export function ReportDocument({
                     raised={raisedByControl.get(finding.controlId) ?? []}
                     notes={notesByControl.get(finding.controlId) ?? []}
                     assessment={assessment}
+                    authoredGuidance={authoredGuidance}
                   />
                 </Surface>
               </div>
@@ -371,6 +375,7 @@ export function ReportDocument({
                   raised={raisedByControl.get(finding.controlId) ?? []}
                   notes={notesByControl.get(finding.controlId) ?? []}
                   assessment={assessment}
+                  authoredGuidance={authoredGuidance}
                 />
               </Surface>
             ))}

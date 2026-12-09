@@ -167,7 +167,7 @@ describe('an append-only log in Lakebase', () => {
     expect(db.statements.some((sql) => sql.includes('where control_id = $1'))).toBe(true);
   });
 
-  it('asks the database for each requirement\'s newest records rather than reading every one', async () => {
+  it("asks the database for each requirement's newest records rather than reading every one", async () => {
     const { db, log: notes } = log();
     await notes.append(note({ id: 'old', at: new Date('2026-01-01T00:00:00Z') }));
     await notes.append(note({ id: 'new', at: new Date('2026-05-01T00:00:00Z') }));
@@ -194,7 +194,7 @@ describe('an append-only log in Lakebase', () => {
     ]);
   });
 
-  it('settles a tie from the requirement\'s own history, and asks for that of the tied requirements alone', async () => {
+  it("settles a tie from the requirement's own history, and asks for that of the tied requirements alone", async () => {
     const { db, log: notes } = log();
     await notes.append(note({ id: 'first', at: NOW }));
     await notes.append(note({ id: 'second', at: NOW, supersedes: 'first' }));
@@ -298,6 +298,29 @@ describe('an append-only log in Lakebase', () => {
     expect(onError).toHaveBeenCalledWith('read every note', expect.any(Error));
   });
 
+  /*
+   * The one caller that must not take that empty list on trust: a decision that is only safe while
+   * nothing is on record. An empty answer from a failed read looks exactly like a log with nothing in it.
+   */
+  it('throws a failed read for a caller that asks to be told, and still reports it', async () => {
+    const onError = vi.fn();
+    const db = new FakePostgres({
+      failOn: (sql) => (sql.startsWith('select') ? new Error('connection terminated unexpectedly') : undefined),
+    });
+    const { log: notes } = log({ db, onError });
+
+    await expect(notes.current(undefined, 'throw')).rejects.toThrow('connection terminated unexpectedly');
+    expect(onError).toHaveBeenCalledWith('read every note', expect.any(Error));
+  });
+
+  it('reads the same records whether or not the caller asked to be told about a failure', async () => {
+    const { log: notes } = log();
+    await notes.append(note({ id: 'a', definitionId: 'def-a' }));
+    await notes.append(note({ id: 'b', definitionId: 'def-b' }));
+
+    expect(await notes.current('def-a', 'throw')).toEqual(await notes.current('def-a'));
+  });
+
   it('lets a failed append fail, because a write that was reported as saved and was not is worse', async () => {
     const db = new FakePostgres({
       failOn: (sql) => (sql.startsWith('insert') ? new Error('read-only role') : undefined),
@@ -307,7 +330,7 @@ describe('an append-only log in Lakebase', () => {
     await expect(notes.append(note())).rejects.toThrow('read-only role');
   });
 
-  it('does not return another assessment\'s records when a definition is named', async () => {
+  it("does not return another assessment's records when a definition is named", async () => {
     const { log: notes } = log();
     await notes.append(note({ id: 'a', definitionId: 'def-a' }));
     await notes.append(note({ id: 'b', definitionId: 'def-b' }));

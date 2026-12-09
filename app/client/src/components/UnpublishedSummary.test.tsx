@@ -159,7 +159,14 @@ describe('the unpublished Dashboard', () => {
     expect(markup).toContain('7 pillars');
     expect(markup).toContain('63 recorded');
     expect(markup).toContain('0 of 7 pillars recorded');
-    expect(markup).toContain('href="/review/review-1?definitionId=assessment-1"');
+    // Questions remain, so the one next action is the questionnaire, not the review.
+    expect(markup).toContain('Answer the remaining questions');
+    expect(markup).toContain('href="/answers/walk?definitionId=assessment-1"');
+    expect(markup).toContain('22 questions need an answer before the review can confirm every pillar.');
+    expect(markup).not.toContain('Review and publish');
+    expect(markup).toContain('Indicative, not yet published');
+    expect(markup).toContain('data-tour="dashboard-posture"');
+    expect(markup).toContain('data-tour="dashboard-next-action"');
     expect(markup).toContain('href="/review/review-1?definitionId=assessment-1&amp;pillar=cost-optimization"');
     expect(markup).toContain('href="/history/run-1?definitionId=assessment-1"');
     expect(markup.match(/Indicative score/g)).toHaveLength(8);
@@ -377,5 +384,145 @@ describe('the unpublished Dashboard', () => {
     expect(markup).toContain('The human-evidence questions could not be read.');
     expect(markup).toContain('Human-evidence questions unavailable');
     expect(markup).not.toContain('No human-evidence questions need attention');
+  });
+});
+
+describe('the unpublished Dashboard by journey', () => {
+  const answered = (requirement: AttestableRequirement): AttestableRequirement => ({
+    ...requirement,
+    attestation: {
+      id: `answer-${requirement.controlId}`,
+      controlId: requirement.controlId,
+      answer: 'met',
+      statement: 'The practice is recorded.',
+      owner: 'platform-owner@example.com',
+      attestedBy: 'platform-owner@example.com',
+      attestedAt: '2026-08-01T00:00:00.000Z',
+      reviewBy: '2027-08-01T00:00:00.000Z',
+      state: 'current',
+    },
+  });
+
+  const idle = {
+    phase: 'idle',
+    done: 0,
+    total: 0,
+    ready: true,
+    publish: () => undefined,
+  } as const;
+
+  it('sends a guided assessment with nothing left to answer to review and publish', () => {
+    const markup = render({ requirements: REQUIREMENTS.map(answered) });
+
+    expect(markup).toContain('Review and publish');
+    expect(markup).toContain('href="/review/review-1?definitionId=assessment-1"');
+    expect(markup).not.toContain('Answer the remaining questions');
+  });
+
+  it('offers an automated assessment one action, publish, and the switch to answers beside it', () => {
+    const markup = render({ journey: 'automated', publish: idle });
+
+    expect(markup).toContain('Your automated results are ready');
+    expect(markup).toContain('Publish automated report');
+    expect(markup).toContain('Add answers instead');
+    expect(markup).toContain('href="/definitions"');
+    expect(markup).toContain('22 requirements only a person can settle stay unanswered.');
+    expect(markup).toContain('Need a person');
+    expect(markup).toContain('22 requirements');
+    expect(markup).toContain('3 requirements need a person and will show as not answered');
+    // The consequence waits for the press.
+    expect(markup).not.toContain('Publish now');
+    // Nothing to answer and no pillar decision of its own: no per-pillar questions or review links.
+    expect(markup).not.toContain('Answer the remaining questions');
+    expect(markup).not.toContain('Review 3 questions');
+    expect(markup).not.toContain('href="/review/review-1');
+    expect(markup).not.toContain('href="/answers/walk');
+    expect(markup.toLowerCase()).not.toContain('skip');
+    expect(markup).toContain('data-tour="dashboard-next-action"');
+  });
+
+  it('says the one consequence, with the count it read, before anything is written', () => {
+    const markup = render({ journey: 'automated', publish: { ...idle, confirming: true } });
+
+    expect(markup).toContain('22 requirements that need a person will show as not answered and stay out of the score.');
+    expect(markup).toContain('Publish now');
+    expect(markup).toMatch(/aria-describedby="[^"]+"[^>]*>Publish now/);
+    expect(markup).toContain('Not now');
+  });
+
+  it('reports which pillar of how many the pass is recording, with no estimate', () => {
+    const markup = render({
+      journey: 'automated',
+      publish: { ...idle, phase: 'working', done: 2, total: 7, current: 'interoperability-and-usability' },
+    });
+
+    expect(markup).toContain('role="status"');
+    expect(markup).toContain('Publishing 3 of 7 pillars');
+    expect(markup).toContain('<progress');
+    expect(markup).toContain('Interoperability and usability');
+    expect(markup).not.toContain('Publish automated report');
+    expect(markup).not.toMatch(/\d+%\s+(done|complete)|remaining/i);
+  });
+
+  it('stops with the server sentence and continues on retry', () => {
+    const markup = render({
+      journey: 'automated',
+      publish: {
+        ...idle,
+        phase: 'stopped',
+        done: 2,
+        total: 7,
+        error: 'The review could not be saved, so no decision was accepted.',
+      },
+    });
+
+    expect(markup).toContain('role="alert"');
+    expect(markup).toContain('The review could not be saved, so no decision was accepted.');
+    expect(markup).toContain('2 of 7 pillars are recorded. Trying again continues with the rest.');
+    expect(markup).toContain('Try again');
+  });
+
+  it('calls a pillar recorded from automated evidence recorded, never skipped', () => {
+    const markup = render({
+      journey: 'automated',
+      publish: idle,
+      review: {
+        ...REVIEW,
+        pillars: [
+          {
+            id: 'pillar-1',
+            reviewId: 'review-1',
+            runId: 'run-1',
+            pillarId: 'reliability',
+            kind: 'skipped',
+            unresolvedControlIds: ['reliability-1'],
+            by: 'reviewer@example.com',
+            at: '2026-08-20T00:01:00.000Z',
+          },
+        ],
+      },
+    });
+
+    expect(markup).toContain('Recorded');
+    expect(markup).not.toContain('Skipped');
+    expect(markup.toLowerCase()).not.toContain('skip');
+  });
+
+  it('holds the publish action until there is a review to publish against', () => {
+    const markup = render({ journey: 'automated', publish: { ...idle, ready: false } });
+
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*>Publish automated report/);
+  });
+
+  it('never offers a custom run the automated publish, whatever is selected', () => {
+    const markup = render({
+      journey: 'automated',
+      publish: idle,
+      scan: { ...SCAN, stamp: {} },
+      review: { ...REVIEW, definitionId: undefined },
+    });
+
+    expect(markup).not.toContain('Publish automated report');
+    expect(markup).toContain('Answer human questions');
   });
 });

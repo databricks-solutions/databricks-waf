@@ -42,10 +42,15 @@
    * from the shell rather than from a pane.
    */
   .wa-app {
+    padding: 0;
     display: block;
     height: auto;
     min-height: 0;
     overflow: visible !important;
+  }
+
+  .wa-workspace {
+    display: block;
   }
 
   .wa-chrome,

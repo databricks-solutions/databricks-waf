@@ -11,6 +11,6 @@ describe('what the served route drive recognises as application content', () => 
     const browser = readFileSync(new URL('./browser.mjs', import.meta.url), 'utf8');
 
     expect(browser).toContain("import { RENDERED_SURFACE_SELECTOR } from './served-page.mjs'");
-    expect(browser).toContain("RENDERED_SURFACE_SELECTOR + ', .wa-empty'");
+    expect(browser).toContain("RENDERED_SURFACE_SELECTOR + ', .wa-customer-page, .wa-empty'");
   });
 });

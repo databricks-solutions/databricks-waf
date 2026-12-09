@@ -1,13 +1,325 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T00:22:58.060Z",
+  "generatedAt": "2026-12-09T04:47:07.884Z",
   "browser": "Chrome/158.0.8127.108",
   "source": {
-    "files": 362,
-    "sha256": "cec3b3821a65aa68f96b53dbf1f41ece9af5423cfcfc4d2230c5672c1c1fcc77"
+    "files": 386,
+    "sha256": "f7b927d2575026bdfae6218701e42d5f9a2492bf4c01bb8bd69e916e0f4eb54c"
   },
-  "renders": 124,
+  "renders": 272,
   "images": [
+    {
+      "id": "start-first-desktop-light",
+      "surface": "start",
+      "state": "first",
+      "route": "/preview/start/first",
+      "viewport": "desktop",
+      "width": 1512,
+      "height": 845,
+      "theme": "light",
+      "file": "screenshots/start-first-desktop-light.png",
+      "bytes": 153968,
+      "sha256": "3a3b58ad878719c3ae5b15ce60c4348f1c5574c22e46fb669c9a5afb0b7310de"
+    },
+    {
+      "id": "start-first-desktop-dark",
+      "surface": "start",
+      "state": "first",
+      "route": "/preview/start/first",
+      "viewport": "desktop",
+      "width": 1512,
+      "height": 845,
+      "theme": "dark",
+      "file": "screenshots/start-first-desktop-dark.png",
+      "bytes": 156164,
+      "sha256": "9a4edd6f58a064249e01d54f6760ee2f70c88f760e465adb0c35da727bb26c50"
+    },
+    {
+      "id": "start-first-laptop-light",
+      "surface": "start",
+      "state": "first",
+      "route": "/preview/start/first",
+      "viewport": "laptop",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "file": "screenshots/start-first-laptop-light.png",
+      "bytes": 142974,
+      "sha256": "e7ff200e9a9c9294ca63b17608879a5674e1f2b91bff2cdc2957c267158d3b2a"
+    },
+    {
+      "id": "start-first-laptop-dark",
+      "surface": "start",
+      "state": "first",
+      "route": "/preview/start/first",
+      "viewport": "laptop",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "file": "screenshots/start-first-laptop-dark.png",
+      "bytes": 146433,
+      "sha256": "10eb7076b293cad84e42e76d8d37c14f6dea6ca2fdd4984685e1599ef0eb2e63"
+    },
+    {
+      "id": "start-first-tablet-light",
+      "surface": "start",
+      "state": "first",
+      "route": "/preview/start/first",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/start-first-tablet-light.png",
+      "bytes": 113802,
+      "sha256": "997e5504210290dd96f7b8de6948e8e0627fc80d2f58d7463b05c00e7e7b523c"
+    },
+    {
+      "id": "start-first-tablet-dark",
+      "surface": "start",
+      "state": "first",
+      "route": "/preview/start/first",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/start-first-tablet-dark.png",
+      "bytes": 117396,
+      "sha256": "41558f50968d46a9e720e75ffbcc44926d22d0a55d901cfc51dd11c97aeed5db"
+    },
+    {
+      "id": "start-first-phone-light",
+      "surface": "start",
+      "state": "first",
+      "route": "/preview/start/first",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/start-first-phone-light.png",
+      "bytes": 64659,
+      "sha256": "d09e6243c845bfcc2ab83c32d0a4c5b019aae55c18ac0fe2fdaf929add39036c"
+    },
+    {
+      "id": "start-first-phone-dark",
+      "surface": "start",
+      "state": "first",
+      "route": "/preview/start/first",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/start-first-phone-dark.png",
+      "bytes": 67321,
+      "sha256": "56167f8307050046d4a4edaadcfdbb6493362f529baee0c0b78aaeb83f2cb90a"
+    },
+    {
+      "id": "start-returning-desktop-light",
+      "surface": "start",
+      "state": "returning",
+      "route": "/preview/start/returning",
+      "viewport": "desktop",
+      "width": 1512,
+      "height": 845,
+      "theme": "light",
+      "file": "screenshots/start-returning-desktop-light.png",
+      "bytes": 141160,
+      "sha256": "5ace5a2a460130303dc74a7649abfdc06b9871f8db9854a62cd37a888c8e575e"
+    },
+    {
+      "id": "start-returning-desktop-dark",
+      "surface": "start",
+      "state": "returning",
+      "route": "/preview/start/returning",
+      "viewport": "desktop",
+      "width": 1512,
+      "height": 845,
+      "theme": "dark",
+      "file": "screenshots/start-returning-desktop-dark.png",
+      "bytes": 142403,
+      "sha256": "d6ee22daaada93731bb0cb55f308e138e238a3f73bfabe26351adece1c68e1d3"
+    },
+    {
+      "id": "start-returning-laptop-light",
+      "surface": "start",
+      "state": "returning",
+      "route": "/preview/start/returning",
+      "viewport": "laptop",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "file": "screenshots/start-returning-laptop-light.png",
+      "bytes": 131041,
+      "sha256": "c61aea033d8a80ce44d0f247cf625ce88d632c0a6b02d62a95deb66b5b913d69"
+    },
+    {
+      "id": "start-returning-laptop-dark",
+      "surface": "start",
+      "state": "returning",
+      "route": "/preview/start/returning",
+      "viewport": "laptop",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "file": "screenshots/start-returning-laptop-dark.png",
+      "bytes": 133448,
+      "sha256": "bd536ca1ac790c4b04718ae1d2ac30ab5a893e86277631ac99e05d64da737516"
+    },
+    {
+      "id": "start-returning-tablet-light",
+      "surface": "start",
+      "state": "returning",
+      "route": "/preview/start/returning",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/start-returning-tablet-light.png",
+      "bytes": 108738,
+      "sha256": "a13d7f1f6c85e5af6b76d5536ba3ed4f794bdedd6b824dcfed29b55153288e47"
+    },
+    {
+      "id": "start-returning-tablet-dark",
+      "surface": "start",
+      "state": "returning",
+      "route": "/preview/start/returning",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/start-returning-tablet-dark.png",
+      "bytes": 111020,
+      "sha256": "1ab294a62d48b2d1b2ebd9c87d4360df069dade28fa3b81ab4ec0b22176be2bb"
+    },
+    {
+      "id": "start-returning-phone-light",
+      "surface": "start",
+      "state": "returning",
+      "route": "/preview/start/returning",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/start-returning-phone-light.png",
+      "bytes": 65560,
+      "sha256": "c43913b9fa72d34493e5e82f7628c1ee07cb62f6109ccd0ab9cd1fec8dc28dc0"
+    },
+    {
+      "id": "start-returning-phone-dark",
+      "surface": "start",
+      "state": "returning",
+      "route": "/preview/start/returning",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/start-returning-phone-dark.png",
+      "bytes": 67298,
+      "sha256": "84f7274e633cb4094ff7558fed9dcb086fb997489e4acb473a0b44cd9a21c21c"
+    },
+    {
+      "id": "start-blocked-desktop-light",
+      "surface": "start",
+      "state": "blocked",
+      "route": "/preview/start/blocked",
+      "viewport": "desktop",
+      "width": 1512,
+      "height": 845,
+      "theme": "light",
+      "file": "screenshots/start-blocked-desktop-light.png",
+      "bytes": 153257,
+      "sha256": "42a90f1602a9f506f7541330e508f27a23fa7d6461fe7a0dbe257f4e1d047a66"
+    },
+    {
+      "id": "start-blocked-desktop-dark",
+      "surface": "start",
+      "state": "blocked",
+      "route": "/preview/start/blocked",
+      "viewport": "desktop",
+      "width": 1512,
+      "height": 845,
+      "theme": "dark",
+      "file": "screenshots/start-blocked-desktop-dark.png",
+      "bytes": 155638,
+      "sha256": "0dcdf956c0a51cd55fc6f4e0cd6cb25f3440fbef997d246c2da7a0e3d2a7009b"
+    },
+    {
+      "id": "start-blocked-laptop-light",
+      "surface": "start",
+      "state": "blocked",
+      "route": "/preview/start/blocked",
+      "viewport": "laptop",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "file": "screenshots/start-blocked-laptop-light.png",
+      "bytes": 142246,
+      "sha256": "67affeb5bf7667f1ebec0aafecf1bac4372ceaec42b860a933674b9464bbb2ef"
+    },
+    {
+      "id": "start-blocked-laptop-dark",
+      "surface": "start",
+      "state": "blocked",
+      "route": "/preview/start/blocked",
+      "viewport": "laptop",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "file": "screenshots/start-blocked-laptop-dark.png",
+      "bytes": 145666,
+      "sha256": "dba51fc7456b8f7ef99956c5ed606d741a1ba3be63b132c46dbe03112343cac9"
+    },
+    {
+      "id": "start-blocked-tablet-light",
+      "surface": "start",
+      "state": "blocked",
+      "route": "/preview/start/blocked",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/start-blocked-tablet-light.png",
+      "bytes": 113194,
+      "sha256": "af0b8745e359393437cf5a1c077772e289f13e4080562c713b8cd3a940530779"
+    },
+    {
+      "id": "start-blocked-tablet-dark",
+      "surface": "start",
+      "state": "blocked",
+      "route": "/preview/start/blocked",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/start-blocked-tablet-dark.png",
+      "bytes": 116823,
+      "sha256": "3a31ffc3f8bce5e6091029c4cb136881652007d09d48995b4b112f9830d802e7"
+    },
+    {
+      "id": "start-blocked-phone-light",
+      "surface": "start",
+      "state": "blocked",
+      "route": "/preview/start/blocked",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/start-blocked-phone-light.png",
+      "bytes": 62573,
+      "sha256": "bfb7d3fa310f5431eccef0edba81c129c82e41512e73af0ca475673e95afe7d3"
+    },
+    {
+      "id": "start-blocked-phone-dark",
+      "surface": "start",
+      "state": "blocked",
+      "route": "/preview/start/blocked",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/start-blocked-phone-dark.png",
+      "bytes": 64530,
+      "sha256": "711d8087f474b5654e6925c7f545ede02787296eb456d18d0226c7a7065eab99"
+    },
     {
       "id": "dashboard-complete-desktop-light",
       "surface": "dashboard",
@@ -18,8 +330,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-complete-desktop-light.png",
-      "bytes": 128963,
-      "sha256": "5f7f7f31b63da3122bd647a06457c53ec8dee34b7d8fd2a648321d20bbb558b0"
+      "bytes": 164130,
+      "sha256": "cb5d5e52fad49de5e4dcb9d1d28325ec5d4fd192deb7e41818019d7895347611"
     },
     {
       "id": "dashboard-complete-desktop-dark",
@@ -31,8 +343,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-complete-desktop-dark.png",
-      "bytes": 130983,
-      "sha256": "c65ed1b6b6ebc33a4de2da2ebc28ba76bd829fb66de3bbe78a1083e4af89ee2f"
+      "bytes": 166961,
+      "sha256": "fb3f19de0a7dbebacfbe5b5b50c752c37c9faaf11a787ff4bf7c25f8f2570a08"
     },
     {
       "id": "dashboard-complete-laptop-light",
@@ -44,8 +356,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-complete-laptop-light.png",
-      "bytes": 110625,
-      "sha256": "49c55ab4133deecf33a57f460b4a3a57ed857bda785d730e1bcbcd9dd42afc17"
+      "bytes": 152304,
+      "sha256": "1f08801fb47ff39a69c2b3dcd9823292b7a954c3eb1797d93b826320c19be8c0"
     },
     {
       "id": "dashboard-complete-laptop-dark",
@@ -57,8 +369,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-complete-laptop-dark.png",
-      "bytes": 112204,
-      "sha256": "01cb667630ec076e87246771f3b312dd747a1f26f3acb313c107a45f6d0ad7ed"
+      "bytes": 156827,
+      "sha256": "a1ae84088c93522c3d9ac7040ce090364b5bce08e7561dff9cdd95d32591ff44"
+    },
+    {
+      "id": "dashboard-complete-tablet-light",
+      "surface": "dashboard",
+      "state": "complete",
+      "route": "/preview/dashboard/complete",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/dashboard-complete-tablet-light.png",
+      "bytes": 108687,
+      "sha256": "2ea00994018729f6ba0dc49632ac76256694879a7409f02b26ecc0c5121859b7"
+    },
+    {
+      "id": "dashboard-complete-tablet-dark",
+      "surface": "dashboard",
+      "state": "complete",
+      "route": "/preview/dashboard/complete",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/dashboard-complete-tablet-dark.png",
+      "bytes": 113035,
+      "sha256": "58fceb27e55823d50775a4ecd926f8b48774518fe46b26b6c89f1dc5289e097c"
+    },
+    {
+      "id": "dashboard-complete-phone-light",
+      "surface": "dashboard",
+      "state": "complete",
+      "route": "/preview/dashboard/complete",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/dashboard-complete-phone-light.png",
+      "bytes": 56745,
+      "sha256": "48bed329dc4111d1caeb1fe8d6f17166820959351bd5b6e95ab6515932f4f4f3"
+    },
+    {
+      "id": "dashboard-complete-phone-dark",
+      "surface": "dashboard",
+      "state": "complete",
+      "route": "/preview/dashboard/complete",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/dashboard-complete-phone-dark.png",
+      "bytes": 58773,
+      "sha256": "6a48273e9d66ee57c2936aa4ae9db27f3035d139f84915c53a12f8ccdc97d5b3"
     },
     {
       "id": "dashboard-sparse-desktop-light",
@@ -70,8 +434,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-sparse-desktop-light.png",
-      "bytes": 137206,
-      "sha256": "d22046385efed6320a7ea98ff136d8a1f55c68885f85da3e30ac6f946ebf7011"
+      "bytes": 166348,
+      "sha256": "325337a3d2a59f1da77c0dcdc7f15632feced458703e6f8681a660a54a57470c"
     },
     {
       "id": "dashboard-sparse-desktop-dark",
@@ -83,8 +447,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-sparse-desktop-dark.png",
-      "bytes": 138801,
-      "sha256": "d9dbfbdd6786b21945c280b7b5a3b8df47aa040743d0cc0d7190a04f20f67b4e"
+      "bytes": 169130,
+      "sha256": "d17704f9de357abe27e0e455cf260b97243e339638ba710b62735c20f84d56d7"
     },
     {
       "id": "dashboard-sparse-laptop-light",
@@ -96,8 +460,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-sparse-laptop-light.png",
-      "bytes": 122303,
-      "sha256": "349bca467338e5fa6614cd5e3e45ece12171644b4990729d92edfb37d6fb0dc7"
+      "bytes": 154577,
+      "sha256": "bfff2589e84baf468c05e7578e853d193d281bb2e4e980367f6789dbbe0e02ae"
     },
     {
       "id": "dashboard-sparse-laptop-dark",
@@ -109,8 +473,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-sparse-laptop-dark.png",
-      "bytes": 123866,
-      "sha256": "bf731beef22fc8f7437b89fcad4fb68ea972286f88408f5df635644b454a50c5"
+      "bytes": 158336,
+      "sha256": "4d8b0c131e5ee001f5a03382becc65f7400e1a8d53f0fc181e3b9a42070a6882"
+    },
+    {
+      "id": "dashboard-sparse-tablet-light",
+      "surface": "dashboard",
+      "state": "sparse",
+      "route": "/preview/dashboard/sparse",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/dashboard-sparse-tablet-light.png",
+      "bytes": 110288,
+      "sha256": "a3f534553e53fb6a6276d900c70ebcd4bc14acbf630f74bc9947888268689487"
+    },
+    {
+      "id": "dashboard-sparse-tablet-dark",
+      "surface": "dashboard",
+      "state": "sparse",
+      "route": "/preview/dashboard/sparse",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/dashboard-sparse-tablet-dark.png",
+      "bytes": 114350,
+      "sha256": "2608b1476546f845b6903786f126a29c7d393708d7f513c26e3f72d80a4cb86a"
+    },
+    {
+      "id": "dashboard-sparse-phone-light",
+      "surface": "dashboard",
+      "state": "sparse",
+      "route": "/preview/dashboard/sparse",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/dashboard-sparse-phone-light.png",
+      "bytes": 59732,
+      "sha256": "2e4545221859a6c7ae9c41dfe54c98a7ca44d37a4f720fa81441a5b0ffac7726"
+    },
+    {
+      "id": "dashboard-sparse-phone-dark",
+      "surface": "dashboard",
+      "state": "sparse",
+      "route": "/preview/dashboard/sparse",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/dashboard-sparse-phone-dark.png",
+      "bytes": 61904,
+      "sha256": "39ce366aa84b985cfafe7af06b96d5d5cd92297a6806a775459a79f7b6c15fc2"
     },
     {
       "id": "dashboard-empty-desktop-light",
@@ -122,8 +538,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-empty-desktop-light.png",
-      "bytes": 121601,
-      "sha256": "ed3043a6316872b244c63e82f1ae7ef408e30d3c98a197f340fed4219999c166"
+      "bytes": 149437,
+      "sha256": "e6d3472c93ea7f0f26a2cd05288401fa42294cee5f3639fbdc0bdc3620c7c783"
     },
     {
       "id": "dashboard-empty-desktop-dark",
@@ -135,8 +551,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-empty-desktop-dark.png",
-      "bytes": 123187,
-      "sha256": "f1ee40b7abd68b9e80f90a7477adb51beb52fef376dedb4860cd7e6b2beb44aa"
+      "bytes": 151036,
+      "sha256": "850878b398ee258c5539b46747be49c42ba22782a55cc0f89e60fcc625f65226"
     },
     {
       "id": "dashboard-empty-laptop-light",
@@ -148,8 +564,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-empty-laptop-light.png",
-      "bytes": 117359,
-      "sha256": "b2196843c73be496eed7e61b77bf1ae26852dea4e920e8010bcb3faee5d8f336"
+      "bytes": 143321,
+      "sha256": "7254a8ee3f381f3b184ec8ef94d31c83f6a6ef31abe46dd4581b78b1174ab110"
     },
     {
       "id": "dashboard-empty-laptop-dark",
@@ -161,8 +577,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-empty-laptop-dark.png",
-      "bytes": 119293,
-      "sha256": "b40fee184b6e6eb62442afb2ee4d696870964aa8d47b171f0d93a719b184923a"
+      "bytes": 145886,
+      "sha256": "405aaa35503cc9940b9af4dc79d8b38891efc7482881b1d58fc30aa2a877ffac"
+    },
+    {
+      "id": "dashboard-empty-tablet-light",
+      "surface": "dashboard",
+      "state": "empty",
+      "route": "/preview/dashboard/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/dashboard-empty-tablet-light.png",
+      "bytes": 100541,
+      "sha256": "ad8c33f306fa371c94ec89c19cb71502a1105210dfe884d8c8d1895f09172bee"
+    },
+    {
+      "id": "dashboard-empty-tablet-dark",
+      "surface": "dashboard",
+      "state": "empty",
+      "route": "/preview/dashboard/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/dashboard-empty-tablet-dark.png",
+      "bytes": 103295,
+      "sha256": "3a34ddaf545c927f8388e7eebc2318b4aef402b26b12557a3f8134f87b454f1a"
+    },
+    {
+      "id": "dashboard-empty-phone-light",
+      "surface": "dashboard",
+      "state": "empty",
+      "route": "/preview/dashboard/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/dashboard-empty-phone-light.png",
+      "bytes": 57309,
+      "sha256": "f016ac51810c64ba939897656180efb5460ae9f19caa03048e5c9cb710e443d7"
+    },
+    {
+      "id": "dashboard-empty-phone-dark",
+      "surface": "dashboard",
+      "state": "empty",
+      "route": "/preview/dashboard/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/dashboard-empty-phone-dark.png",
+      "bytes": 59314,
+      "sha256": "7b40267827fa32f9ad1052a892991054aba16234fd3817377a6817a6dbb5eea3"
     },
     {
       "id": "dashboard-changed-desktop-light",
@@ -174,8 +642,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-changed-desktop-light.png",
-      "bytes": 128963,
-      "sha256": "5f7f7f31b63da3122bd647a06457c53ec8dee34b7d8fd2a648321d20bbb558b0"
+      "bytes": 164137,
+      "sha256": "809f663bb31a3fa1c5a10d9fa0424e1aebb47ec55fecb6685df46e200e11ed4d"
     },
     {
       "id": "dashboard-changed-desktop-dark",
@@ -187,8 +655,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-changed-desktop-dark.png",
-      "bytes": 130983,
-      "sha256": "c65ed1b6b6ebc33a4de2da2ebc28ba76bd829fb66de3bbe78a1083e4af89ee2f"
+      "bytes": 166961,
+      "sha256": "d66af379e78ccc16b672b967a5a4e00ecc8215582b5312821e1301f20a3eb114"
     },
     {
       "id": "dashboard-changed-laptop-light",
@@ -200,8 +668,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-changed-laptop-light.png",
-      "bytes": 110673,
-      "sha256": "cf9cf27250e86ede7ebad9e92df2d6cd26e796ba77529573ec6f426d0bf07b7c"
+      "bytes": 152319,
+      "sha256": "a1bc948fae33609c32228ee21aef22c81d3f045cec2cc651ad4a2bdbe4420163"
     },
     {
       "id": "dashboard-changed-laptop-dark",
@@ -213,8 +681,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-changed-laptop-dark.png",
-      "bytes": 112248,
-      "sha256": "60201d50a2efe97e13f9bd3800bd0fb8642fd7851c281480cbf97bdc4c69e6d0"
+      "bytes": 156841,
+      "sha256": "87c3909b62246690ef9304c37dfb56a322138901aa39f9c02909105661ace352"
+    },
+    {
+      "id": "dashboard-changed-tablet-light",
+      "surface": "dashboard",
+      "state": "changed",
+      "route": "/preview/dashboard/changed",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/dashboard-changed-tablet-light.png",
+      "bytes": 108691,
+      "sha256": "2b1a2ca22b5c944c99e6e6ec6e81495046e7b02e67fd18e441dc158f7dee9737"
+    },
+    {
+      "id": "dashboard-changed-tablet-dark",
+      "surface": "dashboard",
+      "state": "changed",
+      "route": "/preview/dashboard/changed",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/dashboard-changed-tablet-dark.png",
+      "bytes": 113137,
+      "sha256": "44dc89ddf1daeb7e956efa4035358cf3df2780fdade3658894001b61fc7c9d44"
+    },
+    {
+      "id": "dashboard-changed-phone-light",
+      "surface": "dashboard",
+      "state": "changed",
+      "route": "/preview/dashboard/changed",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/dashboard-changed-phone-light.png",
+      "bytes": 56752,
+      "sha256": "0b64434e2730f9a5bae18a78bc3cd05c085ca9d2c8f4b0768ca49ed8b4d4793f"
+    },
+    {
+      "id": "dashboard-changed-phone-dark",
+      "surface": "dashboard",
+      "state": "changed",
+      "route": "/preview/dashboard/changed",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/dashboard-changed-phone-dark.png",
+      "bytes": 58772,
+      "sha256": "624e04bdeedf2c2f1e5ffda893c8bccacfa0bdf5c8ded5fed1a73afdfa7474b3"
     },
     {
       "id": "dashboard-automated-desktop-light",
@@ -226,8 +746,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-automated-desktop-light.png",
-      "bytes": 149190,
-      "sha256": "3f0db9163e0473fc95bfb34ec92f7bff3f024c34653f7d640324fb3b2171c6ea"
+      "bytes": 180927,
+      "sha256": "7f1ab12d468740b6d1424b6d6b0344967efce214c7884571c820ee57f85b48e2"
     },
     {
       "id": "dashboard-automated-desktop-dark",
@@ -239,8 +759,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-desktop-dark.png",
-      "bytes": 151821,
-      "sha256": "dd7563b89d11009831c854eddfae727c6d62ee90a58773a1ea3022a27f769a5f"
+      "bytes": 182688,
+      "sha256": "42d9946234d53bbff04e21f04d85655ea7d9596c5eca8558605d8c0ce01cc063"
     },
     {
       "id": "dashboard-automated-laptop-light",
@@ -252,8 +772,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-automated-laptop-light.png",
-      "bytes": 149028,
-      "sha256": "362592d237582efef95fff84421e4551f2c0fa967be71e825a1c0c40758b0c3c"
+      "bytes": 166409,
+      "sha256": "f6e820e17ee6cdfc2f4e1f3cbd6edf2869e072a740d4ed39410e56e46307e1de"
     },
     {
       "id": "dashboard-automated-laptop-dark",
@@ -265,8 +785,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-laptop-dark.png",
-      "bytes": 152284,
-      "sha256": "15da14a4d5fbf0b87af4414c6680a67653a872544b49506f83f34229443bd916"
+      "bytes": 169807,
+      "sha256": "ec389f86538fd7c630be9c2b7a2cdf040143e706ea3b2f72f8a3027a6e3c8fbf"
+    },
+    {
+      "id": "dashboard-automated-tablet-light",
+      "surface": "dashboard",
+      "state": "automated",
+      "route": "/preview/dashboard/automated",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/dashboard-automated-tablet-light.png",
+      "bytes": 108662,
+      "sha256": "9ffc3c2b12fe466e23f452c280b854bbdd8a2a3970cca2d7566f714a4784393d"
+    },
+    {
+      "id": "dashboard-automated-tablet-dark",
+      "surface": "dashboard",
+      "state": "automated",
+      "route": "/preview/dashboard/automated",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/dashboard-automated-tablet-dark.png",
+      "bytes": 111292,
+      "sha256": "a59f61bf2f5de46a38f13bfdeb7f0170b863966cc46cdadc4e1d728f98a7ae9e"
+    },
+    {
+      "id": "dashboard-automated-phone-light",
+      "surface": "dashboard",
+      "state": "automated",
+      "route": "/preview/dashboard/automated",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/dashboard-automated-phone-light.png",
+      "bytes": 66202,
+      "sha256": "fdba356d58dd3b10b8588c104e5d7bba71e210e65cc46cde6b344105cd8366ed"
+    },
+    {
+      "id": "dashboard-automated-phone-dark",
+      "surface": "dashboard",
+      "state": "automated",
+      "route": "/preview/dashboard/automated",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/dashboard-automated-phone-dark.png",
+      "bytes": 67590,
+      "sha256": "998407b01ddcaf691aae3668bb179ac136c3f487bf027cf4389f3e8143bdd8e8"
     },
     {
       "id": "dashboard-automated-partial-desktop-light",
@@ -278,8 +850,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-automated-partial-desktop-light.png",
-      "bytes": 148042,
-      "sha256": "0e9cef69240904020706100327b6dfe53509b952e7eb7a4fa585144e5d519f55"
+      "bytes": 186319,
+      "sha256": "c3ad7d07f1671e927a6fb4dafc285ec3744f08da41db3243b1d11625c8bbeb7a"
     },
     {
       "id": "dashboard-automated-partial-desktop-dark",
@@ -291,8 +863,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-partial-desktop-dark.png",
-      "bytes": 150962,
-      "sha256": "452be601a51abdd34a6aa0e0fedb3be430c97c975009934a0f9211352e4fa827"
+      "bytes": 188270,
+      "sha256": "62c934563043466d7fce06bbee60888943519f0478fd327d0c79fd80005cb5d3"
     },
     {
       "id": "dashboard-automated-partial-laptop-light",
@@ -304,8 +876,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-automated-partial-laptop-light.png",
-      "bytes": 147925,
-      "sha256": "55387931d641a835d96d68cc41daa43c4b5bb8c9587fc0909f6ff4c37e1ee846"
+      "bytes": 172098,
+      "sha256": "f75baacbe949eeb7c845b91cf90ce58c56fe9da287fb52d1944eba451437d06c"
     },
     {
       "id": "dashboard-automated-partial-laptop-dark",
@@ -317,8 +889,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-partial-laptop-dark.png",
-      "bytes": 151341,
-      "sha256": "de9536ee42418cc3f1a68a828ed35c446cb1b685c64e0100f2052494222385a2"
+      "bytes": 175285,
+      "sha256": "1f59d8123884c46f901f63b59ed46ed2ca389afaff098ac9a3e9057dc6888804"
+    },
+    {
+      "id": "dashboard-automated-partial-tablet-light",
+      "surface": "dashboard",
+      "state": "automated-partial",
+      "route": "/preview/dashboard/automated-partial",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/dashboard-automated-partial-tablet-light.png",
+      "bytes": 112510,
+      "sha256": "a92e689e941786b24779c7667cb82c286f0edd0b9ee7e59e4423b9e528d029c4"
+    },
+    {
+      "id": "dashboard-automated-partial-tablet-dark",
+      "surface": "dashboard",
+      "state": "automated-partial",
+      "route": "/preview/dashboard/automated-partial",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/dashboard-automated-partial-tablet-dark.png",
+      "bytes": 115077,
+      "sha256": "d8c0b8512f2b36595958f5ced382d1e5189536cbf0689d151482e15af3661dc0"
+    },
+    {
+      "id": "dashboard-automated-partial-phone-light",
+      "surface": "dashboard",
+      "state": "automated-partial",
+      "route": "/preview/dashboard/automated-partial",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/dashboard-automated-partial-phone-light.png",
+      "bytes": 66202,
+      "sha256": "f54434fa01971b0b9f578ff5bc32b82317c7c49ddc58fd4c969d8c2d27dae48a"
+    },
+    {
+      "id": "dashboard-automated-partial-phone-dark",
+      "surface": "dashboard",
+      "state": "automated-partial",
+      "route": "/preview/dashboard/automated-partial",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/dashboard-automated-partial-phone-dark.png",
+      "bytes": 67593,
+      "sha256": "6252b9d2e6dd1f5256b4c9dcc1a8e204d5964afa52cfc0c1be997b0293dcd881"
     },
     {
       "id": "dashboard-automated-composite-desktop-light",
@@ -330,8 +954,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-automated-composite-desktop-light.png",
-      "bytes": 157680,
-      "sha256": "acc2ccaf714f1c638bdd3d6a22fcec70f764e892a97d6b0954cc1144afaaab2c"
+      "bytes": 182230,
+      "sha256": "88b1611d4faedd56b0e640154ace2d9f2ec9329a8982d91c5afba093abe27e7f"
     },
     {
       "id": "dashboard-automated-composite-desktop-dark",
@@ -343,8 +967,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-composite-desktop-dark.png",
-      "bytes": 160244,
-      "sha256": "4df5ea9c89a5636c25256ab9fbd2ea91d2374fedd3fb2b0305dd7f50c7dc3aec"
+      "bytes": 184286,
+      "sha256": "08a12bcd78b48a91c29c066a24ba6fe69238a80ca11891c32d2fae32a9bfbd7e"
     },
     {
       "id": "dashboard-automated-composite-laptop-light",
@@ -356,8 +980,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-automated-composite-laptop-light.png",
-      "bytes": 147128,
-      "sha256": "38d5c11343c89da071c4f9fd17168606697ad29e41d26f6bd0c1267ee51e2a47"
+      "bytes": 164023,
+      "sha256": "e86c3c0fc120d54271ae30441e298229eaaa971f99c5f9b0dda3747194a09597"
     },
     {
       "id": "dashboard-automated-composite-laptop-dark",
@@ -369,8 +993,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-composite-laptop-dark.png",
-      "bytes": 149851,
-      "sha256": "13410b61f580ee1db7545b27ac02444e7967d5eea134496d34167320a3ca0243"
+      "bytes": 167332,
+      "sha256": "8588156d62e679d828764068829c737b0c8e2d9a1c51dd6b2077737fa3ed3822"
+    },
+    {
+      "id": "dashboard-automated-composite-tablet-light",
+      "surface": "dashboard",
+      "state": "automated-composite",
+      "route": "/preview/dashboard/automated-composite",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/dashboard-automated-composite-tablet-light.png",
+      "bytes": 108675,
+      "sha256": "a11b8b2c4fbf4bc02199016155e2734c513bb1d0f428f656cc91256dbcdcb1e8"
+    },
+    {
+      "id": "dashboard-automated-composite-tablet-dark",
+      "surface": "dashboard",
+      "state": "automated-composite",
+      "route": "/preview/dashboard/automated-composite",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/dashboard-automated-composite-tablet-dark.png",
+      "bytes": 111293,
+      "sha256": "a1408a132a9c62fac3de4de32bd68abaf644e1c211681eeb52d72f683136d059"
+    },
+    {
+      "id": "dashboard-automated-composite-phone-light",
+      "surface": "dashboard",
+      "state": "automated-composite",
+      "route": "/preview/dashboard/automated-composite",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/dashboard-automated-composite-phone-light.png",
+      "bytes": 66202,
+      "sha256": "88eed32768376032f20a34568053a7d6203e19a230c31d25631b7ac5d2ee7584"
+    },
+    {
+      "id": "dashboard-automated-composite-phone-dark",
+      "surface": "dashboard",
+      "state": "automated-composite",
+      "route": "/preview/dashboard/automated-composite",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/dashboard-automated-composite-phone-dark.png",
+      "bytes": 67590,
+      "sha256": "9db3dedf3fcd6a74b4471713d63c004346b414e1ea6196b170167b4775a1da15"
     },
     {
       "id": "dashboard-automated-over-published-desktop-light",
@@ -382,8 +1058,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-automated-over-published-desktop-light.png",
-      "bytes": 162868,
-      "sha256": "3f3342531ab3dc6df63241de454612cec4d1940c4904e9c4801196fbc4fa43ee"
+      "bytes": 182794,
+      "sha256": "dfd73f6d89e6c3ac424435f3d5b7b5a64fc404bb6ed8e3df923941d01bb86b54"
     },
     {
       "id": "dashboard-automated-over-published-desktop-dark",
@@ -395,8 +1071,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-over-published-desktop-dark.png",
-      "bytes": 165680,
-      "sha256": "4f3ae8bdaed633813e84f433f273796bfe1d6c7eb91bb909286a2f2558a45f05"
+      "bytes": 184672,
+      "sha256": "4ebb7e87ca40b53eee0dcbf09f6875d5f845b131d71792133727f4c17f73314c"
     },
     {
       "id": "dashboard-automated-over-published-laptop-light",
@@ -408,8 +1084,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-automated-over-published-laptop-light.png",
-      "bytes": 150501,
-      "sha256": "adb6aa1164dea8804a325bad1bb23b9b0a58fe7cdbc14bb042ea8a0fab8772d8"
+      "bytes": 167622,
+      "sha256": "dd0448a714262a870e1f830b4698e86b339502e151ed0fa6f7cd36749ad070b6"
     },
     {
       "id": "dashboard-automated-over-published-laptop-dark",
@@ -421,8 +1097,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-over-published-laptop-dark.png",
-      "bytes": 153891,
-      "sha256": "06e5549e416c0efd9501264101ee41dab3a2e2114b6cd13967ab49875a95ccd7"
+      "bytes": 171005,
+      "sha256": "37f85446499e3f033d763ad2834ee202ee481dc87a734af4e47fc25b52393131"
+    },
+    {
+      "id": "dashboard-automated-over-published-tablet-light",
+      "surface": "dashboard",
+      "state": "automated-over-published",
+      "route": "/preview/dashboard/automated-over-published",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/dashboard-automated-over-published-tablet-light.png",
+      "bytes": 108885,
+      "sha256": "ea0ee24ea19b4af6f22869bb07796a6f1428358675d499b739412fd5869e71e4"
+    },
+    {
+      "id": "dashboard-automated-over-published-tablet-dark",
+      "surface": "dashboard",
+      "state": "automated-over-published",
+      "route": "/preview/dashboard/automated-over-published",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/dashboard-automated-over-published-tablet-dark.png",
+      "bytes": 111298,
+      "sha256": "a58fe8a7147bd60840ae5a2355450ce1dc053afd0680a48cb1cbf7034d693d11"
+    },
+    {
+      "id": "dashboard-automated-over-published-phone-light",
+      "surface": "dashboard",
+      "state": "automated-over-published",
+      "route": "/preview/dashboard/automated-over-published",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/dashboard-automated-over-published-phone-light.png",
+      "bytes": 66436,
+      "sha256": "648e1bbf6a4e81648e7d9cf7e5588813365a31b02904009b856e5eecf17bd270"
+    },
+    {
+      "id": "dashboard-automated-over-published-phone-dark",
+      "surface": "dashboard",
+      "state": "automated-over-published",
+      "route": "/preview/dashboard/automated-over-published",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/dashboard-automated-over-published-phone-dark.png",
+      "bytes": 67798,
+      "sha256": "c14dcbad6fdea2841509d72374c554e61765cc4251690dcebbab88c48d85f4a6"
     },
     {
       "id": "assess-loading-desktop-light",
@@ -434,8 +1162,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-loading-desktop-light.png",
-      "bytes": 85290,
-      "sha256": "d39f429c832e16411abfd62ea562f8b598ddde354fbc7b122c42a70809267339"
+      "bytes": 120980,
+      "sha256": "f7d4a98a25457331a8ef0b47ed8f8038c361f3ddbf065b462a4489723893aa6a"
     },
     {
       "id": "assess-loading-desktop-dark",
@@ -447,8 +1175,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-loading-desktop-dark.png",
-      "bytes": 86239,
-      "sha256": "4ddb98731402ee03d1f3f6f009b9dcf00d8b9b4cb1b1be31a9a06beb1b17a888"
+      "bytes": 121804,
+      "sha256": "d912680af9721253d3de4ae2d1cd65a13ff0212e6f001075e3878a5a64f37ab8"
     },
     {
       "id": "assess-loading-laptop-light",
@@ -460,8 +1188,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-loading-laptop-light.png",
-      "bytes": 82570,
-      "sha256": "369273f995a2b363faa824a8b758c5ed4077e037e62ae2cb5e2e8d393cf54e0a"
+      "bytes": 116212,
+      "sha256": "347e53cf3df6355aebdd0780c76025657a024f6c57951d81bdbefa7c3383530f"
     },
     {
       "id": "assess-loading-laptop-dark",
@@ -473,8 +1201,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-loading-laptop-dark.png",
-      "bytes": 83596,
-      "sha256": "f9a850ad4ee495ceafccfeceb09c95b52054749f4ba64abf8a7b6dbeadb5ae24"
+      "bytes": 118045,
+      "sha256": "1456923220c0838582a0d305a3ba8d5a788255ed023a60b7fe79c0c2f224d2df"
+    },
+    {
+      "id": "assess-loading-tablet-light",
+      "surface": "assess",
+      "state": "loading",
+      "route": "/preview/assess/loading",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/assess-loading-tablet-light.png",
+      "bytes": 78524,
+      "sha256": "1503135840408422ec575a7b7db26ec07b57ff2630b44721dbf067a3772805df"
+    },
+    {
+      "id": "assess-loading-tablet-dark",
+      "surface": "assess",
+      "state": "loading",
+      "route": "/preview/assess/loading",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/assess-loading-tablet-dark.png",
+      "bytes": 80084,
+      "sha256": "658ef75d1f124c725fe6390277ce00ae8db36cfda83daa6f19634e3f2df78a13"
+    },
+    {
+      "id": "assess-loading-phone-light",
+      "surface": "assess",
+      "state": "loading",
+      "route": "/preview/assess/loading",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/assess-loading-phone-light.png",
+      "bytes": 65304,
+      "sha256": "23ccee9e96e27c5e88ba45bc1f596ab92918a68ac559708ccd1d5dcd71d20766"
+    },
+    {
+      "id": "assess-loading-phone-dark",
+      "surface": "assess",
+      "state": "loading",
+      "route": "/preview/assess/loading",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/assess-loading-phone-dark.png",
+      "bytes": 66823,
+      "sha256": "b806165d7d70e1778c4157ddf63870bda24698db607a3727474ac079519eb4a6"
     },
     {
       "id": "assess-review-desktop-light",
@@ -486,8 +1266,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-review-desktop-light.png",
-      "bytes": 146009,
-      "sha256": "0741fbdc6dca25748151d5b708beaade3679f35d6a05bc81fdee64c5a4c2eee6"
+      "bytes": 173157,
+      "sha256": "2d982be5a3c523886d8eecb75080acf6216d559ca09fdebe6181bb80bc757185"
     },
     {
       "id": "assess-review-desktop-dark",
@@ -499,8 +1279,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-review-desktop-dark.png",
-      "bytes": 147853,
-      "sha256": "526b069fd1ddfaec9c7e9d9c612833e816a2ab80648663cc7a5973282224f4ca"
+      "bytes": 175897,
+      "sha256": "d3fc54766fb86d1f41bb6bd2c78c756d2e346f24a80fda7dfd61a56a23fc6e86"
     },
     {
       "id": "assess-review-laptop-light",
@@ -512,8 +1292,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-review-laptop-light.png",
-      "bytes": 136297,
-      "sha256": "3d88102c2593539bc3c43c7516e8791613305306294a223471840c6b29002479"
+      "bytes": 163045,
+      "sha256": "5c46dc5a6ec4008e9ef7bc89110201010f6c8b187b1eb88d364bd1f938e236ef"
     },
     {
       "id": "assess-review-laptop-dark",
@@ -525,8 +1305,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-review-laptop-dark.png",
-      "bytes": 137863,
-      "sha256": "b0e2dda56dab5256e903023b43da9cef6c15612d27d8b4fbb587c6f39dfeb458"
+      "bytes": 166872,
+      "sha256": "56975a102d6743a31657e134c3f4e28955a421208455341733a416c6301b3b1a"
+    },
+    {
+      "id": "assess-review-tablet-light",
+      "surface": "assess",
+      "state": "review",
+      "route": "/preview/assess/review",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/assess-review-tablet-light.png",
+      "bytes": 109212,
+      "sha256": "e578c87d9d90f79ef46195220ddaa3dc44c20e1329ee213e444aaf5289535781"
+    },
+    {
+      "id": "assess-review-tablet-dark",
+      "surface": "assess",
+      "state": "review",
+      "route": "/preview/assess/review",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/assess-review-tablet-dark.png",
+      "bytes": 112467,
+      "sha256": "ae41ac28c62a37f9e16f5e5798b6f551947d6c8b5664aec7a0499d606533f346"
+    },
+    {
+      "id": "assess-review-phone-light",
+      "surface": "assess",
+      "state": "review",
+      "route": "/preview/assess/review",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/assess-review-phone-light.png",
+      "bytes": 66835,
+      "sha256": "db685b95f4e106ca208f13749c3d56a8d565e6b95588b35ba855003022d43307"
+    },
+    {
+      "id": "assess-review-phone-dark",
+      "surface": "assess",
+      "state": "review",
+      "route": "/preview/assess/review",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/assess-review-phone-dark.png",
+      "bytes": 68110,
+      "sha256": "83fbb8b9e389d34885ec54876434fa60a9ca8d9d8cf1b8977c31b54062d22d1b"
     },
     {
       "id": "assess-partial-desktop-light",
@@ -538,8 +1370,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-partial-desktop-light.png",
-      "bytes": 94696,
-      "sha256": "488c67da17ab2c3d18defa55bb5cecc5b5bc8ff0b3490af0dc9a2cf9c595d4aa"
+      "bytes": 131801,
+      "sha256": "d61c2ba2d57579f64e3357e06b591f79c72767e61a5c567833b6489e35bbe328"
     },
     {
       "id": "assess-partial-desktop-dark",
@@ -551,8 +1383,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-partial-desktop-dark.png",
-      "bytes": 96461,
-      "sha256": "5b414344b7312c9f8b4fd77002354074ba9d1414a29c5fa71129f7f1ada4e330"
+      "bytes": 132788,
+      "sha256": "80df0654ac724702c8254c852048f56c82df2b8c3b9b18cb2357af8eb556b7e0"
     },
     {
       "id": "assess-partial-laptop-light",
@@ -564,8 +1396,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-partial-laptop-light.png",
-      "bytes": 93146,
-      "sha256": "02c01427b535db4c5fa3ec5d0ac9e534e696410853187b54600d44a85cba53a6"
+      "bytes": 125690,
+      "sha256": "a3d678ec670a500b838d244aed09b5083730e87352d4eb2cdf18039b21a4004c"
     },
     {
       "id": "assess-partial-laptop-dark",
@@ -577,8 +1409,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-partial-laptop-dark.png",
-      "bytes": 94425,
-      "sha256": "1b440675715f9ca6e1f7df7152f99a69b82c2ee7ba7199980b4fdce3871c3994"
+      "bytes": 127859,
+      "sha256": "2c2fa72e949fca5627c99a52fb40f2e3feecb8f308564818822b5a0630437359"
+    },
+    {
+      "id": "assess-partial-tablet-light",
+      "surface": "assess",
+      "state": "partial",
+      "route": "/preview/assess/partial",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/assess-partial-tablet-light.png",
+      "bytes": 88551,
+      "sha256": "1d0c31fb3c50bf00d38d14756c62e6fe9225b5495e57c1db67fd67a80d07d873"
+    },
+    {
+      "id": "assess-partial-tablet-dark",
+      "surface": "assess",
+      "state": "partial",
+      "route": "/preview/assess/partial",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/assess-partial-tablet-dark.png",
+      "bytes": 90635,
+      "sha256": "0317d4b48b785cd8aa2de0990bb45d53c20003ed4c9571e0199918863d59987a"
+    },
+    {
+      "id": "assess-partial-phone-light",
+      "surface": "assess",
+      "state": "partial",
+      "route": "/preview/assess/partial",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/assess-partial-phone-light.png",
+      "bytes": 63249,
+      "sha256": "8854fbcaeda76bc9f7c93d993feaa51d10373d86fa7603d3562d61b970abaab7"
+    },
+    {
+      "id": "assess-partial-phone-dark",
+      "surface": "assess",
+      "state": "partial",
+      "route": "/preview/assess/partial",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/assess-partial-phone-dark.png",
+      "bytes": 64705,
+      "sha256": "fa3735bcd2508ccc853b7e81364df51b2a6588aadccd903718b5272f77db4cf2"
     },
     {
       "id": "assess-published-desktop-light",
@@ -590,8 +1474,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-published-desktop-light.png",
-      "bytes": 98740,
-      "sha256": "463c7d19e5b0bee0609a3c654eaaf8a0eba3a3ce8ee44e958a9ec93307676cf9"
+      "bytes": 137277,
+      "sha256": "52d97e58a77c195955c46b667fc34bb49dd02ac5159210b1de457b2a58b60335"
     },
     {
       "id": "assess-published-desktop-dark",
@@ -603,8 +1487,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-published-desktop-dark.png",
-      "bytes": 99971,
-      "sha256": "6b7e3a554542c854d04d9d34acd033c774018e0810ab057d1159ab87b6bdd634"
+      "bytes": 139568,
+      "sha256": "fddf26650ecda8fdd5b088e69e725ad26c280879b8dbb3096efa7e9c3c7ae6f8"
     },
     {
       "id": "assess-published-laptop-light",
@@ -616,8 +1500,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-published-laptop-light.png",
-      "bytes": 95668,
-      "sha256": "52e788c50f2db8916f4c0d0a38835eb52afd892c3a935ab7ea7fb1747da8e35f"
+      "bytes": 131960,
+      "sha256": "9285784a8836ac15ccb8e625d6180421d774b4d1b0811ff59dadf93f3f858ff5"
     },
     {
       "id": "assess-published-laptop-dark",
@@ -629,8 +1513,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-published-laptop-dark.png",
-      "bytes": 96901,
-      "sha256": "8521eeb5f22103482e60c5c7e4b62dba76e97d3cd9905dcc2af6e298b61228cc"
+      "bytes": 135276,
+      "sha256": "21e897c367994f845f82c772176a42efffac06219ebe7f020313586b424f9f3f"
+    },
+    {
+      "id": "assess-published-tablet-light",
+      "surface": "assess",
+      "state": "published",
+      "route": "/preview/assess/published",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/assess-published-tablet-light.png",
+      "bytes": 93830,
+      "sha256": "f8228da8976f5a30898c9e549f9eaacb3d2f042aadd8ffe531df6632c0721319"
+    },
+    {
+      "id": "assess-published-tablet-dark",
+      "surface": "assess",
+      "state": "published",
+      "route": "/preview/assess/published",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/assess-published-tablet-dark.png",
+      "bytes": 97063,
+      "sha256": "ebd0890eb62b6ee4a5e9ff89f2d2febad957637580cd544c522df499c84a78df"
+    },
+    {
+      "id": "assess-published-phone-light",
+      "surface": "assess",
+      "state": "published",
+      "route": "/preview/assess/published",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/assess-published-phone-light.png",
+      "bytes": 66701,
+      "sha256": "1a645603f78d324ed92a7880f664437d1f49915012e427eb2de2ea201bf80225"
+    },
+    {
+      "id": "assess-published-phone-dark",
+      "surface": "assess",
+      "state": "published",
+      "route": "/preview/assess/published",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/assess-published-phone-dark.png",
+      "bytes": 68285,
+      "sha256": "035430d26ca44b2c5b1bc36cbb0ed5ba72d6b7330518d25be44cc7baf65243ad"
     },
     {
       "id": "assess-empty-desktop-light",
@@ -642,8 +1578,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-empty-desktop-light.png",
-      "bytes": 98391,
-      "sha256": "4ca84c1852d109d6c9db4000ee3bfda7cede4fd3b903df4e202f965cc22fcf65"
+      "bytes": 135207,
+      "sha256": "2d917a40b811a940f60002927705868f57a8031136067f2fda3fadeb74d25a2e"
     },
     {
       "id": "assess-empty-desktop-dark",
@@ -655,8 +1591,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-empty-desktop-dark.png",
-      "bytes": 99891,
-      "sha256": "9f319ef45e48abc5fe60f1ceb7657e2a316af56ccc4fd869569ab235be745880"
+      "bytes": 137287,
+      "sha256": "e6ad8117fb0f6b1bab796e4e1cb6a835ac70c3713f8372f64f515671c2bf82c2"
     },
     {
       "id": "assess-empty-laptop-light",
@@ -668,8 +1604,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-empty-laptop-light.png",
-      "bytes": 96571,
-      "sha256": "234c5a7a2a633c4a31d77e51873a5f5b5d46800ba31ab27d90ce3adc6c08cf21"
+      "bytes": 129085,
+      "sha256": "6ba9ef80c03e5378cffec48100831c942a9c57ebca5bc35b35ce825093880bfc"
     },
     {
       "id": "assess-empty-laptop-dark",
@@ -681,8 +1617,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-empty-laptop-dark.png",
-      "bytes": 97985,
-      "sha256": "01245c0b8492f3a559409b7454a0768c0db6573d16d5cec241a91948360fb924"
+      "bytes": 132282,
+      "sha256": "d8e24123d68264ed6b922d28dda078f8517863cd51ee5d1fe27adc10f63cf8a0"
+    },
+    {
+      "id": "assess-empty-tablet-light",
+      "surface": "assess",
+      "state": "empty",
+      "route": "/preview/assess/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/assess-empty-tablet-light.png",
+      "bytes": 93615,
+      "sha256": "494ded9fc6cbf7f39809d857e5d72fec15f01128cb4263357f65493b37410a60"
+    },
+    {
+      "id": "assess-empty-tablet-dark",
+      "surface": "assess",
+      "state": "empty",
+      "route": "/preview/assess/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/assess-empty-tablet-dark.png",
+      "bytes": 96476,
+      "sha256": "2dbb24043526cba047b175db55c4e8890e1ceda4208d8235b5a0445b6551b617"
+    },
+    {
+      "id": "assess-empty-phone-light",
+      "surface": "assess",
+      "state": "empty",
+      "route": "/preview/assess/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/assess-empty-phone-light.png",
+      "bytes": 65239,
+      "sha256": "7cf2583ee0d1a292ab13e9df4b56da50c50c0d9ca65468cd8c7060700a6970f6"
+    },
+    {
+      "id": "assess-empty-phone-dark",
+      "surface": "assess",
+      "state": "empty",
+      "route": "/preview/assess/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/assess-empty-phone-dark.png",
+      "bytes": 66667,
+      "sha256": "366aa9d97380d9bc6e208d31d28734110bd112deddf51c41af95d34959a78391"
     },
     {
       "id": "assess-error-desktop-light",
@@ -694,8 +1682,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-error-desktop-light.png",
-      "bytes": 91664,
-      "sha256": "38cbac2890f886f63bf98e84e0e7170e9161f143f35bfb88d9132bc6cdca027b"
+      "bytes": 128122,
+      "sha256": "499a82a1022f1a7f03b65542d7515ed46515a1e3c811c070eb989dc8b9ee6e17"
     },
     {
       "id": "assess-error-desktop-dark",
@@ -707,8 +1695,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-error-desktop-dark.png",
-      "bytes": 92757,
-      "sha256": "59d13641f09d29a9c5d90b446dcfed50f8d85f9773f2e0866c4fc340dba8f7dd"
+      "bytes": 128980,
+      "sha256": "054af02134bb31d7d7aaf57cb8f79d1b43f314f1d6b6faf05a95f39aa07eed6f"
     },
     {
       "id": "assess-error-laptop-light",
@@ -720,8 +1708,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-error-laptop-light.png",
-      "bytes": 89207,
-      "sha256": "96d147b8e881a3c0d8eb41f5c4c26382dc66324524cb37ad303664ad975bb14a"
+      "bytes": 122812,
+      "sha256": "7c02c192a43980463d76923f86691ac98dadd40500233344c0203a11aaa444e7"
     },
     {
       "id": "assess-error-laptop-dark",
@@ -733,8 +1721,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-error-laptop-dark.png",
-      "bytes": 90379,
-      "sha256": "9948d377066af421bcdcadf8290f0b69ca70a8e2a28d3eacd14f7911a5f135b5"
+      "bytes": 124867,
+      "sha256": "2a265b4fcb4518b9481ecdc19d92dcb296b5e2a4ff7f01fe9eef5e2b0efa4199"
+    },
+    {
+      "id": "assess-error-tablet-light",
+      "surface": "assess",
+      "state": "error",
+      "route": "/preview/assess/error",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/assess-error-tablet-light.png",
+      "bytes": 85204,
+      "sha256": "fd5c2247a82b9730cb3d0bbb9b96981560fe162aed09d93f8a96ba594c080f99"
+    },
+    {
+      "id": "assess-error-tablet-dark",
+      "surface": "assess",
+      "state": "error",
+      "route": "/preview/assess/error",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/assess-error-tablet-dark.png",
+      "bytes": 87076,
+      "sha256": "ed874a31c3c94d21083d255becbaf628df3266bdbba180ae10b2870a146e89b4"
+    },
+    {
+      "id": "assess-error-phone-light",
+      "surface": "assess",
+      "state": "error",
+      "route": "/preview/assess/error",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/assess-error-phone-light.png",
+      "bytes": 64831,
+      "sha256": "4aef23129a9eea4d9625da4b84558e125d08d81eafd430ce82e0f9305e5d9cc1"
+    },
+    {
+      "id": "assess-error-phone-dark",
+      "surface": "assess",
+      "state": "error",
+      "route": "/preview/assess/error",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/assess-error-phone-dark.png",
+      "bytes": 66252,
+      "sha256": "83e611b4e86db6434ef44a9db74f4e91bc6ed9b64153420d0726962dfc0eced2"
     },
     {
       "id": "investigate-complete-desktop-light",
@@ -746,8 +1786,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/investigate-complete-desktop-light.png",
-      "bytes": 124778,
-      "sha256": "6e6e5c5f2e6f73d6af0e7c81998bb27f607fa51a00816a275b81ecc876576642"
+      "bytes": 163550,
+      "sha256": "57a75bf50af506a8381e59506b9f4d66f6c0e96ce7f22639752f0f588c07582e"
     },
     {
       "id": "investigate-complete-desktop-dark",
@@ -759,8 +1799,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/investigate-complete-desktop-dark.png",
-      "bytes": 128692,
-      "sha256": "d4dd7ce3d870c9e911fc556fab92f34b02e4e2d4d93c36eac2a0b9b398c1abe2"
+      "bytes": 165652,
+      "sha256": "d24893e59bfb087d60ec157cc2532b2978dcfd35b883963a4467d4113805ad32"
     },
     {
       "id": "investigate-complete-laptop-light",
@@ -772,8 +1812,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/investigate-complete-laptop-light.png",
-      "bytes": 116662,
-      "sha256": "e3a006a7da05d9be3c5c051ec3d3dee7a0b79772ff8e8e68d91187611057b6b6"
+      "bytes": 146088,
+      "sha256": "6081720be24c38d959f573be4999669638a9d9cbb7236761f7217cbe845197db"
     },
     {
       "id": "investigate-complete-laptop-dark",
@@ -785,8 +1825,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/investigate-complete-laptop-dark.png",
-      "bytes": 120670,
-      "sha256": "e76b3d98eb63160f0f69274f92c643c7b8a5556293ed6a8143feb148c8cc78d8"
+      "bytes": 148445,
+      "sha256": "a448c39dd5155b546ab548f4c6625d635ca99f6f58ae7c6a08bd87cee9e4ec30"
+    },
+    {
+      "id": "investigate-complete-tablet-light",
+      "surface": "investigate",
+      "state": "complete",
+      "route": "/preview/investigate/complete",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/investigate-complete-tablet-light.png",
+      "bytes": 89736,
+      "sha256": "487f5befba499f14e41fc8b8bc2d1e2cbf5da1d5f74c64a843053c38eff43ef7"
+    },
+    {
+      "id": "investigate-complete-tablet-dark",
+      "surface": "investigate",
+      "state": "complete",
+      "route": "/preview/investigate/complete",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/investigate-complete-tablet-dark.png",
+      "bytes": 92356,
+      "sha256": "0815966075a851bd909a6a9a8273b5bb82da0725a5b19293991cfd9b8be93b16"
+    },
+    {
+      "id": "investigate-complete-phone-light",
+      "surface": "investigate",
+      "state": "complete",
+      "route": "/preview/investigate/complete",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/investigate-complete-phone-light.png",
+      "bytes": 64524,
+      "sha256": "35b1eed8d759b347682c366e1618c1cf0c146f9462bc74d11b5e8f8be07853aa"
+    },
+    {
+      "id": "investigate-complete-phone-dark",
+      "surface": "investigate",
+      "state": "complete",
+      "route": "/preview/investigate/complete",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/investigate-complete-phone-dark.png",
+      "bytes": 65983,
+      "sha256": "426a6f3b3c9ef2be5352f81d241902f43d61e618b0fcb95030dbe557095537ed"
     },
     {
       "id": "investigate-sparse-desktop-light",
@@ -798,8 +1890,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/investigate-sparse-desktop-light.png",
-      "bytes": 133784,
-      "sha256": "637cec9178c7c70ac919b1db8960602d07c3ed8b067785bb3e458a949bd705af"
+      "bytes": 166487,
+      "sha256": "550960cc9635788f839976e0ab3d1ac47773b085ddc13aef70dea42d354dde50"
     },
     {
       "id": "investigate-sparse-desktop-dark",
@@ -811,8 +1903,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/investigate-sparse-desktop-dark.png",
-      "bytes": 138537,
-      "sha256": "b1403508728d7dd3ed39b22fdcd093e9f4441aa41604aa890370e2dd751eace3"
+      "bytes": 168923,
+      "sha256": "dfb5cce406faf282b785e869b39180a29475f3c69ab66d15216692c32d5c38e9"
     },
     {
       "id": "investigate-sparse-laptop-light",
@@ -824,8 +1916,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/investigate-sparse-laptop-light.png",
-      "bytes": 123330,
-      "sha256": "730d9ab9b13e3bdc63884973f78fbb05d9ae4e05ab4a316b0434279168d0d3e7"
+      "bytes": 149340,
+      "sha256": "cbe07372b726d9a1d144abc7952d1fb1b287a0e2ed2c6c19a2ac222945614cbb"
     },
     {
       "id": "investigate-sparse-laptop-dark",
@@ -837,8 +1929,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/investigate-sparse-laptop-dark.png",
-      "bytes": 127559,
-      "sha256": "3c697a88632047db7b54631f9247c845bc2a6f52d02954d629fef6da64791c97"
+      "bytes": 152186,
+      "sha256": "f784796a48ad344f473e0818e4451776b2e9f244661978c9c8ec1c80f9df4389"
+    },
+    {
+      "id": "investigate-sparse-tablet-light",
+      "surface": "investigate",
+      "state": "sparse",
+      "route": "/preview/investigate/sparse",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/investigate-sparse-tablet-light.png",
+      "bytes": 89754,
+      "sha256": "e880c56f8e5b7f051160f2ac1a7cea439a9de044fe02ceac5352a604e52c4e93"
+    },
+    {
+      "id": "investigate-sparse-tablet-dark",
+      "surface": "investigate",
+      "state": "sparse",
+      "route": "/preview/investigate/sparse",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/investigate-sparse-tablet-dark.png",
+      "bytes": 92358,
+      "sha256": "da4b0f100238c4e54e96057fd4fee7f090c094a04fb5ad6d12f339507e662378"
+    },
+    {
+      "id": "investigate-sparse-phone-light",
+      "surface": "investigate",
+      "state": "sparse",
+      "route": "/preview/investigate/sparse",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/investigate-sparse-phone-light.png",
+      "bytes": 64592,
+      "sha256": "a1046825c1244e07df67d868f83cfe4592b42e93cb048084c6edbbf7da5c36cf"
+    },
+    {
+      "id": "investigate-sparse-phone-dark",
+      "surface": "investigate",
+      "state": "sparse",
+      "route": "/preview/investigate/sparse",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/investigate-sparse-phone-dark.png",
+      "bytes": 65995,
+      "sha256": "88d4abedef5744a821d8a4607445a591fa042e9bb40757fb174f8f8291ce5af6"
     },
     {
       "id": "investigate-empty-desktop-light",
@@ -850,8 +1994,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/investigate-empty-desktop-light.png",
-      "bytes": 51858,
-      "sha256": "658339107976e805f85650db9b86360fbf94cae791a97dc6da3b7351e22fb489"
+      "bytes": 87035,
+      "sha256": "f2694dc8da6711ee5f2fb75766907c97a6f3eb40c49075b5e5545d4c1cfe8673"
     },
     {
       "id": "investigate-empty-desktop-dark",
@@ -863,8 +2007,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/investigate-empty-desktop-dark.png",
-      "bytes": 52355,
-      "sha256": "2146559631312946cb7941276b08fce9d7f26b2dcd6911750e0f41616d1820f5"
+      "bytes": 87747,
+      "sha256": "5595ccc6e2be1648d2a084963d02333457e24489d7d5ccfc30718a49c8b63ddd"
     },
     {
       "id": "investigate-empty-laptop-light",
@@ -876,8 +2020,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/investigate-empty-laptop-light.png",
-      "bytes": 50632,
-      "sha256": "7509c1a4e8da00a2481b307288e63e7fc0d3ff6e13b9d8ebc825d74f9b6cba87"
+      "bytes": 84407,
+      "sha256": "1ae1460507ecc1df60c3befa29ce8885a9365dced098a996c25049a1fb41c853"
     },
     {
       "id": "investigate-empty-laptop-dark",
@@ -889,8 +2033,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/investigate-empty-laptop-dark.png",
-      "bytes": 51116,
-      "sha256": "f36bdb355997029decb1f083ab436841ba7bc9f3796922e9f547edb58265273c"
+      "bytes": 86083,
+      "sha256": "385d58771837620b23bd051b968d6d9a8f141e1b6e9721ba7918e59024dcc927"
+    },
+    {
+      "id": "investigate-empty-tablet-light",
+      "surface": "investigate",
+      "state": "empty",
+      "route": "/preview/investigate/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/investigate-empty-tablet-light.png",
+      "bytes": 44661,
+      "sha256": "2daf32b921d1a0795493d350fb7aa1d089587d45bb9d4469e55f3bef6f3515eb"
+    },
+    {
+      "id": "investigate-empty-tablet-dark",
+      "surface": "investigate",
+      "state": "empty",
+      "route": "/preview/investigate/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/investigate-empty-tablet-dark.png",
+      "bytes": 45696,
+      "sha256": "db61569e95e63dc1c83d2d0471a25c44da634459fa6d96ddd32911a9e85c8741"
+    },
+    {
+      "id": "investigate-empty-phone-light",
+      "surface": "investigate",
+      "state": "empty",
+      "route": "/preview/investigate/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/investigate-empty-phone-light.png",
+      "bytes": 40553,
+      "sha256": "4ff53cb48cd0e41b8fb0e99f9734bc75539f6888ca2710058dc873e5d875d9da"
+    },
+    {
+      "id": "investigate-empty-phone-dark",
+      "surface": "investigate",
+      "state": "empty",
+      "route": "/preview/investigate/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/investigate-empty-phone-dark.png",
+      "bytes": 41737,
+      "sha256": "711b2c952c9c8325d338e7ea2c425f8c2216c65136acdde2b333b094e0444840"
     },
     {
       "id": "investigate-changed-desktop-light",
@@ -902,8 +2098,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/investigate-changed-desktop-light.png",
-      "bytes": 124779,
-      "sha256": "50ea7cd83cdd40b3e9947533e17e1b5769491c6768b710ac96aa5f6a30b93451"
+      "bytes": 163539,
+      "sha256": "3631f9988c0ab0a0979cbbd3221bf907baad687a68930b3ba390e86ba809cb0c"
     },
     {
       "id": "investigate-changed-desktop-dark",
@@ -915,8 +2111,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/investigate-changed-desktop-dark.png",
-      "bytes": 128783,
-      "sha256": "0ae0c095ee7df0863cecc973eaea2ba9f80fd8a9de05d4f4d191348d7344ee7a"
+      "bytes": 165637,
+      "sha256": "29f6e840c74ec18aa31d9215d5b4f882b7c38cdfa7d4abf3ecad5a9d218d4a7c"
     },
     {
       "id": "investigate-changed-laptop-light",
@@ -928,8 +2124,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/investigate-changed-laptop-light.png",
-      "bytes": 116644,
-      "sha256": "58076301e516bbc1c8184472f5675528deb0235a16f251f2bdc8e794664aab2e"
+      "bytes": 146083,
+      "sha256": "61a2fc0170ca517d27bb7fe465ba52bd09cc5a22263d9c5ddfafb3f979ce3201"
     },
     {
       "id": "investigate-changed-laptop-dark",
@@ -941,8 +2137,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/investigate-changed-laptop-dark.png",
-      "bytes": 120663,
-      "sha256": "9a22d7ba67911c51cae1fb5f9a6137faf5ee55497013f8103423630ccded5492"
+      "bytes": 148440,
+      "sha256": "96b19d84943e51ba0686590c31bb8e1ba2e4c7b1b9512d2d94b19735de505161"
+    },
+    {
+      "id": "investigate-changed-tablet-light",
+      "surface": "investigate",
+      "state": "changed",
+      "route": "/preview/investigate/changed",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/investigate-changed-tablet-light.png",
+      "bytes": 89756,
+      "sha256": "8d1dc7dd16f037e9eaa3a7aa249020a1b560ab8722a92708db1be4d79e7622a0"
+    },
+    {
+      "id": "investigate-changed-tablet-dark",
+      "surface": "investigate",
+      "state": "changed",
+      "route": "/preview/investigate/changed",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/investigate-changed-tablet-dark.png",
+      "bytes": 92377,
+      "sha256": "e5b1c84bd0e4affdfaf0d9e08c946f94f1013ba7ccbc6dce7c2bf119084843cf"
+    },
+    {
+      "id": "investigate-changed-phone-light",
+      "surface": "investigate",
+      "state": "changed",
+      "route": "/preview/investigate/changed",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/investigate-changed-phone-light.png",
+      "bytes": 64534,
+      "sha256": "fafe3d538d71a49cc294408c2f89416af671a4cb4f9ec6b1afad9261076b353e"
+    },
+    {
+      "id": "investigate-changed-phone-dark",
+      "surface": "investigate",
+      "state": "changed",
+      "route": "/preview/investigate/changed",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/investigate-changed-phone-dark.png",
+      "bytes": 65990,
+      "sha256": "971e5e423db1115fedddc53b722d6b2f5cf9d6ed87afb4f035cdf42934a6dc90"
     },
     {
       "id": "improvement-complete-desktop-light",
@@ -954,8 +2202,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/improvement-complete-desktop-light.png",
-      "bytes": 104717,
-      "sha256": "92dcc4b4766ed8187565fd7bceb6c4ea9337ecd222468bf9357cf517c62534c0"
+      "bytes": 127689,
+      "sha256": "63aa27e17dbb488970182d83ff6e77697302bf4dcf3772b1c410bd8abacf6f2e"
     },
     {
       "id": "improvement-complete-desktop-dark",
@@ -967,8 +2215,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/improvement-complete-desktop-dark.png",
-      "bytes": 105362,
-      "sha256": "d1758d213f33b71f8c701404864973530de30e558d45d4ebed071bc085ac54f8"
+      "bytes": 129062,
+      "sha256": "a20b2f44823662b5a1207345a3280c8c8426ce74a7827e5a8eb9ace0c96cf6b7"
     },
     {
       "id": "improvement-complete-laptop-light",
@@ -980,8 +2228,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/improvement-complete-laptop-light.png",
-      "bytes": 101132,
-      "sha256": "abf5fe66e49712543638d1b0ab7b846ee3ab0980f45d0ad21b883b6e214bda01"
+      "bytes": 123837,
+      "sha256": "20c0e18fb185bb46b27f655453890556074ebb74c9b595407d5e20fd0c558f09"
     },
     {
       "id": "improvement-complete-laptop-dark",
@@ -993,8 +2241,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/improvement-complete-laptop-dark.png",
-      "bytes": 101892,
-      "sha256": "72b2a421f111f1f4117145cf0aaa7c4388a0fda466d293dc9e150a26208f14f1"
+      "bytes": 126374,
+      "sha256": "4876135eb641bb3294d14ef373ceb119fc45711554111ab13ddf381f95de0f02"
+    },
+    {
+      "id": "improvement-complete-tablet-light",
+      "surface": "improvement",
+      "state": "complete",
+      "route": "/preview/improvement/complete",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/improvement-complete-tablet-light.png",
+      "bytes": 83763,
+      "sha256": "ae03a3ff04e3fe1ac9d59e66cacef3302f906b88c6657f8776e99545c9369642"
+    },
+    {
+      "id": "improvement-complete-tablet-dark",
+      "surface": "improvement",
+      "state": "complete",
+      "route": "/preview/improvement/complete",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/improvement-complete-tablet-dark.png",
+      "bytes": 85527,
+      "sha256": "9a810072348ccb75794f354296251579b3a5687d9372e9d223bb34be9e4f0217"
+    },
+    {
+      "id": "improvement-complete-phone-light",
+      "surface": "improvement",
+      "state": "complete",
+      "route": "/preview/improvement/complete",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/improvement-complete-phone-light.png",
+      "bytes": 55346,
+      "sha256": "02cff7c94272b36b4d82caee2641ddfa6bf77be1ba2aceb19506908e1d3f0f83"
+    },
+    {
+      "id": "improvement-complete-phone-dark",
+      "surface": "improvement",
+      "state": "complete",
+      "route": "/preview/improvement/complete",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/improvement-complete-phone-dark.png",
+      "bytes": 56864,
+      "sha256": "8ee8a9d24e0dae318c98ba535029f234bd5a6e26e21e3f18fef80243481a097e"
     },
     {
       "id": "improvement-sparse-desktop-light",
@@ -1006,8 +2306,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/improvement-sparse-desktop-light.png",
-      "bytes": 106091,
-      "sha256": "11863ce60f7da43c28a410ac1c2b11c4c719b15cb4e2f8f28002549a506d4722"
+      "bytes": 129071,
+      "sha256": "970d3b94c1677460cc74fcc013ed7efeb52612ccec9fe0a9ce84abb6b0c72486"
     },
     {
       "id": "improvement-sparse-desktop-dark",
@@ -1019,8 +2319,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/improvement-sparse-desktop-dark.png",
-      "bytes": 106754,
-      "sha256": "678c2be7552f632196a13b0a5838c237184571c3f8f5ed9cf0609a59dd691370"
+      "bytes": 130502,
+      "sha256": "1386bab3b9ab1e3ec6127b3d07966569e853143ca2d31a3d9cdda886647bf9f9"
     },
     {
       "id": "improvement-sparse-laptop-light",
@@ -1032,8 +2332,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/improvement-sparse-laptop-light.png",
-      "bytes": 101758,
-      "sha256": "2a4ecd3a389c73d057e935beca58b67dc5ee12768b044ce1c58d2d5b3160bddd"
+      "bytes": 124148,
+      "sha256": "84e0a5abf9c0d5fa716c2f4f5510d22d946fe432d86b448accc3dddb6d1407c5"
     },
     {
       "id": "improvement-sparse-laptop-dark",
@@ -1045,8 +2345,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/improvement-sparse-laptop-dark.png",
-      "bytes": 102456,
-      "sha256": "b74a51e5811ec74cd187666a830cb937c490ddc143d1d0a21b717d391616e0df"
+      "bytes": 126572,
+      "sha256": "2acfb9742ed95f6b38364001fc54045776e95049315d4b6ba320fec62c496ffd"
+    },
+    {
+      "id": "improvement-sparse-tablet-light",
+      "surface": "improvement",
+      "state": "sparse",
+      "route": "/preview/improvement/sparse",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/improvement-sparse-tablet-light.png",
+      "bytes": 85772,
+      "sha256": "363e2810147e67fa2d9bd6bb30a145e2c12d87b729e2f572bbc28a87de4a39d6"
+    },
+    {
+      "id": "improvement-sparse-tablet-dark",
+      "surface": "improvement",
+      "state": "sparse",
+      "route": "/preview/improvement/sparse",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/improvement-sparse-tablet-dark.png",
+      "bytes": 87582,
+      "sha256": "bacbbde7578bc0b5c47d275a2f09155f34f2d6f5da10a7bf9f406e6aecf8ee44"
+    },
+    {
+      "id": "improvement-sparse-phone-light",
+      "surface": "improvement",
+      "state": "sparse",
+      "route": "/preview/improvement/sparse",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/improvement-sparse-phone-light.png",
+      "bytes": 55371,
+      "sha256": "628988f56db8d52c13ab4bde4b37fd1e25db61a49ab2c8368cc98fababd6a7ae"
+    },
+    {
+      "id": "improvement-sparse-phone-dark",
+      "surface": "improvement",
+      "state": "sparse",
+      "route": "/preview/improvement/sparse",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/improvement-sparse-phone-dark.png",
+      "bytes": 56884,
+      "sha256": "408488f2e2f3ba642e9a201350aff3ad211a5875e7d37b581319185cde60f308"
     },
     {
       "id": "improvement-empty-desktop-light",
@@ -1058,8 +2410,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/improvement-empty-desktop-light.png",
-      "bytes": 47625,
-      "sha256": "a1aeed96579882ad5b5e5f0b9dbe37ecaad6ddc5d09a4eb595d241a9ac1436a3"
+      "bytes": 86763,
+      "sha256": "81e115da75e6d2b088dd70cd01cc2dc7f65ccf398a36000aa0e4da929e02c30b"
     },
     {
       "id": "improvement-empty-desktop-dark",
@@ -1071,8 +2423,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/improvement-empty-desktop-dark.png",
-      "bytes": 47811,
-      "sha256": "e81f56c40d734dd76aaae8dbb46aac4312db9bd19b1389aefeaa4eefbb4683f9"
+      "bytes": 87408,
+      "sha256": "a7b0a8d9f1c2b4e4d914b06cf4b9449f950fd2b424b782bed071fc3283e70342"
     },
     {
       "id": "improvement-empty-laptop-light",
@@ -1084,8 +2436,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/improvement-empty-laptop-light.png",
-      "bytes": 46228,
-      "sha256": "3fd534242040778ba40036e006529be0c551c52a3f1d9b3669a3edba86e57871"
+      "bytes": 83254,
+      "sha256": "42e62d038a035fb04877e3780d530b8a2a3b8ab46fad0fddd94f677a9766a630"
     },
     {
       "id": "improvement-empty-laptop-dark",
@@ -1097,8 +2449,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/improvement-empty-laptop-dark.png",
-      "bytes": 46382,
-      "sha256": "306a03af58d2b3e714b9cfefee9f7d0c2cae44e12527a7e4665af9d3a36daf8d"
+      "bytes": 84655,
+      "sha256": "5a61d4b0fa50c8f6f3572797c41766ceb4f78ae6d1a972f8540e3d64291d694d"
+    },
+    {
+      "id": "improvement-empty-tablet-light",
+      "surface": "improvement",
+      "state": "empty",
+      "route": "/preview/improvement/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/improvement-empty-tablet-light.png",
+      "bytes": 44713,
+      "sha256": "b1499d8eba48fd81f089c8a1833161cd6d47cd9d59b92036ddc21ab3cd9d4ff0"
+    },
+    {
+      "id": "improvement-empty-tablet-dark",
+      "surface": "improvement",
+      "state": "empty",
+      "route": "/preview/improvement/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/improvement-empty-tablet-dark.png",
+      "bytes": 45637,
+      "sha256": "4e6d45dfd95f2f0fb9d938fc437bb2d1f2e7e1ee03811c4f2771b06099f68391"
+    },
+    {
+      "id": "improvement-empty-phone-light",
+      "surface": "improvement",
+      "state": "empty",
+      "route": "/preview/improvement/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/improvement-empty-phone-light.png",
+      "bytes": 38788,
+      "sha256": "d957f06a0529298de583cc585e1e1293164987e8d7799359b008df05154cddd2"
+    },
+    {
+      "id": "improvement-empty-phone-dark",
+      "surface": "improvement",
+      "state": "empty",
+      "route": "/preview/improvement/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/improvement-empty-phone-dark.png",
+      "bytes": 39779,
+      "sha256": "4f1c82e21193772d22ac051e2508c7fe8ee393505259e80629e70bd88294aa79"
     },
     {
       "id": "improvement-changed-desktop-light",
@@ -1110,8 +2514,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/improvement-changed-desktop-light.png",
-      "bytes": 113851,
-      "sha256": "35a37bdf83cfacc99af59c2845d9f12e5ab78f9d2162bc05edcbd430e2be49b6"
+      "bytes": 133077,
+      "sha256": "08bffa2edeaa67820748d50a844ea4ceb426177c45b1221d50363b488d9aafa7"
     },
     {
       "id": "improvement-changed-desktop-dark",
@@ -1123,8 +2527,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/improvement-changed-desktop-dark.png",
-      "bytes": 114527,
-      "sha256": "8981602932dfd1d67663ec222daa4d4effe9459ca78a1141b07d192851913165"
+      "bytes": 134559,
+      "sha256": "b568ab8161a4c1a4afaed7a70dd6de91afc85095b9862ffcbaa3d203c437c973"
     },
     {
       "id": "improvement-changed-laptop-light",
@@ -1136,8 +2540,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/improvement-changed-laptop-light.png",
-      "bytes": 109797,
-      "sha256": "4f12a13166f90e2c262df59c30a1b4baaa070c95c541d7e3f8d9f6eb67e9640b"
+      "bytes": 126990,
+      "sha256": "a61c205eea8e5c8bfec29168d0a515f5df05800475a1ff38a7d51fdd0879539a"
     },
     {
       "id": "improvement-changed-laptop-dark",
@@ -1149,8 +2553,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/improvement-changed-laptop-dark.png",
-      "bytes": 110801,
-      "sha256": "17a4d57832a01c24c1e2ad91bb3ace1022fcf59f512d04521b22404c2ca3738c"
+      "bytes": 129103,
+      "sha256": "6e0918e5c47c495451b962436c77b07105ec83abe0fbb67686b8227a298663ad"
+    },
+    {
+      "id": "improvement-changed-tablet-light",
+      "surface": "improvement",
+      "state": "changed",
+      "route": "/preview/improvement/changed",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/improvement-changed-tablet-light.png",
+      "bytes": 86669,
+      "sha256": "a19376e09283ba4f9c100433f8cb4de24b2d42f0e548f4ba3a4804214254befb"
+    },
+    {
+      "id": "improvement-changed-tablet-dark",
+      "surface": "improvement",
+      "state": "changed",
+      "route": "/preview/improvement/changed",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/improvement-changed-tablet-dark.png",
+      "bytes": 88043,
+      "sha256": "03cc56bafc3da3e89dc48a7489f87b569398c44ece5901029818767cbca0eddc"
+    },
+    {
+      "id": "improvement-changed-phone-light",
+      "surface": "improvement",
+      "state": "changed",
+      "route": "/preview/improvement/changed",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/improvement-changed-phone-light.png",
+      "bytes": 57488,
+      "sha256": "a1a57759abf79306554e6f43956c12fbc26e2a730aab915c8f71963194f2fdd7"
+    },
+    {
+      "id": "improvement-changed-phone-dark",
+      "surface": "improvement",
+      "state": "changed",
+      "route": "/preview/improvement/changed",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/improvement-changed-phone-dark.png",
+      "bytes": 58901,
+      "sha256": "5a95752af28d12aa203b9749a36a7be421ff2613b6fcd8a73894ddcf533833fc"
     },
     {
       "id": "operate-loading-desktop-light",
@@ -1162,8 +2618,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-loading-desktop-light.png",
-      "bytes": 74642,
-      "sha256": "d80284c0f50740425342837aa5398c61cac91ef3bfbc9e510f1da3d52cf23d4d"
+      "bytes": 113510,
+      "sha256": "279caa63289af4081999f35ffb8e91a964d49bffabd12825ab78b9184290ac57"
     },
     {
       "id": "operate-loading-desktop-dark",
@@ -1175,8 +2631,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-loading-desktop-dark.png",
-      "bytes": 75597,
-      "sha256": "7cbbd61a7c287dd1fb9422b144528035c72802cb23cd7945bf00ac4116df13da"
+      "bytes": 114646,
+      "sha256": "54eef973d77ea7b6b926ecba4f6902d507e00cbf641a988b8c583bfcaffdd6b9"
     },
     {
       "id": "operate-loading-laptop-light",
@@ -1188,8 +2644,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-loading-laptop-light.png",
-      "bytes": 73147,
-      "sha256": "e26571d0ad0f350391dc385cd9ee4384782f9ca5c887a505ca860e51748e7065"
+      "bytes": 109237,
+      "sha256": "e780b3403a24af712adc2ce470b36ba05a14b7bb3e84087ffcf09e36cde0e7cc"
     },
     {
       "id": "operate-loading-laptop-dark",
@@ -1201,8 +2657,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-loading-laptop-dark.png",
-      "bytes": 74272,
-      "sha256": "8be580e66ac1077c45d1c822f4bd3d67d408c1c6222b30c47b65e795e15b2d48"
+      "bytes": 111288,
+      "sha256": "bf36c4be7aac80a79b95cd3469c9f1e2b4cae923022c21145b7d93d9567733f0"
+    },
+    {
+      "id": "operate-loading-tablet-light",
+      "surface": "operate",
+      "state": "loading",
+      "route": "/preview/operate/loading",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/operate-loading-tablet-light.png",
+      "bytes": 70698,
+      "sha256": "6310c749a045d74c699c00b73a4e0ecc7ed828efcfafa15565b043fba30ad94f"
+    },
+    {
+      "id": "operate-loading-tablet-dark",
+      "surface": "operate",
+      "state": "loading",
+      "route": "/preview/operate/loading",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/operate-loading-tablet-dark.png",
+      "bytes": 72271,
+      "sha256": "37c2b7b9fbe4fd10ea18668598fb93521243c8e24bc211595c5d510f832ebd8a"
+    },
+    {
+      "id": "operate-loading-phone-light",
+      "surface": "operate",
+      "state": "loading",
+      "route": "/preview/operate/loading",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/operate-loading-phone-light.png",
+      "bytes": 62687,
+      "sha256": "3821f44f17e5bc28e347dfce7e98b9a849fd3013eafc8bca7ec0bf747f0fb383"
+    },
+    {
+      "id": "operate-loading-phone-dark",
+      "surface": "operate",
+      "state": "loading",
+      "route": "/preview/operate/loading",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/operate-loading-phone-dark.png",
+      "bytes": 64455,
+      "sha256": "4432f0ac80369dbc4ceceea7afe82af938cf356cbd6ffc804dec9dae65ec1ac8"
     },
     {
       "id": "operate-attention-desktop-light",
@@ -1214,8 +2722,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-attention-desktop-light.png",
-      "bytes": 154669,
-      "sha256": "b87e5e28100b160961bc4a5d9c57a581195c6bd4a94c3b30bf9d5de0d69261f6"
+      "bytes": 176279,
+      "sha256": "3bdcee3aad5c863288910f5beef16c2ba21234a5bc1bac1b603d97128db35f2a"
     },
     {
       "id": "operate-attention-desktop-dark",
@@ -1227,8 +2735,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-attention-desktop-dark.png",
-      "bytes": 156132,
-      "sha256": "302ae1e26ee3a6f4d89c0bfcd55e41e9b5da672cf3667d4ec89d015631d420cc"
+      "bytes": 178863,
+      "sha256": "ec58c160460ca38b67cfd44195b28f7c770ea15ab48ae9cd250bacaa837f388e"
     },
     {
       "id": "operate-attention-laptop-light",
@@ -1240,8 +2748,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-attention-laptop-light.png",
-      "bytes": 139966,
-      "sha256": "2d73a4b4a3d57e9169faa7d11a9e14b87240d8c70e6eb89cca32a303c1bd7c50"
+      "bytes": 161101,
+      "sha256": "8f8cbe62f1ca9caab06b116b3140033763fb6e5698bcf95de92de47d8cbf0c06"
     },
     {
       "id": "operate-attention-laptop-dark",
@@ -1253,8 +2761,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-attention-laptop-dark.png",
-      "bytes": 141462,
-      "sha256": "1ba435f79316f4ae2d84b679d1e65fdb838b51ff9eb3bc9805b9f5519a259975"
+      "bytes": 164731,
+      "sha256": "381e73623f5d607a9a4160752ba4a6d776f3fb76dc716cf4210dd0644e834039"
+    },
+    {
+      "id": "operate-attention-tablet-light",
+      "surface": "operate",
+      "state": "attention",
+      "route": "/preview/operate/attention",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/operate-attention-tablet-light.png",
+      "bytes": 93590,
+      "sha256": "d3282b145fc61c17e5ad83a08c4e263b6010f5435681353630f233a6f8321d78"
+    },
+    {
+      "id": "operate-attention-tablet-dark",
+      "surface": "operate",
+      "state": "attention",
+      "route": "/preview/operate/attention",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/operate-attention-tablet-dark.png",
+      "bytes": 96675,
+      "sha256": "02e4109bd200920f565a2c03ba0a6fb0d712bca242167e050a16a2ef745e6440"
+    },
+    {
+      "id": "operate-attention-phone-light",
+      "surface": "operate",
+      "state": "attention",
+      "route": "/preview/operate/attention",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/operate-attention-phone-light.png",
+      "bytes": 62817,
+      "sha256": "fdb3d70128e903418f0f5dbb940db043dded4e10e5f23287aae04110afdf3b6f"
+    },
+    {
+      "id": "operate-attention-phone-dark",
+      "surface": "operate",
+      "state": "attention",
+      "route": "/preview/operate/attention",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/operate-attention-phone-dark.png",
+      "bytes": 65684,
+      "sha256": "282b1876e8376b6d6c4bfecf6f28fd5f96d41c98353ae43c34257dd97c1d6967"
     },
     {
       "id": "operate-clean-desktop-light",
@@ -1266,8 +2826,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-clean-desktop-light.png",
-      "bytes": 142134,
-      "sha256": "a8e7fbe972920ec8eb91ce343def4d87f92a52c8ed3aa8b17bb1f64e4766baf2"
+      "bytes": 173121,
+      "sha256": "d8dcc5029f6c906ebea1f634366d0ae1ae51608c0e34c04cbe5c6ab675aadbc3"
     },
     {
       "id": "operate-clean-desktop-dark",
@@ -1279,8 +2839,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-clean-desktop-dark.png",
-      "bytes": 142643,
-      "sha256": "1e1701a6db316e4fa33fc2e75cb9ebdf8dabba25ff79a2a60b7a22b21c1f8ae7"
+      "bytes": 173988,
+      "sha256": "5dd36d23fa2a169e4d4740a8c73bd99b0ec610b6a9a628a266d3a03147391519"
     },
     {
       "id": "operate-clean-laptop-light",
@@ -1292,8 +2852,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-clean-laptop-light.png",
-      "bytes": 133142,
-      "sha256": "d6f004e044dbb15f36862a24c0645d3fd40a42e06744f2162a350aaf95fd23f4"
+      "bytes": 154023,
+      "sha256": "a4914d1babc57fe50dbb2b8b12bc76307d8d3f30114f30b7e200b2c541e61e45"
     },
     {
       "id": "operate-clean-laptop-dark",
@@ -1305,8 +2865,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-clean-laptop-dark.png",
-      "bytes": 133946,
-      "sha256": "103cd0468e956ee0dc8fe29fc545009d6a4b9db7f67814de7e8b37941babd413"
+      "bytes": 156120,
+      "sha256": "33ee65b994270629420d35c8a4d223bc755617b0cc50b83f2418f281a1edfaf1"
+    },
+    {
+      "id": "operate-clean-tablet-light",
+      "surface": "operate",
+      "state": "clean",
+      "route": "/preview/operate/clean",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/operate-clean-tablet-light.png",
+      "bytes": 96529,
+      "sha256": "9d3cb821ab2f53bc161422878868c31c612cebda43552023ce0649109fa94ed3"
+    },
+    {
+      "id": "operate-clean-tablet-dark",
+      "surface": "operate",
+      "state": "clean",
+      "route": "/preview/operate/clean",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/operate-clean-tablet-dark.png",
+      "bytes": 97865,
+      "sha256": "48b5c05e0a55c2210e66cf3067b28969327d14fc588a3d0abe1e665f98b3c3db"
+    },
+    {
+      "id": "operate-clean-phone-light",
+      "surface": "operate",
+      "state": "clean",
+      "route": "/preview/operate/clean",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/operate-clean-phone-light.png",
+      "bytes": 64883,
+      "sha256": "0a5ec40a243003d69ee102e139b264089769f97eb54c3988456a5c310c1c8adf"
+    },
+    {
+      "id": "operate-clean-phone-dark",
+      "surface": "operate",
+      "state": "clean",
+      "route": "/preview/operate/clean",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/operate-clean-phone-dark.png",
+      "bytes": 66440,
+      "sha256": "853e9013814eb37322f6bd2a8977457a65dd58ca30f691d75bcf89ecade0391f"
     },
     {
       "id": "operate-partial-desktop-light",
@@ -1318,8 +2930,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-partial-desktop-light.png",
-      "bytes": 71352,
-      "sha256": "441ca48dfd8cfda60940d43d0c2e243310718e7aa3bb942d9964caad55485134"
+      "bytes": 110710,
+      "sha256": "de733f7d61532fd97bacafad11adfaa787aa20187ed1970c2924b4d6c74a8c8f"
     },
     {
       "id": "operate-partial-desktop-dark",
@@ -1331,8 +2943,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-partial-desktop-dark.png",
-      "bytes": 72216,
-      "sha256": "f39c6506552059e6f7741c524e1eed066694f4496266de94ba337a3b525db797"
+      "bytes": 111961,
+      "sha256": "fa3644a13fcbd9b458e6976c3d6d7786a7735c22abe573d4138bb2fda1c0c559"
     },
     {
       "id": "operate-partial-laptop-light",
@@ -1344,8 +2956,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-partial-laptop-light.png",
-      "bytes": 69882,
-      "sha256": "ebc465c64e2e2f26cdc733528a31e1a88a151924351e70c528ddca8bb035aeda"
+      "bytes": 106301,
+      "sha256": "e060e7801b5a3312a31a643c0cf2a08b8fe1e3ab1c4aaf7b9c8c666eb85d312a"
     },
     {
       "id": "operate-partial-laptop-dark",
@@ -1357,8 +2969,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-partial-laptop-dark.png",
-      "bytes": 70750,
-      "sha256": "1fdaa5c0565220c6f1b13647912a4cedaa92c671ae149b625383bc0cab65284b"
+      "bytes": 108631,
+      "sha256": "52d3868928f12f8c75374082df259d8d752c595aeb54c201facb87c4844fb10c"
+    },
+    {
+      "id": "operate-partial-tablet-light",
+      "surface": "operate",
+      "state": "partial",
+      "route": "/preview/operate/partial",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/operate-partial-tablet-light.png",
+      "bytes": 67915,
+      "sha256": "969697d7d7b47f80cf45b5933a67f9845b719147a0c69bcd88c1274e77099d99"
+    },
+    {
+      "id": "operate-partial-tablet-dark",
+      "surface": "operate",
+      "state": "partial",
+      "route": "/preview/operate/partial",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/operate-partial-tablet-dark.png",
+      "bytes": 69599,
+      "sha256": "dc685295169f83048e6cd6f39eb21dedff29d404fea2699df816fe6a6ffd3ba3"
+    },
+    {
+      "id": "operate-partial-phone-light",
+      "surface": "operate",
+      "state": "partial",
+      "route": "/preview/operate/partial",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/operate-partial-phone-light.png",
+      "bytes": 59538,
+      "sha256": "d169c6762c7c8ced190969f91d25d60fa3712265b83f6245c978505802b2fec2"
+    },
+    {
+      "id": "operate-partial-phone-dark",
+      "surface": "operate",
+      "state": "partial",
+      "route": "/preview/operate/partial",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/operate-partial-phone-dark.png",
+      "bytes": 61342,
+      "sha256": "c0143d4d172a63eb13ce217c231b55f51e58aa5aaa38ba5eecda2c4cecbc37aa"
     },
     {
       "id": "operate-recovery-desktop-light",
@@ -1370,8 +3034,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-recovery-desktop-light.png",
-      "bytes": 138120,
-      "sha256": "777827cda4a9f84d3b7259a550af19be673ea4b56fe1111c31956674f5641952"
+      "bytes": 170316,
+      "sha256": "cff06bfecb916a8d0fb9897640a3ffdef008fcd7ceef6766b5fc7f20b5ea0d53"
     },
     {
       "id": "operate-recovery-desktop-dark",
@@ -1383,8 +3047,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-recovery-desktop-dark.png",
-      "bytes": 139513,
-      "sha256": "df7e613ee70c7596023a55acbd24f2f3f3b1d55a19b18804926747bb79546afd"
+      "bytes": 172275,
+      "sha256": "f6a3d9f0d0b301c4d92c42e83cee49b5469833213293095d83d7b88d901cf4c5"
     },
     {
       "id": "operate-recovery-laptop-light",
@@ -1396,8 +3060,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-recovery-laptop-light.png",
-      "bytes": 131393,
-      "sha256": "c0e2fd41226d7c7f151a5f58df64e54b7dd381a2c80ef9206329b6c3c447de10"
+      "bytes": 160141,
+      "sha256": "479b3f69603cf3be4690c0419a7cc00b66b35a7c038ab507ed2d9d0098848c1e"
     },
     {
       "id": "operate-recovery-laptop-dark",
@@ -1409,8 +3073,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-recovery-laptop-dark.png",
-      "bytes": 132996,
-      "sha256": "3bb8ca2f626da9db49ccfc9aac031873b22f08d89ce5acc38c893ec164646af2"
+      "bytes": 163694,
+      "sha256": "f4a2a73a719b31cfc3c03e81ae31282095f4941b650243f60ec58421f3a59138"
+    },
+    {
+      "id": "operate-recovery-tablet-light",
+      "surface": "operate",
+      "state": "recovery",
+      "route": "/preview/operate/recovery",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/operate-recovery-tablet-light.png",
+      "bytes": 94577,
+      "sha256": "ca487960dd86239b811d047dba0c3793b78af28cd8f5a9358dd6c27bb89353cb"
+    },
+    {
+      "id": "operate-recovery-tablet-dark",
+      "surface": "operate",
+      "state": "recovery",
+      "route": "/preview/operate/recovery",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/operate-recovery-tablet-dark.png",
+      "bytes": 97403,
+      "sha256": "9aa5e3123c2a32407324a1c86d6a8d4b80f72733347c5bf1d681767a760fda45"
+    },
+    {
+      "id": "operate-recovery-phone-light",
+      "surface": "operate",
+      "state": "recovery",
+      "route": "/preview/operate/recovery",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/operate-recovery-phone-light.png",
+      "bytes": 62995,
+      "sha256": "ba7e1a03bac28d82965a8cd06531ee82f5b075fa2c6f5737dbeda1015bb9d7d0"
+    },
+    {
+      "id": "operate-recovery-phone-dark",
+      "surface": "operate",
+      "state": "recovery",
+      "route": "/preview/operate/recovery",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/operate-recovery-phone-dark.png",
+      "bytes": 65666,
+      "sha256": "5c3c0bc67e3288916217412483e26aa142f255306c55da720e547b910c3fdc7c"
     },
     {
       "id": "report-complete-desktop-light",
@@ -1422,8 +3138,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/report-complete-desktop-light.png",
-      "bytes": 137618,
-      "sha256": "a0d1b6197d1616a83378c8ccd6d4afee67e3ea3c84b01005d08124a7fed25381"
+      "bytes": 159365,
+      "sha256": "2e4d239fd7045de7543d1ab0b9d6820aa7d0a1a875f80ff822a3246865cf3403"
     },
     {
       "id": "report-complete-desktop-dark",
@@ -1435,8 +3151,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/report-complete-desktop-dark.png",
-      "bytes": 139718,
-      "sha256": "d370b33a886eb02c95f6f89f516f3b1453d91446348d7158d1a90813c528b554"
+      "bytes": 160648,
+      "sha256": "a154e48ce14a128c96119e27007462d2def53535cf2ba5cae23e0e66d35f943d"
     },
     {
       "id": "report-complete-laptop-light",
@@ -1448,8 +3164,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/report-complete-laptop-light.png",
-      "bytes": 130743,
-      "sha256": "84752e6713ec606ef46e9bcfd748d649f63acf9293108c0660adb90af61bab06"
+      "bytes": 150414,
+      "sha256": "dc8fec43ecf587591fcc2604abd4d31e98827d1c9da0f8088ea15d5a0111706d"
     },
     {
       "id": "report-complete-laptop-dark",
@@ -1461,8 +3177,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/report-complete-laptop-dark.png",
-      "bytes": 132823,
-      "sha256": "8fe449c78b557a8e871d636849942eab12baddfa0d3e92ae27a5ac15700c046a"
+      "bytes": 152687,
+      "sha256": "a3431c9771c0c5309d13a9599e1ba38f1ddeb5299d52599131e95034a4324bcf"
+    },
+    {
+      "id": "report-complete-tablet-light",
+      "surface": "report",
+      "state": "complete",
+      "route": "/preview/report/complete",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/report-complete-tablet-light.png",
+      "bytes": 103280,
+      "sha256": "2127aa6a9a8140bf9ea4a9da9f0c1b55850b95b0513dc9dd5f0e8bea22bb44c0"
+    },
+    {
+      "id": "report-complete-tablet-dark",
+      "surface": "report",
+      "state": "complete",
+      "route": "/preview/report/complete",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/report-complete-tablet-dark.png",
+      "bytes": 105873,
+      "sha256": "ddb1a19fb598267e831e8dd5392dfdb1a4bb8aa5d7165c1f9375a01240ab164a"
+    },
+    {
+      "id": "report-complete-phone-light",
+      "surface": "report",
+      "state": "complete",
+      "route": "/preview/report/complete",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/report-complete-phone-light.png",
+      "bytes": 69190,
+      "sha256": "5aa64847ff5483733c642c2b8426d30a05f288791f05cfb09759eb9221a4985f"
+    },
+    {
+      "id": "report-complete-phone-dark",
+      "surface": "report",
+      "state": "complete",
+      "route": "/preview/report/complete",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/report-complete-phone-dark.png",
+      "bytes": 71326,
+      "sha256": "1d2f6d0e5fee0bd86bbf3399af6313e409c37451b6a09bec784782b320193a91"
     },
     {
       "id": "report-sparse-desktop-light",
@@ -1474,8 +3242,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/report-sparse-desktop-light.png",
-      "bytes": 139735,
-      "sha256": "31ef2f1df8007797fbffd45e855990fdf6b9396e97a0fa8447b5841a22f5a4d3"
+      "bytes": 161091,
+      "sha256": "0e3426d45edcafec6f73a23eee5439cea9a76eeadcfc2ef7f880e3a3a55fda10"
     },
     {
       "id": "report-sparse-desktop-dark",
@@ -1487,8 +3255,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/report-sparse-desktop-dark.png",
-      "bytes": 141927,
-      "sha256": "0704697798749c99e86b9ae10fadc87a3198212a286f0aa885b3657d57a6f169"
+      "bytes": 162389,
+      "sha256": "45e25e9b7ef6e81a3fec06b76a91c7c33f057d80b86927c7b1d6e8ad509e8667"
     },
     {
       "id": "report-sparse-laptop-light",
@@ -1500,8 +3268,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/report-sparse-laptop-light.png",
-      "bytes": 132695,
-      "sha256": "7bb24ab5868b066d377e5dd0a850285916a1c3ba6d6b78ff2418c4a49e31d1b3"
+      "bytes": 152024,
+      "sha256": "4fa323176a589c622c633df4f0c0aa1ebc28e765b574666e2dcbaaa9f4ebce3d"
     },
     {
       "id": "report-sparse-laptop-dark",
@@ -1513,8 +3281,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/report-sparse-laptop-dark.png",
-      "bytes": 134983,
-      "sha256": "ac6a6d1161eced37ccb166fee42847dbb0ef31d1dc6533b6a0aaca199a6f7491"
+      "bytes": 154328,
+      "sha256": "878dcc06db3fcd2c26f5802e455172ef7aec53b9eaafc9f55c7c5814e20e60a6"
+    },
+    {
+      "id": "report-sparse-tablet-light",
+      "surface": "report",
+      "state": "sparse",
+      "route": "/preview/report/sparse",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/report-sparse-tablet-light.png",
+      "bytes": 105579,
+      "sha256": "20e32b37972826e5b149d683ce3f1b98178eb638bf030a818ce135adccef7056"
+    },
+    {
+      "id": "report-sparse-tablet-dark",
+      "surface": "report",
+      "state": "sparse",
+      "route": "/preview/report/sparse",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/report-sparse-tablet-dark.png",
+      "bytes": 108034,
+      "sha256": "c7f247d86a7795055166987107b0deb1ff515c3107ef53ac53a59bee62f2ccab"
+    },
+    {
+      "id": "report-sparse-phone-light",
+      "surface": "report",
+      "state": "sparse",
+      "route": "/preview/report/sparse",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/report-sparse-phone-light.png",
+      "bytes": 68257,
+      "sha256": "b4037d3e70872ec76ea923ef235ab8da1e1b1bf4f56de2996df99aa083425016"
+    },
+    {
+      "id": "report-sparse-phone-dark",
+      "surface": "report",
+      "state": "sparse",
+      "route": "/preview/report/sparse",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/report-sparse-phone-dark.png",
+      "bytes": 70219,
+      "sha256": "e82074c6082387796a77a810deca3d73466125a6f61cd7fe85044cc72662ecc2"
     },
     {
       "id": "report-empty-desktop-light",
@@ -1526,8 +3346,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/report-empty-desktop-light.png",
-      "bytes": 127507,
-      "sha256": "46f7bdfb78731a948583308a0ec7162579ea9456605c5c104d96b8570f1ce216"
+      "bytes": 150775,
+      "sha256": "2388cd6f0235a6b7cac7490a4852f8c4a00ff66ad74b047c6c6fae6ce33f7cbf"
     },
     {
       "id": "report-empty-desktop-dark",
@@ -1539,8 +3359,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/report-empty-desktop-dark.png",
-      "bytes": 128993,
-      "sha256": "a7fe33a3a2f22821720e7a5fa7e18602bf5e5ac426e4c2cde9da2054083ece8e"
+      "bytes": 151497,
+      "sha256": "1f563d03f7affb8dcd46a1f837e1d37684b09251bee1b615f23a29dadfab3839"
     },
     {
       "id": "report-empty-laptop-light",
@@ -1552,8 +3372,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/report-empty-laptop-light.png",
-      "bytes": 123813,
-      "sha256": "ddb91170e13b41cc89e5633bb8739d5ac4d3d45def9918a7a6973a51e960c7ed"
+      "bytes": 142123,
+      "sha256": "7008df8663f0fd7703f80fca996a567184109f82f1592361398610887ac5890a"
     },
     {
       "id": "report-empty-laptop-dark",
@@ -1565,8 +3385,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/report-empty-laptop-dark.png",
-      "bytes": 125394,
-      "sha256": "7a33d9dcfa0340208ba70c7f1e2ef2967234abf54f4a7356916024f2536a9fe9"
+      "bytes": 144340,
+      "sha256": "c5d5c28ca945dd774b3e7e450d47767a351e72193e301c9f1c1f431fbdb9f608"
+    },
+    {
+      "id": "report-empty-tablet-light",
+      "surface": "report",
+      "state": "empty",
+      "route": "/preview/report/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/report-empty-tablet-light.png",
+      "bytes": 103425,
+      "sha256": "241e88e5882c5469321774129d4d421c7fb17a6166345e7029ea9b86965874fd"
+    },
+    {
+      "id": "report-empty-tablet-dark",
+      "surface": "report",
+      "state": "empty",
+      "route": "/preview/report/empty",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/report-empty-tablet-dark.png",
+      "bytes": 105630,
+      "sha256": "261cc9d38a14b430331bd7f67cfbd0a74e21dade4b3e546641de8239e1f31cda"
+    },
+    {
+      "id": "report-empty-phone-light",
+      "surface": "report",
+      "state": "empty",
+      "route": "/preview/report/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/report-empty-phone-light.png",
+      "bytes": 68917,
+      "sha256": "5f703844fb257c9b7b8efcb1ef37ef2208d31c6e3cd6da018a4cc172274825d7"
+    },
+    {
+      "id": "report-empty-phone-dark",
+      "surface": "report",
+      "state": "empty",
+      "route": "/preview/report/empty",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/report-empty-phone-dark.png",
+      "bytes": 70719,
+      "sha256": "a5f3750406fcefb65b4cfb371f01c64878895d97de38d7043b8e34277b81e028"
     },
     {
       "id": "report-changed-desktop-light",
@@ -1578,8 +3450,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/report-changed-desktop-light.png",
-      "bytes": 137618,
-      "sha256": "a0d1b6197d1616a83378c8ccd6d4afee67e3ea3c84b01005d08124a7fed25381"
+      "bytes": 159365,
+      "sha256": "2e4d239fd7045de7543d1ab0b9d6820aa7d0a1a875f80ff822a3246865cf3403"
     },
     {
       "id": "report-changed-desktop-dark",
@@ -1591,8 +3463,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/report-changed-desktop-dark.png",
-      "bytes": 139718,
-      "sha256": "d370b33a886eb02c95f6f89f516f3b1453d91446348d7158d1a90813c528b554"
+      "bytes": 160648,
+      "sha256": "a154e48ce14a128c96119e27007462d2def53535cf2ba5cae23e0e66d35f943d"
     },
     {
       "id": "report-changed-laptop-light",
@@ -1604,8 +3476,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/report-changed-laptop-light.png",
-      "bytes": 130743,
-      "sha256": "84752e6713ec606ef46e9bcfd748d649f63acf9293108c0660adb90af61bab06"
+      "bytes": 150414,
+      "sha256": "dc8fec43ecf587591fcc2604abd4d31e98827d1c9da0f8088ea15d5a0111706d"
     },
     {
       "id": "report-changed-laptop-dark",
@@ -1617,8 +3489,60 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/report-changed-laptop-dark.png",
-      "bytes": 132823,
-      "sha256": "8fe449c78b557a8e871d636849942eab12baddfa0d3e92ae27a5ac15700c046a"
+      "bytes": 152687,
+      "sha256": "a3431c9771c0c5309d13a9599e1ba38f1ddeb5299d52599131e95034a4324bcf"
+    },
+    {
+      "id": "report-changed-tablet-light",
+      "surface": "report",
+      "state": "changed",
+      "route": "/preview/report/changed",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "light",
+      "file": "screenshots/report-changed-tablet-light.png",
+      "bytes": 103280,
+      "sha256": "2127aa6a9a8140bf9ea4a9da9f0c1b55850b95b0513dc9dd5f0e8bea22bb44c0"
+    },
+    {
+      "id": "report-changed-tablet-dark",
+      "surface": "report",
+      "state": "changed",
+      "route": "/preview/report/changed",
+      "viewport": "tablet",
+      "width": 860,
+      "height": 900,
+      "theme": "dark",
+      "file": "screenshots/report-changed-tablet-dark.png",
+      "bytes": 105873,
+      "sha256": "ddb1a19fb598267e831e8dd5392dfdb1a4bb8aa5d7165c1f9375a01240ab164a"
+    },
+    {
+      "id": "report-changed-phone-light",
+      "surface": "report",
+      "state": "changed",
+      "route": "/preview/report/changed",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "light",
+      "file": "screenshots/report-changed-phone-light.png",
+      "bytes": 69190,
+      "sha256": "5aa64847ff5483733c642c2b8426d30a05f288791f05cfb09759eb9221a4985f"
+    },
+    {
+      "id": "report-changed-phone-dark",
+      "surface": "report",
+      "state": "changed",
+      "route": "/preview/report/changed",
+      "viewport": "phone",
+      "width": 375,
+      "height": 812,
+      "theme": "dark",
+      "file": "screenshots/report-changed-phone-dark.png",
+      "bytes": 71326,
+      "sha256": "1d2f6d0e5fee0bd86bbf3399af6313e409c37451b6a09bec784782b320193a91"
     }
   ]
 }

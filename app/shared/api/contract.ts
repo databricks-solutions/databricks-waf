@@ -2661,6 +2661,51 @@ export interface DefinitionAttributionPayload {
   readonly owners: readonly string[];
 }
 
+/**
+ * How an assessment gathers the evidence a person has to supply.
+ *
+ * `guided` is the hybrid journey every assessment had before this field existed: a run collects
+ * automated evidence and the questions only a person can answer are put to an assessor, before
+ * collection or during review. `automated` is evidence only: no answer is recorded against the
+ * assessment, the requirements only a person can settle stay unmeasured, and the report says so.
+ *
+ * Versioned beside `targets` rather than inside `measurement`, so choosing it does not move the
+ * fingerprint. An automated assessment carries no answers to drop, so its runs are comparable with
+ * one another on the same terms as any other; the server refuses the revision that would turn a
+ * guided assessment with answers on record into an automated one.
+ *
+ * The server holds both halves of that, and says which with a code from `JourneyRefusalCodePayload`:
+ * an answer sent to an automated assessment is refused, and so is the revision to automated while any
+ * answer recorded against the assessment still counts (current or due). Automated to guided is always
+ * accepted. Decision D9 in `docs/decisions.md`.
+ */
+export type AssessmentJourneyPayload = 'guided' | 'automated';
+
+/**
+ * The two refusals the journey adds, by the code the client branches on. Both are 409s.
+ *
+ * `human-evidence-excluded` answers an answer sent to an automated assessment, from the Answers page
+ * (`POST /api/attestations?definitionId=`) or from inside a review (`POST /api/reviews/:id/pillars/
+ * :pillarId/answers`). Nothing was stored; switching the assessment to guided is the remedy.
+ *
+ * `journey-has-answers` answers a revision (`POST /api/definitions/:id/versions`) that would make a
+ * guided assessment automated while answers recorded against it still count. No version was written.
+ */
+export type JourneyRefusalCodePayload = 'human-evidence-excluded' | 'journey-has-answers';
+
+/** What either refusal carries. The message is a sentence to show as it is. */
+export interface JourneyRefusedPayload {
+  readonly error: JourneyRefusalCodePayload;
+  readonly message: string;
+  /**
+   * On `journey-has-answers` only: how many answers on record still count, newest per requirement.
+   *
+   * Sent beside the sentence so a page can say how many stand in the way, or link to them, without
+   * reading a number out of prose.
+   */
+  readonly answersOnRecord?: number;
+}
+
 export interface DefinitionVersionPayload<TDate = string> {
   readonly version: number;
   /**
@@ -2677,6 +2722,12 @@ export interface DefinitionVersionPayload<TDate = string> {
   readonly attribution: DefinitionAttributionPayload;
   /** Absent when this version commits to nothing, which is not the same as committing to zero. */
   readonly targets?: readonly PillarTargetPayload<TDate>[];
+  /**
+   * Absent on every version whose author never chose a journey, which includes every version written
+   * before journeys existed, and read as `guided`. Sent as stored: the server does not fill in `guided`.
+   * A revision that does not name a journey carries the previous version's forward.
+   */
+  readonly journey?: AssessmentJourneyPayload;
   readonly note?: string;
 }
 
@@ -3050,6 +3101,12 @@ export interface SetupDraftPayload<TDate = string> {
    * work — a target is optional, so an author who never opened the step has left nothing outstanding.
    */
   readonly targets?: readonly DraftTargetPayload[];
+  /**
+   * Absent until the author chooses. A new assessment made from a draft without one reads as `guided`,
+   * and a revision made from one keeps the journey the assessment already had. Never a trouble, because
+   * absent is a complete answer. A save carrying any other word is refused with a 400.
+   */
+  readonly journey?: AssessmentJourneyPayload;
   readonly note?: string;
   readonly savedAt: TDate;
   /** The name of the assessment being revised, so a resume list reads as more than a list of ids. */

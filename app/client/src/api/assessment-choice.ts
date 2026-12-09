@@ -5,7 +5,7 @@
 // has defined three assessments is the defect the control exists to close.
 
 import { describeScope } from '../pages/definitions-language';
-import type { AssessmentDefinition, DefinitionMeasurement, DefinitionVersion } from './types';
+import type { AssessmentDefinition, AssessmentJourney, DefinitionMeasurement, DefinitionVersion } from './types';
 
 export interface AssessmentChoice {
   readonly id: string;
@@ -15,24 +15,88 @@ export interface AssessmentChoice {
   readonly measurement: DefinitionMeasurement;
   /** When its current version was written, which is what orders the list and picks the default. */
   readonly definedAt: string;
+  /**
+   * How the current version gathers the evidence only a person can give.
+   *
+   * Absent on every version written before journeys existed, and on a version that says nothing,
+   * which is read as guided: see `journeyOf`. Carried as the field rather than resolved here so a
+   * caller can tell "this version chose guided" from "this version predates the choice" if it ever
+   * needs to, and so the absent case keeps meaning what the contract says it means.
+   */
+  readonly journey?: AssessmentJourney;
+  /**
+   * The version numbers that were automated, when any was.
+   *
+   * A report answers to the version it was published under, not to the current one. An assessment
+   * published from automated evidence and later switched to guided still owns a report nobody
+   * answered a question for, and that report must go on saying so after the switch.
+   */
+  readonly automatedVersions?: readonly number[];
+}
+
+/** The journey a choice runs, with absence read as guided, as the contract defines it. */
+export function journeyOf(choice: Pick<AssessmentChoice, 'journey'> | undefined): AssessmentJourney {
+  return choice?.journey ?? 'guided';
+}
+
+/** As much of a published record as says whether a person's evidence is in it. */
+export interface PublishedRecord {
+  readonly pillars: readonly { readonly kind: 'confirmed' | 'skipped' }[];
+  readonly attestationIds: readonly string[];
+  readonly finalAssessment?: { readonly definition: { readonly version: number } };
+}
+
+/** The immutable definition version owns a published report's journey, including archived assessments. */
+export function publishedJourneyOf(
+  choice: Pick<AssessmentChoice, 'journey' | 'automatedVersions'> | undefined,
+  record: PublishedRecord | undefined,
+  runVersion?: number
+): AssessmentJourney {
+  if (record == null) return journeyOf(choice);
+  const evidenceOnly = record.attestationIds.length === 0 && record.pillars.every((one) => one.kind === 'skipped');
+  if (!evidenceOnly) return 'guided';
+  const version = record.finalAssessment?.definition.version ?? runVersion;
+  return version == null ? 'guided' : versionJourneyOf(choice, version);
+}
+
+/**
+ * The journey of one version of a choice, for a record published under that version.
+ *
+ * Falls back to the current journey when the record names no version, which is every record that
+ * is not a published report.
+ */
+export function versionJourneyOf(
+  choice: Pick<AssessmentChoice, 'journey' | 'automatedVersions'> | undefined,
+  version: number | undefined
+): AssessmentJourney {
+  if (version == null) return journeyOf(choice);
+  return choice?.automatedVersions?.includes(version) === true ? 'automated' : 'guided';
 }
 
 /** Chosen nothing yet, chosen an assessment, or chosen to read without one. */
 export type Chosen =
   { readonly kind: 'unset' } | { readonly kind: 'none' } | { readonly kind: 'one'; readonly id: string };
 
-export function choicesFrom(definitions: readonly AssessmentDefinition[]): readonly AssessmentChoice[] {
+export function choicesFrom(
+  definitions: readonly AssessmentDefinition[],
+  includeArchived = false
+): readonly AssessmentChoice[] {
   const named: AssessmentChoice[] = [];
   for (const definition of definitions) {
-    if (definition.archivedAt != null) continue;
+    if (!includeArchived && definition.archivedAt != null) continue;
     const current: DefinitionVersion | undefined = definition.versions.at(-1);
     if (current == null) continue;
+    const automatedVersions = definition.versions
+      .filter((version) => version.journey === 'automated')
+      .map((version) => version.version);
     named.push({
       id: definition.id,
       name: current.attribution.name,
       scope: describeScope(current),
       measurement: current.measurement,
       definedAt: current.createdAt,
+      ...(current.journey != null ? { journey: current.journey } : {}),
+      ...(automatedVersions.length > 0 ? { automatedVersions } : {}),
     });
   }
   return named.sort((a, b) => b.definedAt.localeCompare(a.definedAt) || a.name.localeCompare(b.name));

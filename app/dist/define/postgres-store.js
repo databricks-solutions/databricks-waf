@@ -1,4 +1,5 @@
 import { digestOf } from "../records/digest.js";
+import { isJourney } from "./definition.js";
 import { DefinitionConflict, newestFirst } from "./store.js";
 //#region server/define/postgres-store.ts
 /** Postgres' code for a unique or primary key violation. */
@@ -134,7 +135,7 @@ function isUniqueViolation(error) {
 function revive(raw) {
 	if (raw == null || typeof raw !== "object") return void 0;
 	const candidate = raw;
-	const { version, fingerprint, createdBy, measurement, attribution, note } = candidate;
+	const { version, fingerprint, createdBy, measurement, attribution, journey, note } = candidate;
 	if (typeof version !== "number" || !Number.isInteger(version) || version < 1) return void 0;
 	if (typeof fingerprint !== "string" || !fingerprint.startsWith("sha256:")) return void 0;
 	if (typeof createdBy !== "string") return void 0;
@@ -150,6 +151,7 @@ function revive(raw) {
 		measurement,
 		attribution,
 		...targetsFrom(candidate.targets),
+		...isJourney(journey) ? { journey } : {},
 		...typeof note === "string" && note !== "" ? { note } : {}
 	};
 }

@@ -29,7 +29,13 @@
 // (ADR 0036) — so a draft edited from a second browser resumes correctly rather than resuming where
 // the first browser had got to.
 
-import { MAX_LOOKBACK_DAYS, MIN_LOOKBACK_DAYS, currentVersion, type AssessmentDefinition } from './definition.js';
+import {
+  MAX_LOOKBACK_DAYS,
+  MIN_LOOKBACK_DAYS,
+  currentVersion,
+  type AssessmentDefinition,
+  type AssessmentJourney,
+} from './definition.js';
 
 /**
  * The steps of the setup, in the order they are asked.
@@ -108,6 +114,15 @@ export interface SetupDraft {
    * author who never opens this step has not left anything unfinished.
    */
   readonly targets?: readonly DraftTarget[];
+  /**
+   * Guided or automated, once the author has chosen.
+   *
+   * Never a trouble, for the reason an empty `targets` is not one: absent is a complete answer. The draft
+   * becomes an assessment without a journey, which reads as guided, or a revision that keeps the journey
+   * the assessment already had. Holding an author back on a choice that has a correct default would put
+   * a question in front of somebody who has nothing to decide.
+   */
+  readonly journey?: AssessmentJourney;
   /** What the author will say changed, on a revision. */
   readonly note?: string;
   readonly savedAt: Date;
@@ -206,10 +221,7 @@ function targetTroubles(draft: SetupDraft): readonly Trouble[] {
     });
   }
 
-  const outside =
-    draft.pillars == null
-      ? []
-      : started.filter((target) => !draft.pillars?.includes(target.pillar));
+  const outside = draft.pillars == null ? [] : started.filter((target) => !draft.pillars?.includes(target.pillar));
   if (outside.length > 0) {
     found.push({
       step: 'targets',
@@ -330,3 +342,11 @@ export function standingOf(draft: SetupDraft, definition: AssessmentDefinition |
 }
 
 export class SetupError extends Error {}
+
+/**
+ * The journey vocabulary, offered where a draft is read as well as where a definition is.
+ *
+ * Re-exported rather than restated, so the draft's own store checks a stored journey against the same two
+ * words `define` and `revise` accept, and a third word cannot be valid in one place and refused in the other.
+ */
+export { isJourney } from './definition.js';

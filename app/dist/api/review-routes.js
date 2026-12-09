@@ -1,5 +1,7 @@
 import { InvalidAttestationError, draftFrom } from "../attest/attestation.js";
+import { inMemoryEvidenceMutation } from "../define/evidence-mutation.js";
 import { registerAttestation } from "../attest/register.js";
+import { humanEvidenceRefusal } from "../define/definition.js";
 import { projectResultPayload, projectReviewPayload } from "../share/projection.js";
 import { assessmentOf } from "./assessment-query.js";
 import { InvalidReviewError, answered, confirmed, openedFor, pillarEvidenceManifest, selectedPillarsOf, skipped } from "../review/review.js";
@@ -298,56 +300,54 @@ function registerReviewRoutes(app, options) {
 			} });
 			act = permission.act;
 			if (reviewId === "" || pillarId === "") {
-				await refuse(response, act, 400, "invalid-review", "An answer has to name the review and the pillar.");
+				await refuse(response, permission.act, 400, "invalid-review", "An answer has to name the review and the pillar.");
 				return;
 			}
 			const scope = assessmentOf(request);
 			const assembled = await store.get(reviewId, scope);
 			if (assembled == null) {
-				await refuse(response, act, 404, "unknown-review", "There is no review with that id in this assessment.");
+				await refuse(response, permission.act, 404, "unknown-review", "There is no review with that id in this assessment.");
 				return;
 			}
-			const boundary = reviewWriteRefusal(assembled.review, pillarId, options.pillars);
-			if (boundary != null) {
-				await refuse(response, act, boundary.status, boundary.error, boundary.message);
-				return;
-			}
-			const draft = draftFrom(request.body, (id) => control(id) != null);
-			const spec = control(draft.controlId);
-			if (spec == null) {
-				await refuse(response, act, 400, "unknown-control", `No requirement with id ${draft.controlId}.`);
-				return;
-			}
-			if (spec.pillarId !== pillarId) {
-				await refuse(response, act, 400, "wrong-pillar", `${draft.controlId} belongs to ${spec.pillarId}, not to ${pillarId}, so answering it here would be counted against a pillar it is not part of.`);
-				return;
-			}
-			const cadenceDays = options.cadenceDays?.(spec);
-			const definitionId = scope ?? void 0;
-			const attestation = await registerAttestation({
-				store: attestations,
-				draft,
-				actor: permission.actor,
-				severity: spec.severity,
-				...cadenceDays != null ? { cadenceDays } : {},
-				...definitionId != null ? { definitionId } : {}
-			});
-			await store.answer(answered({
-				id: newId(),
-				reviewId,
-				runId: assembled.review.runId,
-				pillarId,
-				controlId: draft.controlId,
-				attestationId: attestation.id,
-				by: permission.actor,
-				at: now()
-			}, options.pillars));
-			await act.performed({
-				kind: "control",
-				id: draft.controlId
-			});
-			const got = await store.get(reviewId, scope);
-			response.status(201).json(dated(presentReview(got ?? assembled, store, options.reviewStorage)));
+			await (await (options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation)(assembled.review.definitionId, async () => {
+				const boundary = reviewWriteRefusal(assembled.review, pillarId, options.pillars);
+				if (boundary != null) return () => refuse(response, permission.act, boundary.status, boundary.error, boundary.message);
+				const assessment = assembled.review.definitionId == null ? void 0 : await options.definitions?.get(assembled.review.definitionId);
+				const excluded = assessment == null ? void 0 : humanEvidenceRefusal(assessment);
+				if (excluded != null) return () => refuse(response, permission.act, 409, excluded.kind, excluded.message);
+				const draft = draftFrom(request.body, (id) => control(id) != null);
+				const spec = control(draft.controlId);
+				if (spec == null) return () => refuse(response, permission.act, 400, "unknown-control", `No requirement with id ${draft.controlId}.`);
+				if (spec.pillarId !== pillarId) return () => refuse(response, permission.act, 400, "wrong-pillar", `${draft.controlId} belongs to ${spec.pillarId}, not to ${pillarId}, so answering it here would be counted against a pillar it is not part of.`);
+				const cadenceDays = options.cadenceDays?.(spec);
+				const definitionId = scope ?? void 0;
+				const attestation = await registerAttestation({
+					store: attestations,
+					draft,
+					actor: permission.actor,
+					severity: spec.severity,
+					...cadenceDays != null ? { cadenceDays } : {},
+					...definitionId != null ? { definitionId } : {}
+				});
+				await store.answer(answered({
+					id: newId(),
+					reviewId,
+					runId: assembled.review.runId,
+					pillarId,
+					controlId: draft.controlId,
+					attestationId: attestation.id,
+					by: permission.actor,
+					at: now()
+				}, options.pillars));
+				const payload = dated(presentReview(await store.get(reviewId, scope) ?? assembled, store, options.reviewStorage));
+				return async () => {
+					await permission.act.performed({
+						kind: "control",
+						id: draft.controlId
+					});
+					response.status(201).json(payload);
+				};
+			}))();
 		} catch (cause) {
 			await act?.failed(reviewFailureReason(cause));
 			if (cause instanceof InvalidAttestationError) {

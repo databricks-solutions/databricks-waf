@@ -15,9 +15,9 @@ import { Link } from 'react-router';
 export type SegmentTone = 'success' | 'warning' | 'danger' | 'unknown' | 'excluded';
 
 const FILL: Readonly<Record<SegmentTone, string>> = {
-  success: 'bg-wa-success',
-  warning: 'bg-wa-warning',
-  danger: 'bg-wa-danger',
+  success: 'bg-wa-success-fill',
+  warning: 'bg-wa-warning-fill',
+  danger: 'bg-wa-danger-fill',
   // Hatched via a named class, because the hatch encodes "not looked at" and its colour belongs
   // in the theme rather than in this component.
   unknown: 'wa-segment-unknown',
@@ -124,7 +124,11 @@ export function SegmentLegend({ segments, total }: { segments: readonly Segment[
               {body}
             </Link>
           ) : (
-            <div key={segment.label} className="flex min-h-6 items-center gap-1.5" {...(share != null ? { title: share } : {})}>
+            <div
+              key={segment.label}
+              className="flex min-h-6 items-center gap-1.5"
+              {...(share != null ? { title: share } : {})}
+            >
               {body}
             </div>
           );

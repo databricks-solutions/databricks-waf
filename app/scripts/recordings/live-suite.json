@@ -1,10 +1,10 @@
 {
   "what": "The last run of server/store/postgres.live.test.ts that passed, and the SQL it passed against.",
-  "ran": "2026-10-29T14:27:40.679Z",
-  "commit": "7e7a225312b5b926aef4ebfe38a22e6fb4a7d5d0",
-  "endpoint": "local",
+  "ran": "2026-12-04T00:00:06.328Z",
+  "commit": "d4510b944377116bacae5a6ec55a9938181dce54",
+  "endpoint": "autoscaling",
   "tests": 79,
-  "digest": "bc59e0748d4ee7a3",
+  "digest": "8124f5ffbd99fbfc",
   "lifecycle": {
     "restarted": true,
     "definition": {
@@ -53,6 +53,7 @@
   ],
   "uncovered": [
     "server/advise/store.ts",
+    "server/define/evidence-mutation.ts",
     "server/scan/store-choice.ts"
   ]
 }

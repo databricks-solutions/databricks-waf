@@ -47,6 +47,15 @@ describe('the current answer for a requirement', () => {
   it('has no history for a requirement nobody has answered', async () => {
     expect(await new InMemoryAttestationStore().historyFor('OE-01-01')).toEqual([]);
   });
+
+  it('answers the read that must not fail quietly with the same answers, since memory cannot fail to read', async () => {
+    const store = new InMemoryAttestationStore();
+    await store.record(attestation({ id: 'a1', definitionId: 'd1' }));
+    await store.record(attestation({ id: 'a2', definitionId: 'd2' }));
+
+    expect((await store.currentOrFail('d1')).map((entry) => entry.id)).toEqual(['a1']);
+    expect(await store.currentOrFail('d1')).toEqual(await store.current('d1'));
+  });
 });
 
 describe('which answers count', () => {

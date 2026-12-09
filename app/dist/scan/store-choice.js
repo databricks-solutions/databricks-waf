@@ -1,3 +1,4 @@
+import { definitionEvidenceDatabase } from "../define/evidence-mutation.js";
 import { InMemoryDefinitionStore } from "../define/store.js";
 import { InMemoryEvidenceImportStore, PostgresEvidenceImportStore } from "../import/store.js";
 import { InMemoryAuditLog, PostgresAuditLog } from "../store/audit-log.js";
@@ -83,7 +84,7 @@ async function chooseStore(options = {}) {
 			riskExplanation: RISKS_NOT_KEPT
 		};
 	}
-	const db = await openPostgres(options);
+	const { db, mutate } = definitionEvidenceDatabase(await openPostgres(options));
 	const durable = {
 		db,
 		...options.onError ? { onError: options.onError } : {}
@@ -91,6 +92,7 @@ async function chooseStore(options = {}) {
 	const where = `the ${db.schema} schema of the bound Lakebase database`;
 	const improvements = new PostgresImprovementStore(durable);
 	return {
+		withDefinitionEvidenceMutation: mutate,
 		store: new PostgresScanStore(durable),
 		attestations: new PostgresAttestationStore(durable),
 		decisions: new PostgresDecisionStore(durable),

@@ -1,4 +1,8 @@
+import { counts } from "../attest/attestation.js";
 import { digestOf } from "../records/digest.js";
+//#region server/define/definition.ts
+/** The two journeys. A closed vocabulary, so a third word is refused rather than read as either. */
+const JOURNEYS = ["guided", "automated"];
 var DefinitionError = class extends Error {};
 /**
 * The measurement in the exact shape the fingerprint is taken over.
@@ -110,6 +114,109 @@ function normaliseAttribution(attribution) {
 		owners: [...new Set(attribution.owners.map((owner) => owner.trim()).filter((owner) => owner !== ""))].sort()
 	};
 }
+/** Whether a value is one of the two journeys, for a reader of a request body or a stored row. */
+function isJourney(value) {
+	return typeof value === "string" && JOURNEYS.includes(value);
+}
+/**
+* The journey a version is on, with absence read as guided.
+*
+* Read through this rather than off the field. The field is absent on every version written before
+* journeys existed, and all of those were guided, so a reader asking `version.journey === 'guided'`
+* would treat every existing assessment as something other than what it is.
+*/
+function journeyOf(version) {
+	return version.journey ?? "guided";
+}
+/**
+* A journey from a value nobody has checked: absent stays absent, and any other word is refused.
+*
+* Refused rather than read as either journey, because each misreading costs somebody. Reading "automatic"
+* as guided would accept answers its author meant to turn away; reading "manual" as automated would turn
+* away answers they meant to give. The routes parse a body through this, and `define` and `revise` call
+* it again, so a caller that skipped the route cannot store a third word either.
+*/
+function journeyFrom(raw) {
+	if (raw == null) return void 0;
+	if (isJourney(raw)) return raw;
+	throw new DefinitionError("An assessment is either guided, where a person answers what the app cannot read, or automated, which publishes from automated evidence only. Choose one of the two.");
+}
+/** The refusal code an answer to an automated assessment is answered with, wherever it was sent. */
+const HUMAN_EVIDENCE_EXCLUDED = "human-evidence-excluded";
+/** The refusal code a revision to automated is answered with while answers still count. */
+const JOURNEY_HAS_ANSWERS = "journey-has-answers";
+/**
+* Why an assessment takes no answers, when it takes none.
+*
+* Read from the current version, because that is the version an answer recorded now is counted under:
+* answers belong to the assessment rather than to one of its versions, and every later run reads them.
+* So an answer offered from inside a review of a run taken while the assessment was still guided is
+* refused as well. It would outlive that review and be read by the next automated run, which is the one
+* place an automated assessment must not find one.
+*
+* One function for both routes that take answers, so the Answers page and a review cannot drift apart
+* on the rule or on the sentence the reader is given.
+*/
+function humanEvidenceRefusal(definition) {
+	if (journeyOf(currentVersion(definition)) !== "automated") return void 0;
+	return {
+		kind: HUMAN_EVIDENCE_EXCLUDED,
+		message: "This assessment is automated, so it publishes from automated evidence only and does not take answers. Switch it to guided to answer questions."
+	};
+}
+/**
+* A guided assessment asked to become automated while answers recorded against it still count.
+*
+* Refused rather than allowed with the answers set aside, because nothing would set them aside. A run
+* reads every answer of its assessment that still counts, whichever journey the assessment is on, so an
+* automated assessment that kept them would publish a score resting on statements it says it does not
+* take. Once none of them counts, which is also the moment they would drop out of a guided run, the
+* switch is allowed: from then on a guided run and an automated one would read the same evidence.
+*
+* Its own class, and a conflict rather than a malformed request, because the request is well formed and
+* it is the assessment's state that refuses it. The route answers it with the code the page acts on.
+*/
+var JourneyHasAnswersError = class extends DefinitionError {
+	answers;
+	/** Read by the audit trail as the reason, so the log and the response name this refusal alike. */
+	kind = JOURNEY_HAS_ANSWERS;
+	constructor(answers) {
+		super(`This assessment has ${String(answers)} ${answers === 1 ? "answer" : "answers"} on record that still ${answers === 1 ? "counts" : "count"}, so it cannot become automated: an automated assessment publishes from automated evidence only. Keep it guided, or create a separate automated assessment.`);
+		this.answers = answers;
+	}
+};
+/**
+* Whether a revision would turn a guided assessment automated.
+*
+* The one change of journey that depends on something a definition does not hold, the answers on record,
+* so it is exported for the route to decide whether to read them. `revise` asks the same question of
+* itself, which is what makes the rule impossible to skip by not asking it.
+*/
+function becomesAutomated(definition, revision) {
+	return journeyOf(currentVersion(definition)) === "guided" && journeyFrom(revision.journey) === "automated";
+}
+/**
+* Refuses to make an assessment automated while an answer recorded against it still counts.
+*
+* "Still counts" is `counts()`, the one definition of current, due and expired that scoring, review and
+* the published report share (decision D6), so an answer due for renewal blocks the switch exactly as
+* it would be read by a run. Only answers stamped with this assessment's id are counted, because only
+* those can be read by its runs or cited by its reviews.
+*
+* Every one of those is counted, including an answer to a requirement in a pillar the assessment does
+* not measure now. A run would not read that one today, but the measurement can be revised to take the
+* pillar in, and an automated assessment that did so would find the answer waiting. Counting it here
+* keeps the rule to one check made once, rather than a second refusal on every later change of pillars.
+*
+* Absent answers are refused rather than read as none. The route reads them, or passes an empty list on
+* an install that keeps no answers at all, so a caller that passed nothing has not looked and is not
+* entitled to the conclusion that nothing is on record.
+*/
+function refuseWhileAnswered(definition, answers, at) {
+	if (answers == null) throw new DefinitionError("Whether answers are on record for this assessment was not established, so it cannot be made automated.");
+	const counting = answers.filter((answer) => answer.definitionId === definition.id && counts(answer, at)).length;
+	if (counting > 0) throw new JourneyHasAnswersError(counting);
+}
 /**
 * The person a version is attributed to, which cannot be nobody.
 *
@@ -131,6 +238,7 @@ function attributedTo(createdBy) {
 function define(draft, id, createdAt, createdBy) {
 	const measurement = normalise(draft.measurement);
 	const targets = normaliseTargets(draft.targets ?? [], measurement);
+	const journey = journeyFrom(draft.journey);
 	return {
 		id,
 		versions: [{
@@ -140,7 +248,8 @@ function define(draft, id, createdAt, createdBy) {
 			createdBy: attributedTo(createdBy),
 			measurement,
 			attribution: normaliseAttribution(draft.attribution),
-			...targets.length > 0 ? { targets } : {}
+			...targets.length > 0 ? { targets } : {},
+			...journey != null ? { journey } : {}
 		}]
 	};
 }
@@ -155,15 +264,22 @@ function currentVersion(definition) {
 * Refuses a revision that changes nothing, because a version that differs from its predecessor
 * only in timestamp tells a later reader that something was decided when nothing was, and a
 * history of those is a history nobody reads.
+*
+* `answers` is what is on record against this assessment, as the attestation store's `current` reads
+* it, and it is needed for one revision only: the one that makes a guided assessment automated, which
+* is refused while any of them still counts (see `refuseWhileAnswered`). Automated to guided needs
+* nothing, because an assessment that starts taking answers drops nothing it was relying on.
 */
-function revise(definition, revision, createdAt, createdBy) {
+function revise(definition, revision, createdAt, createdBy, answers) {
 	if (definition.archivedAt != null) throw new DefinitionError(`Assessment "${currentVersion(definition).attribution.name}" was archived, so it cannot be revised. Copy it instead.`);
 	const author = attributedTo(createdBy);
 	const current = currentVersion(definition);
 	const measurement = revision.measurement != null ? normalise(revision.measurement) : current.measurement;
 	const attribution = revision.attribution != null ? normaliseAttribution(revision.attribution) : current.attribution;
 	const targets = normaliseTargets(revision.targets ?? current.targets ?? [], measurement);
-	if (same(measurement, current.measurement) && same(attribution, current.attribution) && same(targets, current.targets ?? [])) throw new DefinitionError("That revision would change nothing.");
+	const journey = journeyFrom(revision.journey) ?? current.journey;
+	if (same(measurement, current.measurement) && same(attribution, current.attribution) && same(targets, current.targets ?? []) && (journey ?? "guided") === journeyOf(current)) throw new DefinitionError("That revision would change nothing.");
+	if (becomesAutomated(definition, revision)) refuseWhileAnswered(definition, answers, createdAt);
 	const note = revision.note?.trim();
 	return {
 		...definition,
@@ -175,6 +291,7 @@ function revise(definition, revision, createdAt, createdBy) {
 			measurement,
 			attribution,
 			...targets.length > 0 ? { targets } : {},
+			...journey != null ? { journey } : {},
 			...note != null && note !== "" ? { note } : {}
 		}]
 	};
@@ -358,4 +475,4 @@ function list(workspaces) {
 	return `${labels.slice(0, -1).join(", ")} and ${labels.at(-1) ?? ""}`;
 }
 //#endregion
-export { DefinitionError, archive, currentVersion, define, fingerprintOf, resolveScope, revise, unarchive };
+export { DefinitionError, HUMAN_EVIDENCE_EXCLUDED, JOURNEYS, JOURNEY_HAS_ANSWERS, JourneyHasAnswersError, archive, becomesAutomated, currentVersion, define, fingerprintOf, humanEvidenceRefusal, isJourney, journeyFrom, journeyOf, resolveScope, revise, unarchive };

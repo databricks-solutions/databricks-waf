@@ -180,8 +180,8 @@ const RULES = [
     pattern: /\bbackdrop-(?:blur|saturate|brightness)-[a-z0-9[\]/-]+/g,
     why: 'uses a backdrop filter',
     instead:
-      'opaque surfaces. Glassmorphism costs contrast, which the accessibility target does not\n' +
-      '      have to spare, and dates a tool that has to look current for years.',
+      'use the shared wa-glass-toolbar or wa-chrome material. The approved Liquid Glass design\n' +
+      '      reserves translucency for navigation; evidence surfaces stay opaque with a reduced-transparency fallback.',
   },
 ];
 

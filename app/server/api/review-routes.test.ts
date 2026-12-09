@@ -23,6 +23,8 @@ import { InMemoryReviewStore, type ReviewStore } from '../review/store.js';
 import { InMemoryAttestationStore, type AttestationStore } from '../attest/store.js';
 import type { Attestation } from '../attest/attestation.js';
 import type { CatalogueControl } from '../catalogue/catalogue.js';
+import { define, revise } from '../define/definition.js';
+import { InMemoryDefinitionStore, type DefinitionStore } from '../define/store.js';
 import { CitedAnswerLapsedError } from '../review/projection.js';
 import { customerReviewMessage, registerReviewRoutes, type ReviewRouteOptions } from './review-routes.js';
 
@@ -116,6 +118,8 @@ async function serve(
     readonly actor?: string;
     readonly requirementsFor?: ReviewRouteOptions['requirementsFor'];
     readonly cadenceDays?: ReviewRouteOptions['cadenceDays'];
+    /** Where the reviewed assessments are, for the journey refusal. Absent refuses nothing for it. */
+    readonly definitions?: DefinitionStore;
   } = {}
 ): Promise<Harness> {
   const app = express();
@@ -137,6 +141,7 @@ async function serve(
     scans,
     pillars: PILLARS,
     ...(over.omitAttestations === true ? {} : { attestations }),
+    ...(over.definitions != null ? { definitions: over.definitions } : {}),
     control: (id) => CONTROLS[id] as CatalogueControl | undefined,
     cadenceDays: over.cadenceDays ?? (() => 90),
     requirementsFor: over.requirementsFor ?? (() => []),
@@ -919,5 +924,106 @@ describe('answering a requirement from inside a review', () => {
     expect(status).toBe(503);
     expect(body).toMatchObject({ error: 'attestations-unavailable' });
     expect((body as { message: string }).message).toContain('Confirming and skipping this review still work.');
+  });
+});
+
+/*
+ * An automated assessment takes no answers, and a review is one of the two places an answer can be given.
+ *
+ * Refused for the journey the assessment is on now rather than the one its run was taken under, because an
+ * answer is recorded against the assessment and every later run reads it. Confirm and skip are not asked:
+ * neither records an answer, and skipping every pillar is how an automated assessment publishes.
+ */
+describe('answering inside a review of an automated assessment', () => {
+  const ANSWER = {
+    controlId: 'SCP-01-01',
+    answer: 'met',
+    statement: 'Every workspace is behind the corporate identity provider, checked this morning.',
+    owner: 'platform-security@example.com',
+  };
+
+  const path = (review: AssessmentReviewPayload) =>
+    `/api/reviews/${review.id}/pillars/security-compliance-and-privacy/answers`;
+
+  async function assessment(journey: 'guided' | 'automated'): Promise<DefinitionStore> {
+    const definitions = new InMemoryDefinitionStore();
+    await definitions.create(
+      define(
+        {
+          measurement: { scope: { kind: 'account' }, lookbackDays: 30 },
+          attribution: { name: 'Q3 platform review', owners: [] },
+          journey,
+        },
+        'definition-1',
+        NOW,
+        'priya@example.com'
+      )
+    );
+    return definitions;
+  }
+
+  it('refuses the answer before anything is written, and records why', async () => {
+    const definitions = await assessment('automated');
+    const { base, scans, attestations, reviews, audit } = await serve({ definitions });
+    const review = await opened(base, scans);
+
+    const { status, body } = await send(base, path(review), ANSWER);
+
+    expect(status).toBe(409);
+    expect(body).toMatchObject({
+      error: 'human-evidence-excluded',
+      message:
+        'This assessment is automated, so it publishes from automated evidence only and does not take answers. ' +
+        'Switch it to guided to answer questions.',
+    });
+    await expect(attestations.historyFor('SCP-01-01')).resolves.toEqual([]);
+    await expect(reviews.get(review.id)).resolves.toMatchObject({ answers: [] });
+    await expect(acts(audit)).resolves.toContainEqual([
+      'review.answer',
+      'failed',
+      'security-compliance-and-privacy',
+      'human-evidence-excluded',
+    ]);
+  });
+
+  it('refuses it in a review of a run taken while the assessment was still guided', async () => {
+    const definitions = await assessment('guided');
+    const stored = await definitions.get('definition-1');
+    if (stored == null) throw new Error('the assessment under test went missing');
+    const automated = revise(stored, { journey: 'automated' }, NOW, 'priya@example.com', []);
+    const added = automated.versions[1];
+    if (added == null) throw new Error('revise produced no second version');
+    await definitions.appendVersion('definition-1', added);
+    const { base, scans, attestations } = await serve({ definitions });
+    // The run answered to version 1, which was guided.
+    const review = await opened(base, scans);
+
+    const { status, body } = await send(base, path(review), ANSWER);
+
+    expect(status).toBe(409);
+    expect(body).toMatchObject({ error: 'human-evidence-excluded' });
+    await expect(attestations.historyFor('SCP-01-01')).resolves.toEqual([]);
+  });
+
+  it('takes the answer when the assessment is guided', async () => {
+    const { base, scans, attestations } = await serve({ definitions: await assessment('guided') });
+    const review = await opened(base, scans);
+
+    const { status } = await send(base, path(review), ANSWER);
+
+    expect(status).toBe(201);
+    expect((await attestations.historyFor('SCP-01-01')).map((one) => one.definitionId)).toEqual(['definition-1']);
+  });
+
+  it('still confirms and skips an automated assessment’s pillars, since neither records an answer', async () => {
+    const { base, scans } = await serve({ definitions: await assessment('automated') });
+    const review = await opened(base, scans);
+
+    const skipped = await send(base, `/api/reviews/${review.id}/pillars/security-compliance-and-privacy/skip`);
+    const confirmed = await send(base, `/api/reviews/${review.id}/pillars/reliability/confirm`);
+
+    expect(skipped.status).toBe(201);
+    expect(confirmed.status).toBe(201);
+    expect(confirmed.body).toMatchObject({ result: { runId: 'scan-1' } });
   });
 });

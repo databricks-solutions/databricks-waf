@@ -1,3 +1,4 @@
+import { definitionEvidenceDatabase, type DefinitionEvidenceMutation } from '../define/evidence-mutation.js';
 // Which store this install gets, and why.
 //
 // Lakebase, or the app does not start. That is a change of posture: a Unity Catalog volume was
@@ -58,6 +59,7 @@ import { verifyRecords, type VerificationReport } from '../records/verify.js';
 export const DEMO_ENV = 'WAF_DEMO_NO_PERSISTENCE';
 
 export interface StoreChoice {
+  readonly withDefinitionEvidenceMutation?: DefinitionEvidenceMutation;
   readonly store: ScanStore;
   /**
    * Where attested answers are kept: the same database, in the same schema, on the same terms.
@@ -355,7 +357,7 @@ export async function chooseStore(options: StoreChoiceOptions = {}): Promise<Sto
     };
   }
 
-  const db = await openPostgres(options);
+  const { db, mutate } = definitionEvidenceDatabase(await openPostgres(options));
   const durable = { db, ...(options.onError ? { onError: options.onError } : {}) };
   const where = `the ${db.schema} schema of the bound Lakebase database`;
   // Named rather than constructed inline, because the validation store reads plans through it. One
@@ -365,6 +367,7 @@ export async function chooseStore(options: StoreChoiceOptions = {}): Promise<Sto
   const attestations = new PostgresAttestationStore(durable);
 
   return {
+    withDefinitionEvidenceMutation: mutate,
     store,
     attestations,
     decisions: new PostgresDecisionStore(durable),

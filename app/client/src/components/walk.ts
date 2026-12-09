@@ -199,3 +199,8 @@ export function positionOf(walk: Walk, controlId: string | undefined): WalkPosit
     inGroup: group.questions.findIndex((one) => one.controlId === controlId) + 1,
   };
 }
+
+/** Practice questions that only a person can settle. */
+export function isCore(requirement: AttestableRequirement): boolean {
+  return requirement.askedBecause === 'no-telemetry';
+}

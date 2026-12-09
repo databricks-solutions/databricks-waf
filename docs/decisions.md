@@ -9,6 +9,53 @@ eyebrow: Collaborate
 
 Each section records one settled question about how the App works: what was decided, why, and which code it governs. Read the matching section before changing that code. A change that settles a new question adds its own section.
 
+## D9: guided and automated journeys
+
+**Status:** proposed 2026-12-03 with the change that adds the two journeys, for the product owner to confirm
+
+**Decision.** Every assessment is on one of two journeys, chosen when it is created and changed by a revision.
+
+1. **Guided** is evidence plus answers, and it is what every assessment was before journeys existed. A run reads what it can, and the requirements only a person can settle are put to an assessor as questions, before collection or during review. Answers count in the score and are labelled as stated, not read.
+2. **Automated** is evidence only. The server refuses every answer, so the requirements only a person can settle stay unmeasured and out of the score, and the coverage shown beside the score says how much that leaves out. The questions can still be read, so a reader can see what was left out.
+
+The journey is stored on the definition version beside the targets. It is versioned, carried forward by a revision that does not name it, and outside the fingerprint. A version that never named one, which includes every version written before journeys existed, reads as guided.
+
+The server holds the journeys to their meaning with two refusals, both `409`:
+
+- `human-evidence-excluded` answers an answer sent to an automated assessment, from the Answers page (`POST /api/attestations?definitionId=`) or from inside a review (`POST /api/reviews/:id/pillars/:pillarId/answers`). The journey checked is the assessment's current one, because an answer belongs to the assessment and every later run reads it. So a review of a run taken while the assessment was guided refuses answers once it is automated, and a review of a run taken while it was automated takes them once it is guided again, as any guided review does. Confirming and skipping a pillar are not refused.
+- `journey-has-answers` answers a revision that would make a guided assessment automated while any answer recorded against it still counts, which means current or due for renewal, as `counts()` decides it (D6). Every such answer recorded against the assessment counts, including one to a requirement in a pillar it does not measure now, because a later revision of the measurement could bring that pillar into its runs. The response carries the number of such answers. The answers are read with `currentOrFail`, so a store that cannot be read refuses the revision (`503 attestations-unavailable`) rather than reading as none. Once every answer has expired the revision is accepted. Automated to guided is always accepted, and a revision may change the journey and nothing else.
+
+Because the answer route now reads the assessment, it also refuses an answer to an assessment it does not hold (`404 assessment-not-found`), which no run could ever read, and to an archived one (`409 assessment-archived`), which takes no new runs until it is put back. On an install that keeps no definitions, which `chooseStore` never builds, an answer naming an assessment is refused with `503 assessments-unavailable`. An answer that names no assessment is taken as before. Before any run is named, the questions listed for an assessment are the ones in the pillars its current version names.
+
+An automated report is published the way every report is, by recording a decision for each selected pillar in the review of its run. With no answers on record, a pillar that asks a person anything has questions needing attention, so confirming it is refused with `pillar-needs-attention` and skipping it is the decision that remains. The decision is that the client publishes an automated report by recording every undecided pillar as skipped through the existing skip route, one pillar at a time, and presents the report as published from automated evidence. No endpoint is added for it. The stored decision kind stays `skipped`, and the published report keeps the disclosure a skip already carries: the skipped pillars, their unresolved requirements and the unmeasured ones (`skippedPillarIds`, `unresolvedControlIds` and `unmeasuredControlIds`). Each pillar's automated findings stay in the report and are scored as they were measured.
+
+**Reason.** The two journeys differ only in whether a person's answers enter the evidence. Neither changes what a run reads, how a finding is resolved or how a score is computed, so the methodology, the catalogue and the scoring stay as they are.
+
+- **Beside the targets, outside the fingerprint.** The fingerprint is what two runs compare on, and it covers what decides the answer: scope, lookback and pillars. The journey decides only whether answers may be recorded. Fingerprinting it would end a customer's trend for deciding to stop answering, or to start.
+- **Refusals rather than a run that ignores answers.** Answers are scoped to their assessment, and a run reads every answer of its assessment that still counts, whichever journey it is on. Refusing every answer to an automated assessment, and refusing the switch to automated while an answer counts, leaves an automated assessment with no answer for a run to read. Its runs are evidence only without the run, its stamp or the stored scan shape having to know about journeys.
+- **Comparability.** An automated run and a guided run of one fingerprint are compared on the same terms as two guided runs. The switch to automated is accepted only when no answer counts, which is when a guided run would read none either, so it adds no movement that lapsing answers would not already have caused. The switch to guided lets answers in, which is the same event as somebody answering a question between two guided runs, and the comparison has never refused that. In both directions the difference stays visible: every score carries its composition (observed, admin-collected and attested), and every finding that rests on an answer is labelled as stated.
+- **Publishing through skip.** It reuses a valid, recognised state of a review instead of adding an endpoint, a store method or a new kind of result, and the disclosure a reader needs is already in the published report.
+
+**What does not change.** Methodology Version 2 and its manifest, the catalogue and its version, the scoring weights and credit, the questions, their cadences and the answer vocabulary, and the rules for confirming, skipping and publishing. No table, column or audit action is added. A change of journey is recorded as a definition revision, like any other.
+
+**Not decided here.**
+
+- Whether an automated assessment should honour applicability decisions (`not-applicable` and `disabled`) and imported administrator evidence. Neither is an answer, and both apply to an automated assessment's runs exactly as they apply to a guided one's.
+- Whether a scheduled run may publish an automated report without a person. Nothing finalises a review on its own, and this decision does not change that.
+- The refusal of an answer and the refusal of a revision are made by separate requests against separate stores, so they are not atomic with each other. An answer recorded in the moment between a revision's read of the answers and its write, or one whose check of the journey ran just before that revision landed, could end up on an assessment that has just become automated. The next run would score it, and the stated label and the attested share of the composition would show where it came from.
+- A build from before this decision reads every version as guided, because its reader drops a field it does not know. On a rollback, an automated assessment takes answers again until a build that knows journeys is back.
+
+**Governs:**
+
+- `app/server/define/definition.ts`: `AssessmentJourney`, `DefinitionVersion.journey`, `journeyOf`, `journeyFrom`, `revise` with `becomesAutomated` and `JourneyHasAnswersError`, and `humanEvidenceRefusal`.
+- `app/server/define/setup.ts`: `SetupDraft.journey`, which is never a trouble.
+- `app/server/define/postgres-store.ts` and `app/server/define/setup-postgres-store.ts`: reading a stored version or draft keeps a journey that is one of the two words and drops any other.
+- `app/server/api/definition-routes.ts`: the journey on create, on a revision and on a draft, the version payload, and the `journey-has-answers` response.
+- `app/server/api/routes.ts`: `unanswerable`, the refusals on `POST /api/attestations`, and the pillar filter on `GET /api/attestations` when no run is named.
+- `app/server/api/review-routes.ts`: the refusal on the review answers route.
+- `app/server/attest/store.ts`, `app/server/attest/postgres-store.ts` and `app/server/store/event-log.ts`: `currentOrFail`, the read of the answers on record that throws on a failed read instead of answering none.
+- `app/shared/api/contract.ts`: `AssessmentJourneyPayload`, `JourneyRefusalCodePayload` and `JourneyRefusedPayload`.
+
 ## D6: review confirmation accepts due answers
 
 **Status:** decided 2026-10-29 by the product owner
@@ -183,13 +230,13 @@ The verdict bands are unchanged. The share that decides the outcome is service p
 
 **Decision.** Five measured units stop at `partial` because the platform shows that a practice has an artefact and cannot show that the artefact is the whole practice. A current "met" answer, or one that is due for renewal but has not expired (`counts()`), lifts that `partial` to `pass`. The resolver marks the `partial` as a cap, and only a marked `partial` is lifted.
 
-| Unit | The `partial` that a "met" lifts | What no answer changes |
-| --- | --- | --- |
-| `OE-01-02`, `OE-02-01`, `IU-01-05` (one alias group) | any job deployed by an asset bundle | |
-| `OE-01-04` | MLOps tooling in use | |
-| `OE-01-06` | more than one catalog | one catalog (`fail`) |
-| `IU-04-01`, `IU-04-02` | tables carry tags | no tags with 80% or more of tables described (`partial`), and no tags below that (`fail`) |
-| `OE-03-01` | no statement waited at a capacity limit | some waiting, up to 1% (`partial`), and more than 1% (`fail`) |
+| Unit                                                 | The `partial` that a "met" lifts        | What no answer changes                                                                    |
+| ---------------------------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `OE-01-02`, `OE-02-01`, `IU-01-05` (one alias group) | any job deployed by an asset bundle     |                                                                                           |
+| `OE-01-04`                                           | MLOps tooling in use                    |                                                                                           |
+| `OE-01-06`                                           | more than one catalog                   | one catalog (`fail`)                                                                      |
+| `IU-04-01`, `IU-04-02`                               | tables carry tags                       | no tags with 80% or more of tables described (`partial`), and no tags below that (`fail`) |
+| `OE-03-01`                                           | no statement waited at a capacity limit | some waiting, up to 1% (`partial`), and more than 1% (`fail`)                             |
 
 Three rules hold for every unit:
 
@@ -237,12 +284,12 @@ The band is declared in the catalogue `thresholds` and read over the share of st
 
 **Decision.** `DG-01-02` and `DG-01-03` (`unityCatalogAdoption`, with `DG-01-03` completed by A8) score how the estate is organised. They do not score description coverage, which `DG-01-05` scores in the same pillar. The census says how many catalogs there are and how many distinct owners the tables have (`distinctOwners`).
 
-| Reading of the census | Outcome |
-| --- | --- |
-| every table is in one catalog | `fail` |
-| more than one catalog and `distinctOwners` of 1 or less | `partial` |
-| more than one catalog and more than one owner | `pass` |
-| no tables | not applicable, or unmeasurable where the empty reading cannot be established |
+| Reading of the census                                   | Outcome                                                                       |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| every table is in one catalog                           | `fail`                                                                        |
+| more than one catalog and `distinctOwners` of 1 or less | `partial`                                                                     |
+| more than one catalog and more than one owner           | `pass`                                                                        |
+| no tables                                               | not applicable, or unmeasurable where the empty reading cannot be established |
 
 The sentence still says what this metastore governs and not that it is everything, because the census cannot see a legacy metastore. The two requirements are one alias group, so the unit scores at the worse of the two.
 
@@ -259,12 +306,12 @@ The sentence still says what this metastore governs and not that it is everythin
 
 **Decision.** `DG-01-03` is "data and AI assets in one place", so beside the catalog and ownership half of D4 it scores a second half: the share of served custom models registered in Unity Catalog, `customModelsNamedInUc / customModels`. It is read from `sql:serving.model_entities`, the signal `OE-02-08` reads for the same count in `model-lifecycle.ts`.
 
-| Share of served custom models in Unity Catalog | AI half |
-| --- | --- |
-| 80% or more | `pass` |
-| 40% or more, and below 80% | `partial` |
-| below 40% | `fail` |
-| no custom model is served | not applicable |
+| Share of served custom models in Unity Catalog | AI half        |
+| ---------------------------------------------- | -------------- |
+| 80% or more                                    | `pass`         |
+| 40% or more, and below 80%                     | `partial`      |
+| below 40%                                      | `fail`         |
+| no custom model is served                      | not applicable |
 
 - **The worse half decides.** `DG-01-03` takes the weaker of the two halves, and the alias group scores the weaker of it and `DG-01-02`. A well-divided data plane with its models in the workspace registry has two places, and an average would let the good half pay for the other.
 - **An enrichment, not a requirement.** The serving inventory is declared as an enrichment of `DG-01-03`, so a statement that failed leaves the catalog half standing and the control measured. `DG-01-02` does not ask for it.

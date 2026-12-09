@@ -66,7 +66,7 @@ export class PostgresEventLog<T extends LoggedEvent> {
    * that does not read hands the requirement to the newest one that does. Both are the exception, so
    * what a read costs is the requirements and not the statements recorded about them.
    */
-  async current(scope?: AssessmentScope): Promise<readonly T[]> {
+  async current(scope?: AssessmentScope, failure: 'read-as-none' | 'throw' = 'read-as-none'): Promise<readonly T[]> {
     const { db, table, stampColumn, stampOf, revive } = this.options;
     const operation = `read every ${this.options.noun}`;
 
@@ -111,9 +111,9 @@ export class PostgresEventLog<T extends LoggedEvent> {
       this.reportUnreadable(operation, unreadable);
       return newestFirstBy(newest, stampOf);
     } catch (error) {
-      // As `read` does, and for the same reason.
       this.report(operation, error);
-      return [];
+      if (failure === 'throw') throw error; // For a caller that must not read a failure as nothing on record.
+      return []; // Otherwise as `read` does, and for the same reason.
     }
   }
 
@@ -163,7 +163,10 @@ export class PostgresEventLog<T extends LoggedEvent> {
    */
   private reportUnreadable(operation: string, unreadable: number): void {
     if (unreadable > 0) {
-      this.report(operation, new Error(`${String(unreadable)} stored ${this.options.noun} record(s) could not be read`));
+      this.report(
+        operation,
+        new Error(`${String(unreadable)} stored ${this.options.noun} record(s) could not be read`)
+      );
     }
   }
 

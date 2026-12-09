@@ -158,6 +158,24 @@ describe('what is left to fix about the commitments', () => {
   });
 });
 
+describe('choosing a journey', () => {
+  /*
+   * Absent is a complete answer: a new assessment without one reads as guided, and a revision without one
+   * keeps the journey it had. A wizard that held an author back on it would be asking somebody with
+   * nothing to decide to decide something.
+   */
+  it('is never a trouble, chosen or not', () => {
+    expect(ready(complete())).toBe(true);
+    expect(ready(complete({ journey: 'automated' }))).toBe(true);
+    expect(ready(complete({ journey: 'guided' }))).toBe(true);
+  });
+
+  it('adds nothing to what an unfinished draft is short of', () => {
+    expect(troubles(draft({ journey: 'automated' }))).toEqual(troubles(draft()));
+    expect(resumeAt(draft({ journey: 'automated' }))).toBe('purpose');
+  });
+});
+
 describe('where the author is put back', () => {
   it('on the first step that is not finished', () => {
     expect(resumeAt(draft())).toBe('purpose');

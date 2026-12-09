@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { SetupDraft } from '@/api/types';
+import type { AssessmentDefinition, SetupDraft } from '@/api/types';
 import {
+  DEFAULT_LOOKBACK_DAYS,
+  POLICIES,
   SETUP_STEPS,
+  describeJourney,
   describePillars,
+  describeSaved,
   describePreview,
   describeSaving,
   describeSources,
   describeTargets,
   describeDay,
+  journeyFrom,
   listTargets,
   standingOfStep,
   stepFrom,
@@ -301,7 +306,10 @@ describe('describeTargets', () => {
   });
 
   it('says so when everything started is half-written, rather than claiming a commitment', () => {
-    const said = describeTargets([{ pillar: 'cost', atLeast: 70 }, { pillar: 'reliability', by: '2026-12-31' }]);
+    const said = describeTargets([
+      { pillar: 'cost', atLeast: 70 },
+      { pillar: 'reliability', by: '2026-12-31' },
+    ]);
     expect(said).toContain('2 commitments started, none of them finished');
   });
 });
@@ -375,5 +383,81 @@ describe('listTargets', () => {
     expect(listTargets(undefined, titleOf)).toEqual([]);
     expect(listTargets([], titleOf)).toEqual([]);
     expect(listTargets([{ pillar: '  ' }], titleOf)).toEqual([]);
+  });
+});
+
+describe('the journey in the setup', () => {
+  /*
+   * Two ways to make an assessment now exist, and they must agree on the window: the setup opens on
+   * this and the one-action start on /start writes it.
+   */
+  it('has one default lookback, the one the setup has always opened on', () => {
+    expect(DEFAULT_LOOKBACK_DAYS).toBe(30);
+  });
+
+  it('reads a journey from the address only when it is one', () => {
+    expect(journeyFrom('automated')).toBe('automated');
+    expect(journeyFrom('guided')).toBe('guided');
+    expect(journeyFrom('Automated')).toBeUndefined();
+    expect(journeyFrom('')).toBeUndefined();
+    expect(journeyFrom(null)).toBeUndefined();
+  });
+
+  // The confirmation describes what will be recorded, and nothing chosen is recorded as guided.
+  it('confirms nothing chosen as guided, and each journey with its consequence', () => {
+    expect(describeJourney(undefined)).toBe(describeJourney('guided'));
+    expect(describeJourney('guided')).toMatch(/^Guided\. /);
+    expect(describeJourney('automated')).toMatch(/^Automated\. /);
+    expect(describeJourney('automated')).toContain('out of the score');
+  });
+});
+
+describe('describeSaved', () => {
+  function definition(version: number, journey?: 'guided' | 'automated'): AssessmentDefinition {
+    return {
+      id: 'd1',
+      versions: [
+        {
+          version,
+          fingerprint: 'f',
+          createdAt: '2026-12-03T10:00:00Z',
+          createdBy: 'alice@example.com',
+          measurement: { scope: { kind: 'account' }, lookbackDays: 30 },
+          attribution: { name: 'Q3 platform review', owners: [] },
+          ...(journey != null ? { journey } : {}),
+        },
+      ],
+    };
+  }
+
+  it('says a first version is ready to run, and a revision which version it became', () => {
+    expect(describeSaved(definition(1)).title).toBe('Q3 platform review is ready to run.');
+    expect(describeSaved(definition(3)).title).toBe('Q3 platform review is saved as version 3.');
+  });
+
+  it('says what running it does on its journey, without saying how long that takes', () => {
+    const automated = describeSaved(definition(1, 'automated')).detail;
+    const guided = describeSaved(definition(1)).detail;
+    expect(automated).toContain('Dashboard');
+    expect(guided).toContain('answer the questions');
+    for (const line of [automated, guided]) expect(line).not.toMatch(/\d|minute|hour|quick/i);
+  });
+});
+
+describe('the policies', () => {
+  /*
+   * One of these used to say how many questions there were, in words, and it went stale the first time
+   * the catalogue moved. The count lives in the live question list; no policy may carry one.
+   */
+  it('carry no count of questions', () => {
+    for (const policy of POLICIES) {
+      const said = `${policy.rule} ${policy.detail}`;
+      expect(said).not.toMatch(/\d/);
+      expect(said).not.toMatch(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/i);
+    }
+  });
+
+  it('say what an automated assessment does with the questions it does not ask', () => {
+    expect(POLICIES.map((policy) => policy.detail).join(' ')).toContain('automated assessment asks none of them');
   });
 });

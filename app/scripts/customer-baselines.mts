@@ -128,7 +128,9 @@ async function write(): Promise<void> {
             width: window.innerWidth,
             height: window.innerHeight,
           }))()`)) as { page: number; preview: boolean; width: number; height: number };
-          if (rendered.page !== 1 || !rendered.preview) {
+          // Start owns its header, so it has no shell preview chip. Match CustomerAcceptancePage's
+          // exemption while still requiring exactly one rendered customer composition.
+          if (rendered.page !== 1 || (one.surface !== 'start' && !rendered.preview)) {
             throw new Error(`${id} did not render exactly one deterministic customer page.`);
           }
           if (rendered.width !== viewport.width || rendered.height !== viewport.height) {

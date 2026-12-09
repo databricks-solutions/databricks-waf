@@ -124,6 +124,15 @@ for (const [name, build] of implementations) {
     it('says whether it will survive a restart', () => {
       expect(typeof build().durable).toBe('boolean');
     });
+
+    it('reads back the journey the author chose, and nothing when they have not chosen', async () => {
+      const store = build();
+      await store.save(draft({ journey: 'automated' }));
+      await store.save(draft({ definitionId: 'd1', fromVersion: 1 }));
+
+      expect((await store.get(ALICE))?.journey).toBe('automated');
+      expect(await store.get(ALICE, 'd1')).not.toHaveProperty('journey');
+    });
   });
 }
 
@@ -175,6 +184,22 @@ describe('reading a row that is not a draft', () => {
     expect(read?.author).toBe(ALICE);
     expect(read?.definitionId).toBe('d1');
     expect(await store(db).mine(BOB)).toEqual([]);
+  });
+
+  /*
+   * The vocabulary is two words, and a third carried back would read as a finished draft and then be
+   * refused on confirmation, after the author had been told there was nothing left to do.
+   */
+  it('drops a journey that is not one of the two and keeps the rest', async () => {
+    const db = fake();
+    await db.query(
+      'insert into waf.assessment_setup_drafts (author, definition_id, saved_at, body) values ($1, $2, $3, $4::jsonb)',
+      [ALICE, '', AT, JSON.stringify({ name: 'Kept', journey: 'hybrid', savedAt: AT })]
+    );
+
+    const read = await store(db).get(ALICE);
+    expect(read?.name).toBe('Kept');
+    expect(read).not.toHaveProperty('journey');
   });
 
   it('keeps a scope only when its kind is one of the two, and drops ids that are not strings', async () => {

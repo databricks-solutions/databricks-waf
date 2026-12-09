@@ -399,7 +399,7 @@ async function attach(socket, width, height) {
   async function goto(url, { ceiling = REST_CEILING_MS } = {}) {
     await send('Page.navigate', { url });
     await evaluate(`new Promise((done) => {
-      const ready = () => document.querySelector(${JSON.stringify(RENDERED_SURFACE_SELECTOR + ', .wa-empty')}) != null;
+      const ready = () => document.querySelector(${JSON.stringify(RENDERED_SURFACE_SELECTOR + ', .wa-customer-page, .wa-empty')}) != null;
       if (ready()) return done(true);
       const started = Date.now();
       const timer = setInterval(() => {

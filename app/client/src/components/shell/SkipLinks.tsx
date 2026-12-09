@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router';
+import { canonicalCustomerPath } from './nav';
 /**
  * The links that let a keyboard reader jump past a pane instead of tabbing through it.
  *
@@ -14,10 +16,13 @@
  * only added on focus cannot be focused.
  */
 export function SkipLinks() {
+  const onStart = canonicalCustomerPath(useLocation().pathname) === '/start';
   return (
     <div className="wa-skip-links">
       <a href="#navigation">Skip to navigation</a>
-      <a href="#run-controls">Skip to run controls</a>
+      <a href={onStart ? '#journeys' : '#run-controls'}>
+        {onStart ? 'Skip to assessment choices' : 'Skip to run controls'}
+      </a>
       <a href="#content">Skip to content</a>
     </div>
   );
