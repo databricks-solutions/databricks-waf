@@ -12,12 +12,19 @@
 // fact any of the three already holds, which is what makes the page a description of the
 // scan rather than a second account of it that can disagree.
 
+import { RETIREMENTS } from '../resolve/retirement.js';
 import type { Catalogue, CatalogueControl } from '../catalogue/catalogue.js';
 import type { SignalId } from '../collect/signal.js';
 import { beyondAnyApp } from '../collect/rest/families.js';
 import type { ResolverRegistry } from '../resolve/resolver.js';
 import { defaultLimits, type Surface } from '../scan/surfaces.js';
-import { SURFACES, signalDescriptors, type Requirement, type SignalDescriptor, type SurfaceDescriptor } from './descriptors.js';
+import {
+  SURFACES,
+  signalDescriptors,
+  type Requirement,
+  type SignalDescriptor,
+  type SurfaceDescriptor,
+} from './descriptors.js';
 
 /**
  * How a signal serves a pillar's requirements.
@@ -88,6 +95,8 @@ export interface PillarPlan {
   /** Whether a scan measures this pillar today. False means catalogued but not yet collected. */
   readonly measured: boolean;
   readonly totalControls: number;
+  /** Retained catalogue entries excluded by a documented methodology retirement. */
+  readonly retiredControls?: number;
   /** Requirements a check exists for. With `unanswered` this accounts for all of them. */
   readonly answeredControls: number;
   /**
@@ -137,7 +146,10 @@ export function buildPlan(options: PlanOptions): Plan {
         title: pillar.title,
         measured: options.measuredPillars == null || options.measuredPillars.includes(pillar.id),
         totalControls: controls.length,
-        answeredControls: controls.filter((control) => options.registry.get(control.id) != null).length,
+        retiredControls: controls.filter((control) => RETIREMENTS[control.id] != null).length,
+        answeredControls: controls.filter(
+          (control) => RETIREMENTS[control.id] == null && options.registry.get(control.id) != null
+        ).length,
         blockedControls: blocked(controls, options.registry, byId),
         unanswered: unanswered(controls, options.registry),
         signals,
@@ -187,7 +199,7 @@ function plannedSignals(
   byId: ReadonlyMap<SignalId, SignalDescriptor>
 ): readonly PlannedSignal[] {
   const needed = new Set<SignalId>(roles.keys());
-  for (let added = true; added; ) {
+  for (let added = true; added;) {
     added = false;
     for (const id of [...needed]) {
       for (const input of byId.get(id)?.derivedFrom ?? []) {
@@ -218,7 +230,10 @@ function plannedSignals(
   // before the signals that consume them.
   const order: readonly Surface[] = ['sql', 'describe', 'rest', 'cloud', 'ai', 'plans'];
   return planned.sort(
-    (a, b) => order.indexOf(a.surface) - order.indexOf(b.surface) || Number(b.input) - Number(a.input) || a.id.localeCompare(b.id)
+    (a, b) =>
+      order.indexOf(a.surface) - order.indexOf(b.surface) ||
+      Number(b.input) - Number(a.input) ||
+      a.id.localeCompare(b.id)
   );
 }
 
@@ -319,7 +334,10 @@ function ungrantable(descriptor: SignalDescriptor | undefined): boolean {
   return scopes.length > 0 && scopes.every((scope) => scope.grantable === false);
 }
 
-function costOf(signals: readonly PlannedSignal[], limits: Record<Surface, { budget: number }>): readonly SurfaceCost[] {
+function costOf(
+  signals: readonly PlannedSignal[],
+  limits: Record<Surface, { budget: number }>
+): readonly SurfaceCost[] {
   const surfaces = [...new Set(signals.map((signal) => signal.surface))];
   return surfaces.map((surface) => {
     const mine = signals.filter((signal) => signal.surface === surface);

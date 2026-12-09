@@ -78,6 +78,8 @@ export function mayDecideOver(incoming: EvidenceClass, existing: EvidenceClass):
  * class of evidence behind a finding that has no evidence.
  */
 export function classOf(finding: Finding): EvidenceClass | undefined {
+  // A documented retirement neither reads the tenant nor credits a pass.
+  if (finding.outcome === 'not-applicable' && finding.retirement != null) return undefined;
   if (decidedByAnswer(finding.attested)) return 'attested';
 
   const bearing = finding.evidence.filter((one) => (one.bearing ?? 'outcome') === 'outcome');

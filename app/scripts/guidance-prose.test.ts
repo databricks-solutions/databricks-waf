@@ -195,7 +195,7 @@ describe('what counts as a claim about the law', () => {
   it('and names a regulation only on the two cited SCP-04 entries 100k authored', () => {
     const naming = CORPUS.filter(([, entry]) => REGULATIONS.test(prose(entry).join(' ')));
 
-    expect(naming.map(([id]) => id)).toEqual(['SCP-04-05', 'SCP-04-21']);
+    expect(naming.map(([id]) => id)).toEqual(['SCP-04-05']);
   });
 });
 

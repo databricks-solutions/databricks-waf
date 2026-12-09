@@ -9,6 +9,7 @@ import { StatementExecutor } from "../collect/sql/statements.js";
 import { decidedByAnswer } from "../resolve/finding.js";
 import { probeReach } from "../collect/rest/reach.js";
 import { InvalidAttestationError, cadenceDaysFor, draftFrom, stateOf } from "../attest/attestation.js";
+import { RETIREMENTS } from "../resolve/retirement.js";
 import { inMemoryEvidenceMutation } from "../define/evidence-mutation.js";
 import { BLOCKED_QUESTIONS } from "../attest/blocked-questions.js";
 import { CAPPED_QUESTIONS } from "../attest/capped-questions.js";
@@ -30,7 +31,7 @@ import { registerHealthRoutes } from "./health-routes.js";
 import { comparable } from "../shared/api/comparability.js";
 import { registerMethodologyRoutes } from "./methodology-routes.js";
 import { registerRetentionRoutes } from "./retention-routes.js";
-import { EXPORT_VARIANTS, VARIANT_SHAPES, variantOf } from "../export/variant.js";
+import { DEFAULT_VARIANT, EXPORT_VARIANTS, VARIANT_SHAPES, variantOf } from "../export/variant.js";
 import { DIGEST_HEADER, howToCheck, seal } from "../export/artefact.js";
 import { assessmentOf, scopedHref } from "./assessment-query.js";
 import { registerImproveRoutes } from "./improve-routes.js";
@@ -67,6 +68,7 @@ import { reportOn } from "../collect/rest/token.js";
 import { SCRIPT_NAME, evidenceScriptPayload, loadEvidenceScript } from "../evidence/script.js";
 import { occurrencesIn } from "../scan/occurrence.js";
 import { changesBetween } from "../scan/changes.js";
+import { sealPdf } from "../export/pdf.js";
 import { beyondAnyInstall, buildPlan, descriptorsById } from "../plan/plan.js";
 //#region server/api/routes.ts
 function registerApi(served, options) {
@@ -451,22 +453,28 @@ function registerApi(served, options) {
 		if (resolved == null) return;
 		const { scan, correlation } = resolved;
 		const variant = variantOf(request.query.variant);
-		if (variant == null) {
+		if (variant == null || format === "pdf" && variant !== "technical") {
 			response.status(400).json({
 				error: "unknown-variant",
-				message: `This app produces four exports of a run: ${EXPORT_VARIANTS.join(", ")}. Ask for one of those, or omit the parameter for the complete file.`
+				message: `This app produces four exports of a run: ${EXPORT_VARIANTS.join(", ")}. Ask for one of those, or omit the parameter for the complete file. PDF uses the complete customer-report format only.`
 			});
 			return;
 		}
 		const decided = await exportDecisions(scan);
 		const reviewed = await standingOf(scan.id, scan.stamp.definition?.id ?? null);
-		const file = seal({
+		const exported = {
 			scan: projectScan(scan, await readerOf(request)),
 			catalogue: options.catalogue,
 			decisions: decided,
-			format,
 			variant,
 			...reviewed != null ? { finalisation: reviewed } : {}
+		};
+		const file = format === "pdf" ? await sealPdf({
+			...exported,
+			resultId: correlation
+		}) : seal({
+			...exported,
+			format
 		});
 		await unguarded(request, response, options, "export.scan", { correlation }).performed({
 			kind: "artefact",
@@ -496,6 +504,7 @@ function registerApi(served, options) {
 	app.get("/api/scans/:id/export.json", exportScan("json"));
 	app.get("/api/results/:id/export.csv", exportResult("csv"));
 	app.get("/api/results/:id/export.json", exportResult("json"));
+	app.get("/api/results/:id/export.pdf", exportResult("pdf"));
 	/**
 	* What each export of this run should hash to, without serving one.
 	*
@@ -584,6 +593,24 @@ function registerApi(served, options) {
 				files: ["csv", "json"].map((format) => fileOf(variant, format))
 			};
 		});
+		if (identity.resultId != null) {
+			const file = await sealPdf({
+				scan: shown,
+				catalogue: options.catalogue,
+				resultId: identity.resultId,
+				decisions: decided,
+				...reviewed != null ? { finalisation: reviewed } : {}
+			});
+			variants.find((entry) => entry.variant === DEFAULT_VARIANT)?.files.push({
+				name: file.name,
+				format: "pdf",
+				variant: DEFAULT_VARIANT,
+				digest: file.digest,
+				bytes: file.bytes.byteLength,
+				href: scopedHref(`/api/results/${identity.resultId}/export.pdf`, scan.stamp.definition?.id),
+				verify: howToCheck(file)
+			});
+		}
 		const current = new Map(variants.flatMap((entry) => entry.files.map((file) => [file.name, file.digest])));
 		return {
 			scanId: scan.id,
@@ -1536,6 +1563,7 @@ const NO_ATTESTATION_STORE = "Answers to the requirements that cannot be measure
 function attestable(catalogue, registry, measured = /* @__PURE__ */ new Set(), inconclusive = /* @__PURE__ */ new Set(), unreachable = /* @__PURE__ */ new Set(), capped = /* @__PURE__ */ new Set()) {
 	const byId = descriptorsById();
 	return catalogue.controls.filter((control) => {
+		if (RETIREMENTS[control.id] != null) return false;
 		if (control.measurability === "attestation") return true;
 		if (beyondAnyInstall(control, registry, byId) && !measured.has(control.id)) return true;
 		if (inconclusive.has(control.id) && INCONCLUSIVE_QUESTIONS[control.id] != null) return true;

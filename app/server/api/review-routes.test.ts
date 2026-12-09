@@ -105,6 +105,7 @@ class FailsFirstPillarWrite extends InMemoryReviewStore {
  */
 const CONTROLS: Readonly<Record<string, Pick<CatalogueControl, 'id' | 'pillarId' | 'severity'>>> = {
   'SCP-01-01': { id: 'SCP-01-01', pillarId: 'security-compliance-and-privacy', severity: 'high' },
+  'SCP-04-21': { id: 'SCP-04-21', pillarId: 'security-compliance-and-privacy', severity: 'high' },
   'RE-01-01': { id: 'RE-01-01', pillarId: 'reliability', severity: 'medium' },
 };
 
@@ -859,6 +860,15 @@ describe('answering a requirement from inside a review', () => {
     expect(status).toBe(400);
     expect(body).toMatchObject({ error: 'wrong-pillar' });
     await expect(attestations.historyFor('RE-01-01')).resolves.toEqual([]);
+  });
+
+  it('refuses a retired control before writing an answer or review record', async () => {
+    const { base, scans, attestations, reviews } = await serve();
+    const review = await opened(base, scans);
+    const result = await send(base, path(review), { ...ANSWER, controlId: 'SCP-04-21' });
+    expect(result).toMatchObject({ status: 400, body: { error: 'invalid-attestation' } });
+    await expect(attestations.historyFor('SCP-04-21')).resolves.toEqual([]);
+    await expect(reviews.get(review.id)).resolves.toMatchObject({ pillars: [], answers: [] });
   });
 
   it('refuses an answer with nothing behind it, before anything is written', async () => {

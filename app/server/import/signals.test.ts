@@ -606,7 +606,7 @@ describe('reviving disable-legacy-features', () => {
     expect((revived.data as Record<string, unknown>)['setting_name']).toBe('default');
   });
 
-  it('SCP-04-21 passes when value is true and stamps evidence admin-collected', () => {
+  it('SCP-04-21 stays retired when a historical true value is imported', () => {
     const signal = one({
       signals: [DLF],
       tier: 'account',
@@ -616,11 +616,12 @@ describe('reviving disable-legacy-features', () => {
     })!;
     const finding = resolveControl(spec('SCP-04-21'), new Map([[DLF, signal]]), disableLegacyFeatures);
 
-    expect(finding.outcome).toBe('pass');
-    expect(finding.evidence[0]?.evidenceClass).toBe('admin-collected');
+    expect(finding.outcome).toBe('not-applicable');
+    expect(finding.evidence).toEqual([]);
+    expect(finding.retirement?.effectiveDate).toBe('2026-10-08');
   });
 
-  it('SCP-04-21 fails when value is false', () => {
+  it('SCP-04-21 stays retired when a historical false value is imported', () => {
     const signal = one({
       signals: [DLF],
       tier: 'account',
@@ -630,8 +631,9 @@ describe('reviving disable-legacy-features', () => {
     })!;
     const finding = resolveControl(spec('SCP-04-21'), new Map([[DLF, signal]]), disableLegacyFeatures);
 
-    expect(finding.outcome).toBe('fail');
-    expect(finding.evidence[0]?.evidenceClass).toBe('admin-collected');
+    expect(finding.outcome).toBe('not-applicable');
+    expect(finding.evidence).toEqual([]);
+    expect(finding.retirement?.effectiveDate).toBe('2026-10-08');
   });
 });
 

@@ -267,8 +267,8 @@ function CurrentVersion({
           {String(methodology.requirements.length)} requirements
           {methodology.scoredUnits != null && (
             <>
-              , and a score is out of {String(methodology.scoredUnits)} of them: a requirement that two pillars ask for
-              is counted once
+              , with up to {String(methodology.scoredUnits)} distinct active requirements in a score after combining
+              aliases and excluding retired requirements
             </>
           )}
           .

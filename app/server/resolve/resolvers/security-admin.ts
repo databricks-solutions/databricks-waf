@@ -27,21 +27,13 @@ import type {
   TypedSettingValue,
 } from '../../collect/rest/shapes.js';
 import type { ControlResolver, Resolution } from '../resolver.js';
+import { RETIREMENTS } from '../retirement.js';
 import type { Observation } from './helpers.js';
-import {
-  evidenceFrom,
-  detailFrom,
-  fromSignal,
-  notApplicable,
-  threshold,
-  unmeasured,
-} from './helpers.js';
+import { evidenceFrom, detailFrom, fromSignal, notApplicable, threshold, unmeasured } from './helpers.js';
 
 const LOG_DELIVERY: SignalId = 'rest:account:accounts.log-delivery';
 const ACCOUNT_IP_ACCESS_LISTS: SignalId = 'rest:account:accounts.{account_id}.ip-access-lists';
 const WORKSPACE_IP_ACCESS_LISTS: SignalId = 'rest:workspace:ip-access-lists';
-const DISABLE_LEGACY_FEATURES: SignalId =
-  'rest:account:accounts.settings.types.disable_legacy_features.names.default';
 const SECRET_SCOPES: SignalId = 'rest:workspace:secrets.scopes.list';
 const CLUSTERS: SignalId = 'rest:workspace:clusters.list';
 const TOKEN_PERMISSIONS: SignalId = 'rest:workspace:permissions.authorization.tokens';
@@ -76,15 +68,14 @@ export const logDelivery: ControlResolver = fromSignal<LogDeliveryInventory>(
           ),
         ],
         outcomeReason:
-          'Without a log delivery configuration, audit events are only visible in the workspace UI for the ' +
-          'limited retention window the platform provides. An enabled configuration writes them to your own ' +
-          'storage, which is the copy an investigation can reach after a workspace is deleted or suspended.',
+          'No external audit-log delivery configuration exists in this AWS account. This does not establish ' +
+          'whether system.access.audit is available or current. Databricks recommends that system table for ' +
+          'audit access. Assess this export requirement only where an external S3 archive is required; ' +
+          'review applicability before collecting external-delivery evidence. Applicability decisions cannot override a measured failure.',
       };
     }
 
-    const auditEnabled = inventory.configs.filter(
-      (cfg) => cfg.logType === 'AUDIT_LOGS' && cfg.status === 'ENABLED'
-    );
+    const auditEnabled = inventory.configs.filter((cfg) => cfg.logType === 'AUDIT_LOGS' && cfg.status === 'ENABLED');
     const auditAny = inventory.configs.filter((cfg) => cfg.logType === 'AUDIT_LOGS');
     const expected = 'At least one enabled audit log delivery configuration exists';
 
@@ -149,7 +140,12 @@ export const accountIpAccessLists: ControlResolver = fromSignal<IpAccessListInve
       return {
         outcome: 'fail',
         evidence: [
-          evidenceFrom(context, ACCOUNT_IP_ACCESS_LISTS, 'No IP access lists are configured for the account console', expected),
+          evidenceFrom(
+            context,
+            ACCOUNT_IP_ACCESS_LISTS,
+            'No IP access lists are configured for the account console',
+            expected
+          ),
         ],
         outcomeReason:
           'With no IP access lists the account console is reachable from any IP address. The account console ' +
@@ -244,7 +240,14 @@ export const workspaceIpAccessLists: ControlResolver = fromSignal<IpAccessListIn
     if (inventory.lists.length === 0) {
       return {
         outcome: 'fail',
-        evidence: [evidenceFrom(context, WORKSPACE_IP_ACCESS_LISTS, 'No IP access lists are configured for this workspace', expected)],
+        evidence: [
+          evidenceFrom(
+            context,
+            WORKSPACE_IP_ACCESS_LISTS,
+            'No IP access lists are configured for this workspace',
+            expected
+          ),
+        ],
         outcomeReason:
           'Without an IP access list the workspace is reachable from any IP address. Network policies restrict ' +
           'egress; IP access lists restrict ingress to the workspace UI and APIs.',
@@ -283,42 +286,20 @@ export const workspaceIpAccessLists: ControlResolver = fromSignal<IpAccessListIn
   }
 );
 
-/**
- * SCP-04-21: disable legacy features for new workspaces (account-level setting).
- *
- * The shallow projection stores: `{ "disable_legacy_features": { "value": false }, "setting_name": "..." }`
- */
-export const disableLegacyFeatures: ControlResolver = fromSignal<TypedSettingValue>(
-  DISABLE_LEGACY_FEATURES,
-  ['SCP-04-21'],
-  (setting, context) => {
-    const inner = asSub(setting.data, 'disable_legacy_features');
-    const value = inner?.['value'];
-    const expected = 'Legacy features are disabled for new workspaces by default';
-
-    if (value == null) {
-      return unmeasured(
-        'The disable_legacy_features setting did not carry a value field. ' +
-          'The shallow projection preserves everything within two levels of the response.'
-      );
-    }
-
-    if (value === true) {
-      return {
-        outcome: 'pass',
-        evidence: [evidenceFrom(context, DISABLE_LEGACY_FEATURES, 'Legacy features are disabled for new workspaces', expected)],
-      };
-    }
-
+/** Retired by the current methodology; old imported values remain historical evidence only. */
+export const disableLegacyFeatures: ControlResolver = {
+  controls: ['SCP-04-21'],
+  requires: [],
+  resolve() {
+    const retirement = RETIREMENTS['SCP-04-21']!;
     return {
-      outcome: 'fail',
-      evidence: [evidenceFrom(context, DISABLE_LEGACY_FEATURES, 'Legacy features are not disabled for new workspaces', expected)],
-      outcomeReason:
-        'New workspaces created in this account will have legacy features enabled. Legacy features include ' +
-        'DBFS root access and legacy cluster access modes, which bypass Unity Catalog governance.',
+      outcome: 'not-applicable',
+      evidence: [],
+      retirement,
+      outcomeReason: `${retirement.reason} Source: ${retirement.source}`,
     };
-  }
-);
+  },
+};
 
 /**
  * SCP-02-01: credentials held in secret scopes rather than in notebooks.
@@ -630,21 +611,39 @@ export const automaticClusterUpdate: ControlResolver = fromSignal<TypedSettingVa
 export const complianceSecurityProfileWs: ControlResolver = fromSignal<TypedSettingValue>(
   CSP_WS,
   ['SCP-05-13'],
-  booleanTypedSetting(CSP_WS, 'compliance_security_profile_workspace', 'is_enabled', true, 'Compliance security profile is enabled')
+  booleanTypedSetting(
+    CSP_WS,
+    'compliance_security_profile_workspace',
+    'is_enabled',
+    true,
+    'Compliance security profile is enabled'
+  )
 );
 
 /** SCP-05-14: enhanced security monitoring enabled on this workspace. */
 export const enhancedSecurityMonitoringWs: ControlResolver = fromSignal<TypedSettingValue>(
   ESM_WS,
   ['SCP-05-14'],
-  booleanTypedSetting(ESM_WS, 'enhanced_security_monitoring_workspace', 'is_enabled', true, 'Enhanced security monitoring is enabled')
+  booleanTypedSetting(
+    ESM_WS,
+    'enhanced_security_monitoring_workspace',
+    'is_enabled',
+    true,
+    'Enhanced security monitoring is enabled'
+  )
 );
 
 /** SCP-05-11: compliance security profile enforced at the account level. */
 export const complianceSecurityProfileAc: ControlResolver = fromSignal<TypedSettingValue>(
   CSP_AC,
   ['SCP-05-11'],
-  booleanTypedSetting(CSP_AC, 'csp_enablement_account', 'is_enforced', true, 'Compliance security profile is enforced at the account level')
+  booleanTypedSetting(
+    CSP_AC,
+    'csp_enablement_account',
+    'is_enforced',
+    true,
+    'Compliance security profile is enforced at the account level'
+  )
 );
 
 // --------------------------------------------------------------------------- registry export

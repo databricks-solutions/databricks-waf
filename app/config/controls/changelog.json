@@ -307,5 +307,30 @@
         ]
       }
     ]
+  },
+  {
+    "version": 22,
+    "fingerprint": "sha256:56aca69bd2f383cd17002bc91cf734c6a3c631edcc16ce3beeecf08c38427a0f",
+    "recordedAt": "2026-12-08",
+    "scored_units": 165,
+    "describes": true,
+    "added": [],
+    "removed": [],
+    "renamed": [],
+    "changed": [
+      {
+        "id": "SCP-04-02",
+        "fields": [
+          "clouds",
+          "title"
+        ]
+      },
+      {
+        "id": "SCP-04-21",
+        "fields": [
+          "measurability"
+        ]
+      }
+    ]
   }
 ]

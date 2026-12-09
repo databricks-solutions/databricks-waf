@@ -26,7 +26,7 @@ import type { ScanFootprint } from './scheduler.js';
 import type { PillarScore, Score } from '../score/score.js';
 
 /** Bumped when this encoding changes shape, so an old file is upgraded or refused, never misread. */
-export const CODEC_VERSION = 5;
+export const CODEC_VERSION = 6;
 
 /**
  * Versions this build can read, each with what has to be supplied to bring it up to date.
@@ -56,7 +56,8 @@ export const CODEC_VERSION = 5;
  * requirement with neither is exactly what a version 4 build recorded: the outcome the resolver
  * reached, with any answer beside it. The absence is the fact, so no field is backfilled.
  */
-const READABLE = new Set([1, 2, 3, 4, CODEC_VERSION]);
+// Version 6 adds optional retirement metadata. Older findings keep its absence; no history is reclassified.
+const READABLE = new Set([1, 2, 3, 4, 5, CODEC_VERSION]);
 
 export interface StoredScanFile {
   readonly codecVersion: number;

@@ -12,6 +12,7 @@
 // values, with no workspace involved.
 
 import type { SignalId, SignalResult } from '../collect/signal.js';
+import type { Retirement } from './retirement.js';
 import type { Coverage } from '../collect/signal.js';
 import type { Attestation, AttestedAnswer } from '../attest/attestation.js';
 import { familyOf } from '../collect/rest/families.js';
@@ -63,6 +64,7 @@ export interface ControlSpec {
 }
 
 export interface Resolution {
+  readonly retirement?: Retirement;
   readonly outcome: Outcome;
   readonly evidence: readonly Evidence[];
   readonly outcomeReason?: string;
@@ -257,6 +259,7 @@ export function resolveControl(
     outcome,
     coverage: coverageOf(resolution.evidence),
     evidence: resolution.evidence,
+    ...(resolution.retirement != null ? { retirement: resolution.retirement } : {}),
     ...(unmeasured != null ? { unmeasured } : {}),
     ...(reason != null ? { outcomeReason: reason } : {}),
     ...(remedyWhenUnmeasured(refused, unmeasured, resolution.remedy) ?? {}),

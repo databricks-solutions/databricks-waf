@@ -2244,7 +2244,7 @@ export interface MethodologyPayload {
     readonly revisions: readonly CatalogueRevisionPayload[];
   };
   readonly scoring: ScoringMethodPayload;
-  /** Requirements after alias groups are folded, which is what a score is out of. */
+  /** Maximum active requirements after alias folding and retirement, before estate-specific exclusions. */
   readonly scoredUnits?: number;
   /** Every requirement the recorded version holds, by id. */
   readonly requirements: readonly MethodologyRequirementPayload[];
@@ -2347,6 +2347,7 @@ export interface PillarPlanPayload {
   readonly title: string;
   readonly measured: boolean;
   readonly totalControls: number;
+  readonly retiredControls?: number;
   /** Requirements a check exists for. With `unanswered` this accounts for all of them. */
   readonly answeredControls: number;
   /** Of those checks, how many need a scope no install of this app can hold. A subset. */
@@ -2935,7 +2936,7 @@ export interface EvidenceScriptPayload<TDate = string> {
  */
 export interface ExportFilePayload {
   readonly name: string;
-  readonly format: 'csv' | 'json';
+  readonly format: 'csv' | 'json' | 'pdf';
   /** Who the file is for, which decides its columns and fields. */
   readonly variant: string;
   /** `sha256:<hex>` over the bytes as served. */

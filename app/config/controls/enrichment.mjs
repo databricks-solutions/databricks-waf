@@ -82,6 +82,24 @@ const NO_CLASSIC_COMPUTE = {
 };
 
 export const ENRICHMENT = {
+  'SCP-04-21': {
+    measurability: 'derived',
+    severity: 'high',
+    criteria:
+      'Retired effective 2026-10-08: Databricks provisions all new workspaces without legacy features. ' +
+      'The current methodology excludes this deprecated account-setting check from scoring. ' +
+      'Existing workspaces require their own checks; historical findings retain their original outcomes.',
+    remediation: {
+      summary: 'Retired account-setting check; review legacy features in existing workspaces separately.',
+      doc_url: 'https://docs.databricks.com/aws/en/admin/account-settings/legacy-features',
+      by_hand:
+        'No account-toggle change is required. Since October 8, 2026, Databricks provisions all new ' +
+        'workspaces without legacy features and locks the deprecated setting on. Review existing ' +
+        'workspaces for DBFS root and mounts, Hive metastore, no-isolation shared compute, and old runtimes. ' +
+        'This current guidance does not change the outcome of a historical assessment.',
+    },
+  },
+
   // ---------------------------------------------------------------- cost optimisation
   'CO-01-01': {
     measurability: 'system-table',
@@ -1662,7 +1680,6 @@ export const IMPLEMENTED_DELEGATED = [
   'SCP-04-03',
   'SCP-04-19',
   'SCP-04-20',
-  'SCP-04-21',
   'SCP-05-11',
   'SCP-05-13',
   'SCP-05-14',

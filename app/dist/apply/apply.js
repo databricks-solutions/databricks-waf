@@ -27,6 +27,7 @@ function applyDecisions(findings, decisionsFor, now) {
 	const lapsed = [];
 	return {
 		findings: findings.map((finding) => {
+			if (finding.outcome === "not-applicable" && finding.retirement != null) return finding;
 			const decision = inForceByDate(decisionsFor(finding.controlId), now);
 			if (decision == null) return finding;
 			if (REFUSED_READINGS.includes(finding.outcome)) {

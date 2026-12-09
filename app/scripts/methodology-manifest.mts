@@ -24,6 +24,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalogue, type CatalogueControl } from '../server/catalogue/catalogue.js';
 import { ANSWERS, DUE_WINDOW_DAYS, cadenceDaysFor } from '../server/attest/attestation.js';
+import { RETIREMENTS } from '../server/resolve/retirement.js';
 import { BLOCKED_QUESTIONS } from '../server/attest/blocked-questions.js';
 import { CAPPED_QUESTIONS } from '../server/attest/capped-questions.js';
 import { INCONCLUSIVE_QUESTIONS } from '../server/attest/inconclusive-questions.js';
@@ -195,6 +196,7 @@ function questionContracts(control: CatalogueControl): readonly Record<string, u
 }
 
 function answerPath(control: CatalogueControl): string {
+  if (RETIREMENTS[control.id] != null) return 'retired';
   if (control.measurability === 'attestation') return 'question-practice';
   if (beyondAnyInstall(control, registry, descriptors)) return 'question-setting';
   if (registry.get(control.id) != null) return 'measured';
@@ -232,6 +234,7 @@ const requirements = sorted(
           },
           evidence: {
             answer_path: answerPath(control),
+            ...(RETIREMENTS[control.id] != null ? { retirement: RETIREMENTS[control.id] } : {}),
             declared_class: control.measurability,
             evaluator_status: control.evaluatorStatus,
             collector: control.collector ?? null,
@@ -316,9 +319,15 @@ const content = {
   counts: {
     pillars: catalogue.pillars.length,
     catalogue_entries: requirements.length,
-    scored_units: catalogue.recorded.scoredUnits ?? null,
+    catalogue_units: catalogue.recorded.scoredUnits ?? null,
+    scored_units: new Set(
+      catalogue.controls
+        .filter((control) => RETIREMENTS[control.id] == null)
+        .map((control) => control.aliasGroup ?? control.id)
+    ).size,
     alias_groups: catalogue.aliasGroups.size,
     measured: countWhere('measured'),
+    retired: countWhere('retired'),
     question_setting: countWhere('question-setting'),
     question_practice: countWhere('question-practice'),
     question_contracts: questions.length,

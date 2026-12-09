@@ -147,7 +147,7 @@ permissions, upgrades, scheduling, backup, recovery, rollback, and uninstall.
 
 <!-- catalogue-counts:start -->
 
-**165 scored controls** across 7 pillars and 31 principles, of which 117 are automatable.
+**165 distinct catalogue requirements** across 7 pillars and 31 principles, of which 116 are automatable.
 
 Every control declares where it came from, so the app can answer "is this the actual
 Well-Architected Framework?" without hedging:
@@ -158,10 +158,11 @@ Well-Architected Framework?" without hedging:
 | `security-guide` | 66 | A control from the Databricks security guidance that the WAF security pillar page formally delegates to. The pillar page itself documents only four practices and points elsewhere. |
 | `extension` | 5 | Authored by this project, not published Databricks guidance. Each carries a rationale and is labelled as an extension in the UI. |
 
-The table counts 184 catalogue entries against 165 scored controls. The difference is requirements that belong to more than one pillar — Delta history
+The table counts 184 catalogue entries against 165 distinct requirements. The difference is requirements that belong to more than one pillar — Delta history
  retention is both a cost concern and a recovery concern — which appear in each and are
  scored once, so overlap cannot inflate the total. The automatable figure above is counted
- the same way; over all 184 entries it is 136.
+ the same way; over all 184 entries it is 135. Retired requirements remain
+ in the catalogue for history and receive no score credit in new assessments.
 
 <!-- catalogue-counts:end -->
 
@@ -223,7 +224,7 @@ docs/design/            Customer experience and guidance authoring standards
 the [Databricks License](https://databricks.com/db-license-source). See [LICENSE.md](LICENSE.md) for
 details. Every included third-party package remains subject to its own licence.
 
-The complete production lockfile contains 516 third-party package/version pairs across every optional
+The complete production lockfile contains 526 third-party package/version pairs across every optional
 runtime platform. All are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md), and CI refuses a
 production dependency whose licence is absent or outside the reviewed allowlist.
 
@@ -233,7 +234,7 @@ production dependency whose licence is absent or outside the reviewed allowlist.
 
 | Licence | Resolved production packages |
 | --- | ---: |
-| MIT | 357 |
+| MIT | 367 |
 | Apache-2.0 | 100 |
 | ISC | 27 |
 | BSD-3-Clause | 15 |
@@ -252,6 +253,7 @@ production dependency whose licence is absent or outside the reviewed allowlist.
 | js-yaml | 5.4.1 | MIT | [npm](https://www.npmjs.com/package/js-yaml/v/5.4.1) |
 | lucide-react | 1.38.0 | ISC | [npm](https://www.npmjs.com/package/lucide-react/v/1.38.0) |
 | next-themes | 0.4.6 | MIT | [npm](https://www.npmjs.com/package/next-themes/v/0.4.6) |
+| pdfkit | 0.21.0 | MIT | [npm](https://www.npmjs.com/package/pdfkit/v/0.21.0) |
 | react | 19.2.8 | MIT | [npm](https://www.npmjs.com/package/react/v/19.2.8) |
 | react-dom | 19.2.8 | MIT | [npm](https://www.npmjs.com/package/react-dom/v/19.2.8) |
 | react-resizable-panels | 4.12.3 | MIT | [npm](https://www.npmjs.com/package/react-resizable-panels/v/4.12.3) |

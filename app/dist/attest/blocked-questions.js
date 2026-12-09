@@ -198,8 +198,8 @@ const BLOCKED_QUESTIONS = {
 		cadenceDays: QUARTERLY
 	},
 	"SCP-04-02": {
-		question: "Is audit log delivery configured at the account and currently enabled?",
-		evidence: "Account console → Settings → Log delivery, the configuration with type AUDIT_LOGS. This is the copy of the audit trail that survives outside Databricks, which is the one an investigation needs.",
+		question: "For the required external AWS audit archive, is an AUDIT_LOGS delivery configuration enabled?",
+		evidence: "AWS account admin: run databricks account log-delivery list --profile <account-profile> and check log_type AUDIT_LOGS with status ENABLED. Use account-level authentication. Enabled configuration does not prove delivery health or account-wide coverage; check delivery status and workspace filters separately. Databricks recommends system.access.audit for audit access. Answer not-applicable with a rationale when no external S3 archive is required and this control has no measured verdict. An answer cannot override an imported failure.",
 		cadenceDays: QUARTERLY
 	},
 	"SCP-02-10": {
@@ -220,11 +220,6 @@ const BLOCKED_QUESTIONS = {
 	"SCP-04-20": {
 		question: "Is automatic cluster update enabled, so compute images get security patches without anyone scheduling it?",
 		evidence: "Settings → Compute → Automatic cluster update. Report the setting, and note the maintenance window if one is set.",
-		cadenceDays: QUARTERLY
-	},
-	"SCP-04-21": {
-		question: "Is the account set to disable legacy features for newly created workspaces?",
-		evidence: "Account console → Settings → the legacy features setting. It governs workspaces created from now on, so answering met says nothing about the workspaces you already have.",
 		cadenceDays: QUARTERLY
 	},
 	"SCP-05-11": {

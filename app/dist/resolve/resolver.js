@@ -75,6 +75,7 @@ function resolveControl(spec, signals, resolver, attested, context = {}) {
 		outcome,
 		coverage: coverageOf(resolution.evidence),
 		evidence: resolution.evidence,
+		...resolution.retirement != null ? { retirement: resolution.retirement } : {},
 		...unmeasured != null ? { unmeasured } : {},
 		...reason != null ? { outcomeReason: reason } : {},
 		...remedyWhenUnmeasured(refused, unmeasured, resolution.remedy) ?? {},

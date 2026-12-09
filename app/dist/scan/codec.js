@@ -31,7 +31,8 @@ const READABLE = /* @__PURE__ */ new Set([
 	2,
 	3,
 	4,
-	5
+	5,
+	6
 ]);
 var UnreadableScanError = class extends Error {
 	constructor(id, why) {
@@ -49,7 +50,7 @@ var UnreadableScanError = class extends Error {
 function encodeScan(scan) {
 	const signals = scan.signals.map(({ value: _dropped, ...rest }) => rest);
 	const file = {
-		codecVersion: 5,
+		codecVersion: 6,
 		scan: {
 			...scan,
 			signals

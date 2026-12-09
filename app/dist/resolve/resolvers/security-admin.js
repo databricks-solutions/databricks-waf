@@ -1,9 +1,9 @@
 import { detailFrom, evidenceFrom, fromSignal, notApplicable, threshold, unmeasured } from "./helpers.js";
+import { RETIREMENTS } from "../retirement.js";
 //#region server/resolve/resolvers/security-admin.ts
 const LOG_DELIVERY = "rest:account:accounts.log-delivery";
 const ACCOUNT_IP_ACCESS_LISTS = "rest:account:accounts.{account_id}.ip-access-lists";
 const WORKSPACE_IP_ACCESS_LISTS = "rest:workspace:ip-access-lists";
-const DISABLE_LEGACY_FEATURES = "rest:account:accounts.settings.types.disable_legacy_features.names.default";
 const SECRET_SCOPES = "rest:workspace:secrets.scopes.list";
 const CLUSTERS = "rest:workspace:clusters.list";
 const TOKEN_PERMISSIONS = "rest:workspace:permissions.authorization.tokens";
@@ -25,7 +25,7 @@ const logDelivery = fromSignal(LOG_DELIVERY, ["SCP-04-02"], (inventory, context)
 	if (inventory.configs.length === 0) return {
 		outcome: "fail",
 		evidence: [evidenceFrom(context, LOG_DELIVERY, "No log delivery configurations are defined in this account", "At least one audit log delivery configuration is enabled")],
-		outcomeReason: "Without a log delivery configuration, audit events are only visible in the workspace UI for the limited retention window the platform provides. An enabled configuration writes them to your own storage, which is the copy an investigation can reach after a workspace is deleted or suspended."
+		outcomeReason: "No external audit-log delivery configuration exists in this AWS account. This does not establish whether system.access.audit is available or current. Databricks recommends that system table for audit access. Assess this export requirement only where an external S3 archive is required; review applicability before collecting external-delivery evidence. Applicability decisions cannot override a measured failure."
 	};
 	const auditEnabled = inventory.configs.filter((cfg) => cfg.logType === "AUDIT_LOGS" && cfg.status === "ENABLED");
 	const auditAny = inventory.configs.filter((cfg) => cfg.logType === "AUDIT_LOGS");
@@ -103,25 +103,20 @@ const workspaceIpAccessLists = fromSignal(WORKSPACE_IP_ACCESS_LISTS, ["SCP-03-05
 		outcomeReason: "Lists are configured but none is an enabled ALLOW list. A BLOCK list without an ALLOW list only restricts named ranges, leaving all other IPs unrestricted."
 	};
 });
-/**
-* SCP-04-21: disable legacy features for new workspaces (account-level setting).
-*
-* The shallow projection stores: `{ "disable_legacy_features": { "value": false }, "setting_name": "..." }`
-*/
-const disableLegacyFeatures = fromSignal(DISABLE_LEGACY_FEATURES, ["SCP-04-21"], (setting, context) => {
-	const value = asSub(setting.data, "disable_legacy_features")?.["value"];
-	const expected = "Legacy features are disabled for new workspaces by default";
-	if (value == null) return unmeasured("The disable_legacy_features setting did not carry a value field. The shallow projection preserves everything within two levels of the response.");
-	if (value === true) return {
-		outcome: "pass",
-		evidence: [evidenceFrom(context, DISABLE_LEGACY_FEATURES, "Legacy features are disabled for new workspaces", expected)]
-	};
-	return {
-		outcome: "fail",
-		evidence: [evidenceFrom(context, DISABLE_LEGACY_FEATURES, "Legacy features are not disabled for new workspaces", expected)],
-		outcomeReason: "New workspaces created in this account will have legacy features enabled. Legacy features include DBFS root access and legacy cluster access modes, which bypass Unity Catalog governance."
-	};
-});
+/** Retired by the current methodology; old imported values remain historical evidence only. */
+const disableLegacyFeatures = {
+	controls: ["SCP-04-21"],
+	requires: [],
+	resolve() {
+		const retirement = RETIREMENTS["SCP-04-21"];
+		return {
+			outcome: "not-applicable",
+			evidence: [],
+			retirement,
+			outcomeReason: `${retirement.reason} Source: ${retirement.source}`
+		};
+	}
+};
 /**
 * SCP-02-01: credentials held in secret scopes rather than in notebooks.
 *

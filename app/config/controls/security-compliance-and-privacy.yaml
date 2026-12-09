@@ -818,29 +818,36 @@ principles:
             command belongs to whoever ran it, so run it as the identity the workload uses rather
             than as yourself.
       - id: SCP-04-02
-        title: Log delivery configurations
+        title: External AWS audit log delivery configuration
         provenance: security-guide
-        source_anchor: https://docs.databricks.com/administration-guide/account-settings/audit-logs.html#configure-audit-log-delivery
+        source_anchor: https://docs.databricks.com/aws/en/admin/account-settings/audit-log-delivery
         source_ref: GOV-3
         measurability: rest-api
         severity: high
         evaluator_status: implemented
         clouds:
           - aws
-          - azure
         collector: rest:account:accounts.log-delivery
         criteria: >-
-          Check account log-delivery configuration and look for audit log config with log_type set
-          as "AUDIT_LOGS" and status set as "ENABLED"
+          For AWS assessments requiring an external S3 archive, check the account log-delivery
+          configuration for log_type AUDIT_LOGS and status ENABLED. Enabled configuration alone does
+          not establish delivery health or account-wide coverage. Review applicability before
+          collecting external-export evidence; a not-applicable decision cannot override a measured
+          failure or partial result.
         remediation:
-          summary: Configure Databricks audit log delivery (or see GOV-34)
-          doc_url: https://docs.databricks.com/administration-guide/account-settings/audit-logs.html#configure-audit-log-delivery
+          summary: >-
+            Verify the external archive requirement, then configure AWS account-level delivery if
+            needed.
+          doc_url: https://docs.databricks.com/aws/en/admin/account-settings/audit-log-delivery
           by_hand: >-
-            In the Account Console, open Settings then Log delivery. Create a new configuration, set
-            Log type to AUDIT_LOGS, choose an output format (JSON recommended), and point it to an
-            S3 bucket or ADLS Gen2 container you own. Enable the configuration after saving it.
-            Verify that log files arrive in the target storage within an hour of the first user
-            activity following the save.
+            Databricks recommends system.access.audit for audit access. When an external S3 archive
+            is required, use an AWS account-admin profile with databricks account log-delivery list
+            --profile <account-profile>, or the Account API. Setup requires an S3 storage
+            configuration and an IAM-role credentials configuration. Create AUDIT_LOGS delivery with
+            JSON output; leave workspace_ids_filter empty to include account-level events and future
+            workspaces. Inspect log_delivery_status and verify recent S3 objects separately. The
+            Settings then Log delivery console workflow applies to GCP, not this AWS API check.
+            Azure diagnostic settings use a separate cloud surface.
       - id: SCP-04-03
         title: Long-running clusters
         provenance: security-guide
@@ -1361,27 +1368,27 @@ principles:
         provenance: security-guide
         source_anchor: https://docs.databricks.com/aws/en/admin/account-settings/legacy-features
         source_ref: GOV-37
-        measurability: rest-api
-        severity: high
         evaluator_status: implemented
         clouds:
           - aws
           - azure
           - gcp
-        collector: rest:account:accounts.settings.types.disable_legacy_features.names.default
-        criteria: Check if disable_legacy_features account setting is enabled
+        measurability: derived
+        severity: high
+        criteria: >-
+          Retired effective 2026-10-08: Databricks provisions all new workspaces without legacy
+          features. The current methodology excludes this deprecated account-setting check from
+          scoring. Existing workspaces require their own checks; historical findings retain their
+          original outcomes.
         remediation:
-          summary: >-
-            Enable the disable legacy features account setting to prevent new workspaces from
-            accessing DBFS root, Hive Metastore, no-isolation shared clusters, and pre-13.3 LTS
-            runtimes
+          summary: Retired account-setting check; review legacy features in existing workspaces separately.
           doc_url: https://docs.databricks.com/aws/en/admin/account-settings/legacy-features
           by_hand: >-
-            In the Account Console, open Settings then Default workspace settings and enable Disable
-            legacy features. New workspaces created after this point will not have access to DBFS
-            root, the Hive Metastore, no-isolation shared clusters, or runtimes older than 13.3 LTS.
-            Existing workspaces are not changed by this setting; use the per-workspace
-            disable_legacy_dbfs setting for those.
+            No account-toggle change is required. Since October 8, 2026, Databricks provisions all
+            new workspaces without legacy features and locks the deprecated setting on. Review
+            existing workspaces for DBFS root and mounts, Hive metastore, no-isolation shared
+            compute, and old runtimes. This current guidance does not change the outcome of a
+            historical assessment.
       - id: SCP-04-22
         title: Jobs run as service principal
         provenance: security-guide

@@ -13,6 +13,11 @@ const EXPIRING_WITHIN_DAYS = 30;
 * false for the other four.
 */
 function confidenceOf(finding, circumstances = {}) {
+	if (finding.outcome === "not-applicable" && finding.retirement != null) return {
+		standing: "none",
+		because: `Methodology retirement effective ${finding.retirement.effectiveDate}; no tenant setting was measured. Source: ${finding.retirement.source}`,
+		limitations: []
+	};
 	if (finding.outcome === "unmeasurable") return {
 		standing: "none",
 		because: "Nothing was established, so there is no confidence to report.",

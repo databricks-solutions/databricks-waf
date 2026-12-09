@@ -1,5 +1,6 @@
 import { spanBetween } from "../catalogue/changelog.js";
 import { driftBetween } from "../catalogue/methodology.js";
+import { RETIREMENTS } from "../resolve/retirement.js";
 import { CREDIT, SEVERITY_WEIGHT } from "../score/score.js";
 import { PUBLIC_METHODOLOGY } from "../methodology/identity.js";
 import { METHODOLOGY } from "../scan/identity.js";
@@ -127,7 +128,7 @@ function registerMethodologyRoutes(app, options) {
 				severityWeight: SEVERITY_WEIGHT,
 				credit: CREDIT
 			},
-			...recorded.scoredUnits != null ? { scoredUnits: recorded.scoredUnits } : {},
+			scoredUnits: new Set(catalogue.controls.filter((control) => RETIREMENTS[control.id] == null).map((control) => control.aliasGroup ?? control.id)).size,
 			requirements: [...recorded.shapes.values()].sort((a, b) => a.id.localeCompare(b.id)).map((shape) => requirementOf(shape, drifted.get(shape.id))),
 			missing: drift.missing,
 			unrecorded: drift.unrecorded,

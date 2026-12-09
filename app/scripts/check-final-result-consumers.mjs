@@ -40,7 +40,12 @@ requireText('client/src/pages/OverviewPage.tsx', 'useResultHistory');
 requireText('client/src/pages/PillarsPage.tsx', 'useResultHistory');
 requireText('client/src/pages/ReportPage.tsx', 'useResult(');
 requireText('client/src/components/ChangeSummary.tsx', 'useResultChanges');
-requireText('client/src/components/ExportMenu.tsx', '/api/results/${resultId}/export.csv');
+requireText('client/src/components/ExportMenu.tsx', '/api/results/${encodeURIComponent(resultId)}');
+for (const format of ['csv', 'json', 'pdf']) {
+  requireText('client/src/components/ExportMenu.tsx', '${result}/export.' + format);
+  requireText('server/api/routes.ts', `app.get('/api/results/:id/export.${format}'`);
+}
+requireText('client/src/pages/ReportPage.tsx', '/api/results/${encodeURIComponent(resultId)}/export.pdf');
 requireText('client/src/components/shell/provenance.ts', "'Published report'");
 forbid(
   'client/src/components/shell/provenance.ts',

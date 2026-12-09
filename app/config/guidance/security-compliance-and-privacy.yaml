@@ -3366,96 +3366,87 @@ entries:
         A new integration that asks for a PAT, a token appearing with no owner in the comment, or
         the workspace ceiling changing. Failing those, monthly — tokens age on their own.
 
-  # Log delivery configurations
-  # Q: Is audit log delivery configured at the account and currently enabled?
-  # rest-api: log_delivery_configurations[].log_type and .status. Look for AUDIT_LOGS + ENABLED.
-  # Empty list is not "logs are not arriving" — that is SCP-04-18.
+  # AWS external audit log delivery, separate from audit-system-table availability.
   SCP-04-02:
     status: authored
-    last_reviewed: '2026-08-18'
+    last_reviewed: '2026-12-08'
     owner_role: Account admin
     means: >-
-      The account has a log-delivery configuration whose log_type is AUDIT_LOGS and whose status
-      is ENABLED, so a copy of the audit trail is written to storage you hold.
+      For AWS assessments that require an external S3 archive, an account log-delivery
+      configuration has log_type AUDIT_LOGS and status ENABLED. The evaluator checks
+      those fields. It does not establish successful delivery or account-wide coverage.
     matters: >-
-      system.access.audit is retained for a platform window. An investigation that starts after
-      that window has nothing to read unless a copy was delivered outside.
+      Databricks recommends system.access.audit for audit access and discourages unnecessary
+      export of sensitive audit data. An external archive serves a separate retention or
+      integration requirement; its absence does not establish that audit logging is unavailable.
     good:
-      - A configuration exists with log_type AUDIT_LOGS and status ENABLED, not DISABLED or stale.
-      - The destination is a bucket you can still read, and new files have arrived recently.
-      - Workspace filters, if set, include every workspace an investigation would ask about.
-      - Someone other than the person who created the configuration can find it.
+      - The organisation has an explicit requirement for an external S3 archive.
+      - An AUDIT_LOGS configuration has status ENABLED.
+      - An administrator separately checks successful delivery and recent destination objects.
+      - Account-wide delivery has no workspace_ids_filter; a workspace filter excludes account-level events and future workspaces.
     examples:
       strong: >-
-        One ENABLED AUDIT_LOGS configuration covers the account. The destination bucket shows
-        new JSON for each workspace_id, including workspaceId=0 for account events, and a
-        scheduled check pages if a day arrives with no file.
+        The external-archive requirement has an owner. An enabled AUDIT_LOGS configuration
+        has no workspace filter, and the administrator verifies recent S3 objects including
+        workspaceId=0 for account events. The evaluator establishes enabled configuration only.
       partial: >-
-        An AUDIT_LOGS configuration exists and is ENABLED, but workspace_ids_filter names only
-        the first two workspaces, so the ones created later have no delivered copy.
+        The configuration is enabled, but its workspace filter covers only two workspaces.
+        That can pass the enabled-configuration check without proving account-wide delivery.
       weak: >-
-        The log-delivery list is empty, or the only AUDIT_LOGS row has status DISABLED.
+        An external archive is required, but the list is empty or all AUDIT_LOGS configurations
+        are disabled. Audit-system-table availability still requires its own evidence.
     verify:
       - how: cli
-        where: databricks log-delivery list
-        expect: >-
-          At least one row with log_type AUDIT_LOGS and status ENABLED
+        where: databricks account log-delivery list --profile <account-profile>
+        expect: A configuration with log_type AUDIT_LOGS and status ENABLED
         caveat: >-
-          This field pair is the configuration, not the arrival of events. A disabled or missing
-          row does not say whether system.access.audit is current — that is a different control.
-          GCP is not in this collector's clouds.
-      - how: ui
-        where: Account console > Settings > Log delivery, the configuration whose type is AUDIT_LOGS
-        expect: Status enabled, and a destination you recognise
+          Use an AWS account-admin profile. Inspect log_delivery_status and workspace_ids_filter
+          separately. Enabled configuration is not proof of successful delivery. If an external
+          S3 archive is not required, review applicability before collecting this evidence.
+          A not-applicable answer or decision cannot override a measured failure.
       - how: by-hand
-        where: Open the destination bucket and look at the newest object's date
-        expect: A file from today or yesterday, not only the week the configuration was created
+        where: AWS Account API GET /api/2.0/accounts/{account_id}/log-delivery
+        expect: The required AUDIT_LOGS configuration, its status, workspace filter and delivery status
+        caveat: >-
+          AWS uses the account API or CLI for this workflow. The Settings > Log delivery console
+          workflow belongs to GCP. Azure diagnostic settings are a different cloud surface.
+      - how: by-hand
+        where: The destination S3 bucket and delivery prefix
+        expect: Recent JSON objects for the required workspaces and workspaceId=0 for account-level delivery
     pitfalls:
-      - >-
-        Creating the configuration and never checking the bucket. Status ENABLED is the stored
-        value; it is not a file on disk.
-      - >-
-        Filtering to a handful of workspace ids and reading the account as covered. Workspaces
-        created later are absent from that filter until someone adds them.
-      - >-
-        Pointing at system.access.audit as the delivered copy. The system table is a different
-        retention, and it is not this field.
+      - Treating an ENABLED configuration as evidence that delivery succeeded.
+      - Assuming a workspace filter includes account events or workspaces created later.
+      - Treating a missing external export as proof that system.access.audit is unavailable.
+      - Exporting sensitive audit data without a documented requirement and destination access controls.
     partial_when: >-
-      An ENABLED AUDIT_LOGS configuration exists and the destination is missing some workspaces,
-      or the configuration is enabled and the bucket has gone quiet.
+      The external configuration exists but does not cover the required population or its
+      delivery status indicates a problem. The evaluator checks enabled configuration only;
+      retain separate evidence for scope and delivery health.
     references:
       - https://docs.databricks.com/aws/en/admin/account-settings/audit-log-delivery
+      - https://docs.databricks.com/aws/en/admin/account-settings-e2/audit-aws-call-api
+      - https://docs.databricks.com/aws/en/dev-tools/cli/reference/account-log-delivery-commands
       - https://docs.databricks.com/aws/en/admin/system-tables/audit-logs
     advice:
       start_from: >-
-        Create one account-level AUDIT_LOGS delivery with status ENABLED and no workspace filter,
-        then confirm a new object landed in the destination before you call it done.
+        Confirm the external-archive requirement first. Use system.access.audit for audit access.
+        Review applicability before collecting external-delivery evidence when no archive is required.
+        A not-applicable answer or decision cannot override a measured failure.
       depends_on:
-        - >-
-          A separate SIEM that already tails system.access.audit still wants this copy — the
-          system table's retention is not the same as a bucket you hold.
-        - >-
-          Azure diagnostic settings are a different surface; this collector is the account
-          log-delivery API and is listed for AWS and Azure only.
+        - AWS account-admin authentication and a documented external S3 archive requirement.
+        - An S3 storage configuration and a credentials configuration representing the delivery IAM role.
       path:
-        - >-
-          List log-delivery. If no row has log_type AUDIT_LOGS and status ENABLED, create one.
-        - >-
-          Wait for the first file, then confirm workspaceId=0 and at least one real workspace_id
-          both appear.
-        - >-
-          Remove or widen any workspace_ids_filter that predates workspaces you now run.
+        - List configurations through the AWS account API or account CLI.
+        - If required, create the S3 storage and IAM-role credentials configurations, then an AUDIT_LOGS delivery with JSON output.
+        - For account-wide events, leave workspace_ids_filter empty; inspect delivery status and verify recent S3 objects.
       costs:
-        - >-
-          Delivery is another IAM role, another bucket policy, and another bill for the objects.
-        - >-
-          A filter that seemed tidy on day one silently excludes every workspace created after it.
+        - S3 storage, retention management, IAM role and bucket-policy maintenance.
+        - Exported audit logs can contain sensitive data and require access controls.
       retain: >-
-        The log-delivery list showing AUDIT_LOGS / ENABLED, and a dated listing of the newest
-        object in the destination prefix.
+        The archive requirement, dated account API output, delivery status and a dated S3 object listing.
       revisit: >-
-        A new workspace (check the filter), a destination bucket policy change, or a day with no
-        new object. Failing those, quarterly.
+        A change to retention requirements, workspace scope, IAM policy or destination, or a failed delivery.
+        Otherwise review quarterly.
 
   # Long-running clusters
   # Q: Are any clusters running for weeks without a restart?
@@ -5114,101 +5105,72 @@ entries:
         A new workspace, a compliance-profile change that forces or unlocks the
         setting, or a window that was skipped. Failing those, quarterly.
 
-  # Disable legacy features for new workspaces
-  # rest-api: disable_legacy_features.value. Governs workspaces created from now on.
+  # Retired account-level toggle; retain the catalogue ID for historical assessments.
   SCP-04-21:
     status: authored
-    last_reviewed: '2026-08-18'
+    last_reviewed: '2026-12-08'
     owner_role: Account admin
     means: >-
-      disable_legacy_features.value is true at the account. The setting applies to
-      workspaces created after it is enabled. It does not change workspaces that already
-      exist.
+      This account-setting check is retired in the current methodology and excluded from scoring.
+      Since October 8, 2026, Databricks provisions all new workspaces in all accounts without
+      legacy features. The deprecated setting is enabled and locked. No tenant-setting read
+      or customer answer is required, and the retirement earns no pass credit.
     matters: >-
-      A new workspace created with the default can still reach DBFS root, the Hive
-      metastore, no-isolation shared clusters, and pre-13.3 LTS runtimes. Those are the
-      paths the rest of this principle spends its time closing.
+      Asking administrators to change a retired setting sends them to an unavailable action.
+      The platform rule applies to new workspaces. Existing workspaces and their workflows
+      remain unchanged and need separate assessment.
     good:
-      - value is true, not false.
-      - Existing workspaces are reviewed on their own controls — this field is not a statement about them.
-      - People who create workspaces know the setting is on, so they do not file the first-day Hive ticket as an outage.
-      - Where HIPAA or PCI-DSS regulated data will be processed, the compliance security profile is a separate enablement on the workspace, documented on those standard pages.
+      - New assessments show this entry as not applicable with the documented retirement reason.
+      - Existing workspaces retain separate checks for DBFS, Hive metastore, compute access modes and runtime versions.
+      - Historical assessments retain their original methodology, outcome and evidence.
     examples:
       strong: >-
-        value is true. The last three workspaces were created after it, and none of them
-        offered DBFS root or a no-isolation cluster. Older workspaces are tracked on
-        their own findings.
+        The current assessment excludes this retired toggle. The account administrator separately
+        reviews legacy features in workspaces created before the platform change.
       partial: >-
-        value is true, and two workspaces created last year still have Hive and DBFS
-        root because the setting does not reach back.
+        New workspaces use the platform defaults, while an existing workspace still depends on
+        Hive metastore. This retired row does not settle that workspace's controls.
       weak: >-
-        value is false, which is the collector's fixture. New workspaces still arrive
-        with the legacy paths available.
+        An old false setting value or a missing console toggle is treated as a current failure,
+        or the platform rule is used to claim that existing workspaces have migrated.
     verify:
-      - how: cli
-        where: databricks account settings disable-legacy-features get
-        expect: >-
-          disable_legacy_features.value is true
+      - how: by-hand
+        where: https://docs.databricks.com/aws/en/admin/account-settings/legacy-features
+        expect: Deprecation effective October 8, 2026, with the setting enabled and locked
         caveat: >-
-          Report the value. A true does not mean existing workspaces have lost Hive or
-          DBFS root. A false does not mean those workspaces are using them. HIPAA and
-          PCI-DSS pages require the compliance security profile for regulated data;
-          this flag is not that profile.
-      - how: ui
-        where: Account console > Settings > Disable legacy features
-        expect: The setting on
+          This is a documented platform rule, not a measurement of the customer's account.
+          The December 2025 release notes also state that accounts created after December 18,
+          2025 lack legacy features. Account age is not needed for the current new-workspace rule.
+      - how: by-hand
+        where: https://docs.databricks.com/aws/en/data-governance/unity-catalog/upgrade/uc-only-migration
+        expect: Existing workspaces and their workflows are not impacted by the new-workspace rule
     pitfalls:
-      - >-
-        Setting value true and closing the Hive findings on old workspaces. They are
-        unchanged.
-      - >-
-        Pointing at this flag as the HIPAA or PCI-DSS control. Those pages name the
-        compliance security profile, which is a different setting and is not reversible
-        once regulated data has been processed.
-      - >-
-        Creating a workspace "just to test" before the flag is on, then keeping it.
+      - Asking a customer to enable or change the deprecated account toggle.
+      - Converting a missing setting response into a measured pass.
+      - Applying the platform default retroactively to existing workspaces or historical assessments.
     partial_when: >-
-      value is true and the workspaces you actually run were created before it, so the
-      account default is right and the estate still has the legacy paths.
+      This retired entry has no partial outcome. Assess remaining legacy dependencies through
+      the applicable workspace controls.
     references:
       - https://docs.databricks.com/aws/en/admin/account-settings/legacy-features
-      - https://docs.databricks.com/aws/en/security/privacy/hipaa
-      - https://docs.databricks.com/aws/en/security/privacy/pci
+      - https://docs.databricks.com/aws/en/data-governance/unity-catalog/upgrade/uc-only-migration
+      - https://docs.databricks.com/aws/en/release-notes/product/2025/december
     advice:
       start_from: >-
-        Set disable_legacy_features.value to true before the next workspace is created.
-        Then close Hive, DBFS root and no-isolation on the workspaces you already have,
-        using those controls, not this one.
+        No account-toggle change is required. Inventory legacy dependencies in existing workspaces.
       depends_on:
-        - >-
-          A workspace that must process HIPAA or PCI-DSS regulated data also needs the
-          compliance security profile on that workspace — this account flag is not a
-          substitute.
-        - >-
-          A training workspace that still teaches Hive is created only if you accept
-          that it will not get the legacy paths once the flag is on.
+        - An inventory of existing workspaces and owners of their legacy workloads.
+        - Separate workspace controls for storage, Hive metastore, compute access modes and runtimes.
       path:
-        - >-
-          Read the value. false is the first change, and it is cheap.
-        - >-
-          Tell whoever creates workspaces, then flip it.
-        - >-
-          Open the SCP-04-05, SCP-04-07 and related findings on the workspaces that
-          predate it — they did not move.
+        - Record the documented retirement and its October 8, 2026 effective date.
+        - Review existing workspaces for DBFS root and mounts, Hive metastore, no-isolation shared compute and runtimes before 13.3 LTS.
+        - Track migration work against those workspace controls rather than this retired account setting.
       costs:
-        - >-
-          The first CREATE TABLE that expected Hive will fail in a new workspace, which
-          is the point and also a support ticket if nobody was told.
-        - >-
-          The flag does not migrate anything. The cost of the estate you already have
-          sits on the other rows.
+        - Existing-workspace migrations can require changes to storage paths, permissions and workloads.
       retain: >-
-        The dated get output showing value true, and the creation dates of workspaces
-        that predate it.
+        The methodology version and official retirement reference, plus separate evidence for existing workspaces.
       revisit: >-
-        A new workspace (confirm it was created after the flag), a request to process
-        HIPAA or PCI-DSS data (that is the profile, not this flag), or an old workspace
-        being rebuilt. Failing those, when you next create a workspace.
+        A change to official platform guidance or an existing-workspace migration. No recurring toggle attestation.
 
   # Jobs run as service principal
   # system-table: run_as_user_name classified as email (user), UUID (service principal) or unknown.

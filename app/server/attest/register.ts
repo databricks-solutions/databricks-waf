@@ -7,12 +7,14 @@
 
 import { randomUUID } from 'node:crypto';
 import {
+  InvalidAttestationError,
   cadenceDaysFor,
   reviewDateFrom,
   type Attestation,
   type AttestationDraft,
 } from './attestation.js';
 import type { AttestationStore } from './store.js';
+import { RETIREMENTS } from '../resolve/retirement.js';
 import type { Severity } from '../resolve/finding.js';
 
 export interface RegisterOptions {
@@ -29,6 +31,9 @@ export interface RegisterOptions {
 }
 
 export async function registerAttestation(options: RegisterOptions): Promise<Attestation> {
+  if (RETIREMENTS[options.draft.controlId] != null) {
+    throw new InvalidAttestationError('This account-setting requirement is retired and accepts no new answers.');
+  }
   const now = options.now ?? new Date();
   const cadence = cadenceDaysFor(options.severity, options.cadenceDays);
 

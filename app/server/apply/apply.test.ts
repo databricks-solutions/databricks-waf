@@ -18,7 +18,9 @@ function finding(outcome: Outcome, controlId?: string, severity: Severity = 'med
     severity,
     outcome,
     coverage: { mode: 'complete' },
-    evidence: [{ signal: 'sql:cost.tags', observed: '4 of 4', coverage: { mode: 'complete' }, collectedAt: new Date(0) }],
+    evidence: [
+      { signal: 'sql:cost.tags', observed: '4 of 4', coverage: { mode: 'complete' }, collectedAt: new Date(0) },
+    ],
   };
 }
 
@@ -181,12 +183,7 @@ describe('applying applicability decisions', () => {
   });
 
   it('handles a mix across many findings, keeping the exposure per decision', () => {
-    const findings = [
-      finding('pass', 'A'),
-      finding('fail', 'B'),
-      finding('pass', 'C'),
-      finding('unmeasurable', 'D'),
-    ];
+    const findings = [finding('pass', 'A'), finding('fail', 'B'), finding('pass', 'C'), finding('unmeasurable', 'D')];
     const applied = applyDecisions(
       findings,
       from([
@@ -205,5 +202,24 @@ describe('applying applicability decisions', () => {
     ]);
     expect(applied.excluded.map((e) => e.controlId)).toEqual(['A', 'C']);
     expect(applied.lapsed.map((l) => l.controlId)).toEqual(['B']);
+  });
+});
+
+describe('documented methodology retirements', () => {
+  it.each(['disabled', 'not-applicable'] as const)('preserves retirement over an old %s decision', (lever) => {
+    const retired: Finding = {
+      ...finding('not-applicable', 'SCP-04-21'),
+      evidence: [],
+      retirement: {
+        effectiveDate: '2026-10-08',
+        source: 'https://docs.databricks.com/aws/en/admin/account-settings/legacy-features',
+        reason: 'Retired',
+      },
+      outcomeReason: 'The documented methodology retirement',
+    };
+    const applied = applyDecisions([retired], from([decision(retired.controlId, lever)]), NOW);
+    expect(applied.findings[0]).toBe(retired);
+    expect(applied.excluded).toEqual([]);
+    expect(applied.lapsed).toEqual([]);
   });
 });

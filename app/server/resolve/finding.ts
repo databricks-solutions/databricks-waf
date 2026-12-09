@@ -10,6 +10,7 @@ import type { Coverage, Reach } from '../collect/signal.js';
 import type { ExecutionMode } from '../collect/credentials.js';
 import type { Provenance } from '../collect/provenance.js';
 import type { SignalId } from '../collect/signal.js';
+import type { Retirement } from './retirement.js';
 import type { Remedy } from './remedy.js';
 import type { EvidenceClass } from './evidence-class.js';
 import type { EstateObjectKind } from './locate.js';
@@ -152,6 +153,8 @@ export interface LocatedItem {
 }
 
 export interface Finding {
+  /** Present only when this finding's methodology retired the requirement; never backfilled on history. */
+  readonly retirement?: Retirement;
   readonly controlId: string;
   readonly pillarId: string;
   readonly principleId: string;

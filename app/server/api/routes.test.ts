@@ -49,6 +49,7 @@ import type {
   AttestationsPayload,
   FinalResultHistoryPayload,
   ReadinessPayload,
+  RunExportsPayload,
   ScanPayload,
   ScanSummaryPayload,
 } from '../../shared/api/contract.js';
@@ -438,6 +439,7 @@ describe('the final assessment customer boundary', () => {
 
     for (const path of [
       '/api/results/result-1/export.json',
+      '/api/results/result-1/export.pdf',
       '/api/results/result-1/exports',
       '/api/results/result-1/changes',
     ]) {
@@ -454,28 +456,31 @@ describe('the final assessment customer boundary', () => {
     const knownEmpty = await startApp({ reviews: new InMemoryReviewStore({ pillars: MEASURED }) });
     const unreadable = await startApp({ reviews: new UnreadableResultStore({ pillars: MEASURED }) });
 
-    const missing = await fetch(`${knownEmpty}/api/results/result-1/export.json`);
-    expect(missing.status).toBe(404);
-    await expect(missing.json()).resolves.toMatchObject({
-      error: 'unknown-result',
-      eligibility: { eligible: false, state: 'unknown' },
-    });
+    for (const format of ['json', 'pdf']) {
+      const missing = await fetch(`${knownEmpty}/api/results/result-1/export.${format}`);
+      expect(missing.status).toBe(404);
+      await expect(missing.json()).resolves.toMatchObject({
+        error: 'unknown-result',
+        eligibility: { eligible: false, state: 'unknown' },
+      });
 
-    const failed = await fetch(`${unreadable}/api/results/result-1/export.json`);
-    expect(failed.status).toBe(503);
-    await expect(failed.json()).resolves.toMatchObject({
-      error: 'result-unreadable',
-      eligibility: {
-        eligible: false,
-        state: 'unreadable',
-        reason: { action: 'Restore the database connection and retry this exact request.' },
-      },
-    });
+      const failed = await fetch(`${unreadable}/api/results/result-1/export.${format}`);
+      expect(failed.status).toBe(503);
+      await expect(failed.json()).resolves.toMatchObject({
+        error: 'result-unreadable',
+        eligibility: {
+          eligible: false,
+          state: 'unreadable',
+          reason: { action: 'Restore the database connection and retry this exact request.' },
+        },
+      });
+    }
   });
 
   it('serves and exports the frozen result while excluding an unfinished run from result history', async () => {
     const scans = new InMemoryScanStore();
     const attestations = new InMemoryAttestationStore();
+    const decisions = new InMemoryDecisionStore();
     const reviews = new InMemoryReviewStore({
       pillars: ALL_PILLARS,
       projection: {
@@ -484,7 +489,7 @@ describe('the final assessment customer boundary', () => {
         attestation: (id, scope) => attestations.get(id, scope),
       },
     });
-    const url = await startApp({ scans, attestations, reviews, measuredPillars: ALL_PILLARS });
+    const url = await startApp({ scans, attestations, decisions, reviews, measuredPillars: ALL_PILLARS });
     const started = await post('/api/scan', { 'x-forwarded-access-token': 'token' }, url);
     const runId = String(started.body.id);
     const collected = await scans.get(runId);
@@ -587,6 +592,39 @@ describe('the final assessment customer boundary', () => {
       frozen.outcome.findings.map((one) => one.finding.controlId)
     );
     expect(exported.score.overall).not.toBe(99);
+
+    // Include a decision so the file listing cannot accidentally omit part of the downloaded PDF.
+    await decisions.record({
+      id: 'pdf-decision',
+      definitionId: 'definition-final-result',
+      controlId: 'SCP-04-02',
+      disposition: 'reopened',
+      reason: 'Synthetic governance record for the export checksum regression.',
+      decidedBy: 'synthetic@example.test',
+      decidedAt: source.finishedAt,
+    });
+
+    const pdfResponse = await fetch(`${url}/api/results/${resultId}/export.pdf${scopeQuery}`);
+    expect(pdfResponse.status).toBe(200);
+    expect(pdfResponse.headers.get('content-type')).toContain('application/pdf');
+    expect(pdfResponse.headers.get('content-disposition')).toContain('.pdf');
+    expect(pdfResponse.headers.get('x-content-type-options')).toBe('nosniff');
+    const pdfBytes = Buffer.from(await pdfResponse.arrayBuffer());
+    expect(pdfBytes.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(pdfBytes.length).toBeGreaterThan(10_000);
+    expect(pdfResponse.headers.get('x-export-digest')).toBe(
+      `sha256:${createHash('sha256').update(pdfBytes).digest('hex')}`
+    );
+    const repeatedPdf = await fetch(`${url}/api/results/${resultId}/export.pdf${scopeQuery}`);
+    expect(Buffer.from(await repeatedPdf.arrayBuffer())).toEqual(pdfBytes);
+    const listed = (await (
+      await fetch(`${url}/api/results/${resultId}/exports${scopeQuery}`)
+    ).json()) as RunExportsPayload;
+    const listedPdf = listed.files.find((file) => file.format === 'pdf');
+    expect(listedPdf?.digest).toBe(pdfResponse.headers.get('x-export-digest'));
+    expect(listedPdf?.bytes).toBe(pdfBytes.length);
+    expect((await fetch(`${url}/api/results/${resultId}/export.pdf?definitionId=wrong-scope`)).status).toBe(404);
+    expect((await fetch(`${url}/api/results/${resultId}/export.pdf${scopeQuery}&variant=executive`)).status).toBe(400);
 
     let secondFinal: AssessmentReviewPayload = unfinishedReview;
     for (const pillarId of ALL_PILLARS) {
@@ -2296,6 +2334,15 @@ describe('answering the requirements nothing can measure', () => {
     expect(answered?.attestation?.owner).toBe('platform-team@example.com');
   });
 
+  it('refuses a retired control through the ordinary answer endpoint without a store write', async () => {
+    const { url, store } = await withStore();
+    const { status, body } = await send(url, answer('SCP-04-21'), { 'x-forwarded-access-token': 'token' });
+    expect(status).toBe(400);
+    expect(body.error).toBe('invalid-attestation');
+    expect(String(body.message)).toContain('retired');
+    await expect(store.historyFor('SCP-04-21')).resolves.toEqual([]);
+  });
+
   it('refuses an answer with nothing behind it, naming what to add', async () => {
     const { url } = await withStore();
     const { status, body } = await send(
@@ -3901,19 +3948,26 @@ describe('where an assessment on one journey or the other takes answers', () => 
     expect(event?.target).toEqual({ kind: 'definition', id: 'd1' });
   });
 
-  it('asks before any run only about the pillars the assessment names', async () => {
-    const { url } = await withAssessment('guided', { pillars: ['cost-optimization'] });
+  it.each(['cost-optimization', 'security-compliance-and-privacy'])(
+    'asks before any run only about %s while excluding retired requirements',
+    async (pillarId) => {
+      const { url } = await withAssessment('guided', { pillars: [pillarId] });
 
-    const scoped = (await (
-      await fetch(`${url}/api/attestations?definitionId=d1`)
-    ).json()) as AttestationsPayload<string>;
-    const unscoped = (await (await fetch(`${url}/api/attestations`)).json()) as AttestationsPayload<string>;
+      const scoped = (await (
+        await fetch(`${url}/api/attestations?definitionId=d1`)
+      ).json()) as AttestationsPayload<string>;
+      const unscoped = (await (await fetch(`${url}/api/attestations`)).json()) as AttestationsPayload<string>;
 
-    expect(scoped.requirements.length).toBeGreaterThan(0);
-    expect(new Set(scoped.requirements.map((one) => one.pillarId))).toEqual(new Set(['cost-optimization']));
-    // The unscoped view names no assessment, so it is every pillar's, as it was.
-    expect(new Set(unscoped.requirements.map((one) => one.pillarId)).size).toBeGreaterThan(1);
-  });
+      expect(scoped.requirements.length).toBeGreaterThan(0);
+      expect(new Set(scoped.requirements.map((one) => one.pillarId))).toEqual(new Set([pillarId]));
+      expect(scoped.requirements.map((one) => one.controlId)).not.toContain('SCP-04-21');
+      if (pillarId === 'security-compliance-and-privacy') {
+        expect(scoped.requirements.map((one) => one.controlId)).toContain('SCP-04-02');
+      }
+      // The unscoped view names no assessment, so it is every pillar's, as it was.
+      expect(new Set(unscoped.requirements.map((one) => one.pillarId)).size).toBeGreaterThan(1);
+    }
+  );
 
   it('asks about every pillar for an assessment that names none, and for an id nothing holds', async () => {
     const { url } = await withAssessment('guided');
