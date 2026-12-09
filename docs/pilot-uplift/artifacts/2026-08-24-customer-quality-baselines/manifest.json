@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-08-28T09:58:24.378Z",
-  "browser": "Chrome/151.0.7922.175",
+  "generatedAt": "2026-12-09T00:22:58.060Z",
+  "browser": "Chrome/158.0.8127.108",
   "source": {
-    "files": 356,
-    "sha256": "ee493393c9a47176c8bd25a7e705cebbdf8e8096e4accbf577f6b5c51d0860ff"
+    "files": 362,
+    "sha256": "cec3b3821a65aa68f96b53dbf1f41ece9af5423cfcfc4d2230c5672c1c1fcc77"
   },
   "renders": 124,
   "images": [
@@ -18,8 +18,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-complete-desktop-light.png",
-      "bytes": 129341,
-      "sha256": "aa5179c3807d7e6a4d6f1c37f07263a8e7365d01f64372199a8c7779565a5027"
+      "bytes": 128963,
+      "sha256": "5f7f7f31b63da3122bd647a06457c53ec8dee34b7d8fd2a648321d20bbb558b0"
     },
     {
       "id": "dashboard-complete-desktop-dark",
@@ -31,8 +31,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-complete-desktop-dark.png",
-      "bytes": 131475,
-      "sha256": "589f755a543dfa728f553f0afd40d9ecba42cd8365627c2e9ac8386a5b89e06f"
+      "bytes": 130983,
+      "sha256": "c65ed1b6b6ebc33a4de2da2ebc28ba76bd829fb66de3bbe78a1083e4af89ee2f"
     },
     {
       "id": "dashboard-complete-laptop-light",
@@ -44,8 +44,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-complete-laptop-light.png",
-      "bytes": 110701,
-      "sha256": "285d2bcd3418f693c6e42be00a806b2f5436bb5f8e531fbfd2142531edd06fe7"
+      "bytes": 110625,
+      "sha256": "49c55ab4133deecf33a57f460b4a3a57ed857bda785d730e1bcbcd9dd42afc17"
     },
     {
       "id": "dashboard-complete-laptop-dark",
@@ -57,8 +57,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-complete-laptop-dark.png",
-      "bytes": 112379,
-      "sha256": "d7b988054662e797d506053d1a961e80376ae71de5ded67c66816bfa577d9223"
+      "bytes": 112204,
+      "sha256": "01cb667630ec076e87246771f3b312dd747a1f26f3acb313c107a45f6d0ad7ed"
     },
     {
       "id": "dashboard-sparse-desktop-light",
@@ -70,8 +70,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-sparse-desktop-light.png",
-      "bytes": 137564,
-      "sha256": "7f1495a89e7926fd26ec9947970b7d0e5701eb35e1894d6bfd98a8cda2917268"
+      "bytes": 137206,
+      "sha256": "d22046385efed6320a7ea98ff136d8a1f55c68885f85da3e30ac6f946ebf7011"
     },
     {
       "id": "dashboard-sparse-desktop-dark",
@@ -83,8 +83,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-sparse-desktop-dark.png",
-      "bytes": 139272,
-      "sha256": "9fcc752660cf1b98eec6f0f10725ff986c7d2667b02d034792aebbd5991baf7c"
+      "bytes": 138801,
+      "sha256": "d9dbfbdd6786b21945c280b7b5a3b8df47aa040743d0cc0d7190a04f20f67b4e"
     },
     {
       "id": "dashboard-sparse-laptop-light",
@@ -96,8 +96,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-sparse-laptop-light.png",
-      "bytes": 122376,
-      "sha256": "71b16022c9c644989eb03b3bffad924349309dd2678c1a1c2c1480bf903ea140"
+      "bytes": 122303,
+      "sha256": "349bca467338e5fa6614cd5e3e45ece12171644b4990729d92edfb37d6fb0dc7"
     },
     {
       "id": "dashboard-sparse-laptop-dark",
@@ -109,8 +109,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-sparse-laptop-dark.png",
-      "bytes": 124046,
-      "sha256": "bbe60e77f51efe93c8a602f4e89d1ca4df99d9e0845b8797e76b6ca843be9b94"
+      "bytes": 123866,
+      "sha256": "bf731beef22fc8f7437b89fcad4fb68ea972286f88408f5df635644b454a50c5"
     },
     {
       "id": "dashboard-empty-desktop-light",
@@ -122,8 +122,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-empty-desktop-light.png",
-      "bytes": 121973,
-      "sha256": "f7f04b683b70e06ed7c76b97dc466f5c104c66f8e255d16981fb2e05d04ac303"
+      "bytes": 121601,
+      "sha256": "ed3043a6316872b244c63e82f1ae7ef408e30d3c98a197f340fed4219999c166"
     },
     {
       "id": "dashboard-empty-desktop-dark",
@@ -135,8 +135,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-empty-desktop-dark.png",
-      "bytes": 123700,
-      "sha256": "66ff52c2a764913faa995ae421a622f21ca014cca78497434e3752ba4e2af803"
+      "bytes": 123187,
+      "sha256": "f1ee40b7abd68b9e80f90a7477adb51beb52fef376dedb4860cd7e6b2beb44aa"
     },
     {
       "id": "dashboard-empty-laptop-light",
@@ -148,8 +148,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-empty-laptop-light.png",
-      "bytes": 117445,
-      "sha256": "449d770e9775ead356689ba32b7bb9360e51112fbd739400809309d47f9e612e"
+      "bytes": 117359,
+      "sha256": "b2196843c73be496eed7e61b77bf1ae26852dea4e920e8010bcb3faee5d8f336"
     },
     {
       "id": "dashboard-empty-laptop-dark",
@@ -161,8 +161,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-empty-laptop-dark.png",
-      "bytes": 119476,
-      "sha256": "f8a50a47c3a888e07a5b10025f65dd7c41546c36bdcdc26aecf9ea70b823d776"
+      "bytes": 119293,
+      "sha256": "b40fee184b6e6eb62442afb2ee4d696870964aa8d47b171f0d93a719b184923a"
     },
     {
       "id": "dashboard-changed-desktop-light",
@@ -174,8 +174,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-changed-desktop-light.png",
-      "bytes": 129341,
-      "sha256": "aa5179c3807d7e6a4d6f1c37f07263a8e7365d01f64372199a8c7779565a5027"
+      "bytes": 128963,
+      "sha256": "5f7f7f31b63da3122bd647a06457c53ec8dee34b7d8fd2a648321d20bbb558b0"
     },
     {
       "id": "dashboard-changed-desktop-dark",
@@ -187,8 +187,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-changed-desktop-dark.png",
-      "bytes": 131475,
-      "sha256": "589f755a543dfa728f553f0afd40d9ecba42cd8365627c2e9ac8386a5b89e06f"
+      "bytes": 130983,
+      "sha256": "c65ed1b6b6ebc33a4de2da2ebc28ba76bd829fb66de3bbe78a1083e4af89ee2f"
     },
     {
       "id": "dashboard-changed-laptop-light",
@@ -200,8 +200,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-changed-laptop-light.png",
-      "bytes": 110749,
-      "sha256": "ac56d1008719fb83808e14cd9614d1733ad250d1fe8253bdbddd309cfba0979d"
+      "bytes": 110673,
+      "sha256": "cf9cf27250e86ede7ebad9e92df2d6cd26e796ba77529573ec6f426d0bf07b7c"
     },
     {
       "id": "dashboard-changed-laptop-dark",
@@ -213,8 +213,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-changed-laptop-dark.png",
-      "bytes": 112424,
-      "sha256": "d7358d28fa840b916fb35ef7559e81d579bc5c289ac1034b090bc04965e87708"
+      "bytes": 112248,
+      "sha256": "60201d50a2efe97e13f9bd3800bd0fb8642fd7851c281480cbf97bdc4c69e6d0"
     },
     {
       "id": "dashboard-automated-desktop-light",
@@ -226,8 +226,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-automated-desktop-light.png",
-      "bytes": 149155,
-      "sha256": "4feff59e90c944ab86300cf46b2f19b390af59111e3957e7a6adb37520f4066e"
+      "bytes": 149190,
+      "sha256": "3f0db9163e0473fc95bfb34ec92f7bff3f024c34653f7d640324fb3b2171c6ea"
     },
     {
       "id": "dashboard-automated-desktop-dark",
@@ -239,8 +239,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-desktop-dark.png",
-      "bytes": 151843,
-      "sha256": "3e25836dfa178a06200cd8121eaec30ffeee9159226c943615d3c8599e8f2a96"
+      "bytes": 151821,
+      "sha256": "dd7563b89d11009831c854eddfae727c6d62ee90a58773a1ea3022a27f769a5f"
     },
     {
       "id": "dashboard-automated-laptop-light",
@@ -252,8 +252,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-automated-laptop-light.png",
-      "bytes": 148991,
-      "sha256": "2317e2c2c54e32045ace4399db4889a98b66fdd5dcbeb8dccf01e738d629323f"
+      "bytes": 149028,
+      "sha256": "362592d237582efef95fff84421e4551f2c0fa967be71e825a1c0c40758b0c3c"
     },
     {
       "id": "dashboard-automated-laptop-dark",
@@ -265,8 +265,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-laptop-dark.png",
-      "bytes": 152307,
-      "sha256": "0a320c988f51e80477ba2cb5f72531ced5fd04bf1ff094b90277c3029a2b5a0d"
+      "bytes": 152284,
+      "sha256": "15da14a4d5fbf0b87af4414c6680a67653a872544b49506f83f34229443bd916"
     },
     {
       "id": "dashboard-automated-partial-desktop-light",
@@ -278,8 +278,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-automated-partial-desktop-light.png",
-      "bytes": 148011,
-      "sha256": "7704103719deb48e1350af1457cd456732c82a87b4f20b20f1c06748f0ce4a01"
+      "bytes": 148042,
+      "sha256": "0e9cef69240904020706100327b6dfe53509b952e7eb7a4fa585144e5d519f55"
     },
     {
       "id": "dashboard-automated-partial-desktop-dark",
@@ -291,8 +291,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-partial-desktop-dark.png",
-      "bytes": 150988,
-      "sha256": "348cc5cb5b8393d2606af642eeb0e548edd10793c60f12348f5e35f3374f6c89"
+      "bytes": 150962,
+      "sha256": "452be601a51abdd34a6aa0e0fedb3be430c97c975009934a0f9211352e4fa827"
     },
     {
       "id": "dashboard-automated-partial-laptop-light",
@@ -304,8 +304,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-automated-partial-laptop-light.png",
-      "bytes": 147894,
-      "sha256": "beed9873e5a581d876fbd031687c1284e44932aacf4ba6237bcb3548ef18243d"
+      "bytes": 147925,
+      "sha256": "55387931d641a835d96d68cc41daa43c4b5bb8c9587fc0909f6ff4c37e1ee846"
     },
     {
       "id": "dashboard-automated-partial-laptop-dark",
@@ -317,8 +317,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-partial-laptop-dark.png",
-      "bytes": 151376,
-      "sha256": "4a2d5966e1d50205c72a7681c0f399b3857acfdb07070a156372009787434b4e"
+      "bytes": 151341,
+      "sha256": "de9536ee42418cc3f1a68a828ed35c446cb1b685c64e0100f2052494222385a2"
     },
     {
       "id": "dashboard-automated-composite-desktop-light",
@@ -330,8 +330,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-automated-composite-desktop-light.png",
-      "bytes": 157667,
-      "sha256": "d66a0ac357a26ffad867e9a34d8499e1e1d4a8a645f0f6929497f2478f55cb31"
+      "bytes": 157680,
+      "sha256": "acc2ccaf714f1c638bdd3d6a22fcec70f764e892a97d6b0954cc1144afaaab2c"
     },
     {
       "id": "dashboard-automated-composite-desktop-dark",
@@ -343,8 +343,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-composite-desktop-dark.png",
-      "bytes": 160354,
-      "sha256": "15db90f282aef32bc749ae8452fca880763114ae73cc0cc5d80fdd9f2ba01c51"
+      "bytes": 160244,
+      "sha256": "4df5ea9c89a5636c25256ab9fbd2ea91d2374fedd3fb2b0305dd7f50c7dc3aec"
     },
     {
       "id": "dashboard-automated-composite-laptop-light",
@@ -356,8 +356,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-automated-composite-laptop-light.png",
-      "bytes": 147089,
-      "sha256": "2d8f65869e2363d3af0cbaa42cb1136584f666ee20c9bd51eaad56516b0f4518"
+      "bytes": 147128,
+      "sha256": "38d5c11343c89da071c4f9fd17168606697ad29e41d26f6bd0c1267ee51e2a47"
     },
     {
       "id": "dashboard-automated-composite-laptop-dark",
@@ -369,8 +369,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-composite-laptop-dark.png",
-      "bytes": 149872,
-      "sha256": "97426eab62e959307bd3fb6c7b8ab85c81e4d1b5187119d4a07fdd127d49ad18"
+      "bytes": 149851,
+      "sha256": "13410b61f580ee1db7545b27ac02444e7967d5eea134496d34167320a3ca0243"
     },
     {
       "id": "dashboard-automated-over-published-desktop-light",
@@ -382,8 +382,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/dashboard-automated-over-published-desktop-light.png",
-      "bytes": 162833,
-      "sha256": "dd7ee40ff78c900042d761f0a28e714bc92cd2efa3790b5a3ca99fc09b5e5e72"
+      "bytes": 162868,
+      "sha256": "3f3342531ab3dc6df63241de454612cec4d1940c4904e9c4801196fbc4fa43ee"
     },
     {
       "id": "dashboard-automated-over-published-desktop-dark",
@@ -395,8 +395,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-over-published-desktop-dark.png",
-      "bytes": 165700,
-      "sha256": "ecc29a603a802e7dbc20f2dd9a5c3f0e89683484f7873c5bee18ed80fb03cd75"
+      "bytes": 165680,
+      "sha256": "4f3ae8bdaed633813e84f433f273796bfe1d6c7eb91bb909286a2f2558a45f05"
     },
     {
       "id": "dashboard-automated-over-published-laptop-light",
@@ -408,8 +408,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/dashboard-automated-over-published-laptop-light.png",
-      "bytes": 150466,
-      "sha256": "7c57b5f86e902b7d383d19f2697c9e8e40d6221854b52f5a457ee09de745865b"
+      "bytes": 150501,
+      "sha256": "adb6aa1164dea8804a325bad1bb23b9b0a58fe7cdbc14bb042ea8a0fab8772d8"
     },
     {
       "id": "dashboard-automated-over-published-laptop-dark",
@@ -421,8 +421,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/dashboard-automated-over-published-laptop-dark.png",
-      "bytes": 153914,
-      "sha256": "619c9b987d292e314caaf1ecc76ac6cb05b98a95ab15860004ab96b69070fc63"
+      "bytes": 153891,
+      "sha256": "06e5549e416c0efd9501264101ee41dab3a2e2114b6cd13967ab49875a95ccd7"
     },
     {
       "id": "assess-loading-desktop-light",
@@ -434,8 +434,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-loading-desktop-light.png",
-      "bytes": 85268,
-      "sha256": "3dc86371a000923343b5c5d5b91e9b31c65cee58f90d29a9cc5c14c312b9d29d"
+      "bytes": 85290,
+      "sha256": "d39f429c832e16411abfd62ea562f8b598ddde354fbc7b122c42a70809267339"
     },
     {
       "id": "assess-loading-desktop-dark",
@@ -447,8 +447,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-loading-desktop-dark.png",
-      "bytes": 86219,
-      "sha256": "b6401f08ce96fa7bbe76d62a90b5e341e757363f98efe335893f28ef24f5cb6a"
+      "bytes": 86239,
+      "sha256": "4ddb98731402ee03d1f3f6f009b9dcf00d8b9b4cb1b1be31a9a06beb1b17a888"
     },
     {
       "id": "assess-loading-laptop-light",
@@ -460,8 +460,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-loading-laptop-light.png",
-      "bytes": 82546,
-      "sha256": "0b515577733931d3b57f0651018a4717f31d0a368c49e6c49f56374ec1ec82ee"
+      "bytes": 82570,
+      "sha256": "369273f995a2b363faa824a8b758c5ed4077e037e62ae2cb5e2e8d393cf54e0a"
     },
     {
       "id": "assess-loading-laptop-dark",
@@ -473,8 +473,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-loading-laptop-dark.png",
-      "bytes": 83576,
-      "sha256": "1ef4061d390942baad64c606f87efe15446e15aa0d1d352f70da63740ea2f326"
+      "bytes": 83596,
+      "sha256": "f9a850ad4ee495ceafccfeceb09c95b52054749f4ba64abf8a7b6dbeadb5ae24"
     },
     {
       "id": "assess-review-desktop-light",
@@ -486,8 +486,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-review-desktop-light.png",
-      "bytes": 145985,
-      "sha256": "3863e6097556e89f6ffe2435fcddb413c08ac042b50db26305e9980a3b3b5d32"
+      "bytes": 146009,
+      "sha256": "0741fbdc6dca25748151d5b708beaade3679f35d6a05bc81fdee64c5a4c2eee6"
     },
     {
       "id": "assess-review-desktop-dark",
@@ -499,8 +499,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-review-desktop-dark.png",
-      "bytes": 147831,
-      "sha256": "a928fee450dc16247bc0fcef91aaf9c708a96d91b59a854038b76c7c3b3516f5"
+      "bytes": 147853,
+      "sha256": "526b069fd1ddfaec9c7e9d9c612833e816a2ab80648663cc7a5973282224f4ca"
     },
     {
       "id": "assess-review-laptop-light",
@@ -512,8 +512,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-review-laptop-light.png",
-      "bytes": 136273,
-      "sha256": "443146491ab86d2e4f4a870421ab8bcb9a93bb93205564f28916b1b2d21e9838"
+      "bytes": 136297,
+      "sha256": "3d88102c2593539bc3c43c7516e8791613305306294a223471840c6b29002479"
     },
     {
       "id": "assess-review-laptop-dark",
@@ -525,8 +525,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-review-laptop-dark.png",
-      "bytes": 137845,
-      "sha256": "203f39c27ef281a229d8bb94ddc8b39e4c8fab7131418f3957c7122923802646"
+      "bytes": 137863,
+      "sha256": "b0e2dda56dab5256e903023b43da9cef6c15612d27d8b4fbb587c6f39dfeb458"
     },
     {
       "id": "assess-partial-desktop-light",
@@ -538,8 +538,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-partial-desktop-light.png",
-      "bytes": 94671,
-      "sha256": "47f026363cf1c113880aa33ebc68cb520ccd5f3fcab9c51b68da6d7d9dd81353"
+      "bytes": 94696,
+      "sha256": "488c67da17ab2c3d18defa55bb5cecc5b5bc8ff0b3490af0dc9a2cf9c595d4aa"
     },
     {
       "id": "assess-partial-desktop-dark",
@@ -551,8 +551,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-partial-desktop-dark.png",
-      "bytes": 96438,
-      "sha256": "b1c0d68e72070e6e2152abf5b46acd150d3223c5b8e27c14f601134e72c332fc"
+      "bytes": 96461,
+      "sha256": "5b414344b7312c9f8b4fd77002354074ba9d1414a29c5fa71129f7f1ada4e330"
     },
     {
       "id": "assess-partial-laptop-light",
@@ -564,8 +564,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-partial-laptop-light.png",
-      "bytes": 93124,
-      "sha256": "2e3b6b6d4ca6c190bdb378557a303fd49b825a0a19d2cadca1a2b95f42a9e5ff"
+      "bytes": 93146,
+      "sha256": "02c01427b535db4c5fa3ec5d0ac9e534e696410853187b54600d44a85cba53a6"
     },
     {
       "id": "assess-partial-laptop-dark",
@@ -577,8 +577,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-partial-laptop-dark.png",
-      "bytes": 94408,
-      "sha256": "97638caf0294ab9301c8190628a994720d155efac097a51290832af2fad1f79a"
+      "bytes": 94425,
+      "sha256": "1b440675715f9ca6e1f7df7152f99a69b82c2ee7ba7199980b4fdce3871c3994"
     },
     {
       "id": "assess-published-desktop-light",
@@ -590,8 +590,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-published-desktop-light.png",
-      "bytes": 98516,
-      "sha256": "926e6a91d009d0097d15ed11029816ae245465aa1ccf0b2d9e4f9a62b6931164"
+      "bytes": 98740,
+      "sha256": "463c7d19e5b0bee0609a3c654eaaf8a0eba3a3ce8ee44e958a9ec93307676cf9"
     },
     {
       "id": "assess-published-desktop-dark",
@@ -603,8 +603,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-published-desktop-dark.png",
-      "bytes": 99762,
-      "sha256": "9f814fece124377a5e7f668eab1998f8f8df7d6786ca88bbb5e84094b8a674ba"
+      "bytes": 99971,
+      "sha256": "6b7e3a554542c854d04d9d34acd033c774018e0810ab057d1159ab87b6bdd634"
     },
     {
       "id": "assess-published-laptop-light",
@@ -616,8 +616,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-published-laptop-light.png",
-      "bytes": 95293,
-      "sha256": "b59f3403449d8023bc7e40ea194e08630f2ad5c941faa3c7b4eea6918e28b7bb"
+      "bytes": 95668,
+      "sha256": "52e788c50f2db8916f4c0d0a38835eb52afd892c3a935ab7ea7fb1747da8e35f"
     },
     {
       "id": "assess-published-laptop-dark",
@@ -629,8 +629,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-published-laptop-dark.png",
-      "bytes": 96467,
-      "sha256": "09450fa9674fd67b2705baf8567da887742bf79442fd3504505d9b768ebdac00"
+      "bytes": 96901,
+      "sha256": "8521eeb5f22103482e60c5c7e4b62dba76e97d3cd9905dcc2af6e298b61228cc"
     },
     {
       "id": "assess-empty-desktop-light",
@@ -642,8 +642,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-empty-desktop-light.png",
-      "bytes": 98347,
-      "sha256": "f34d494731655f80c0e9932d4a5ad57f35f7b470145843f59132867fac2f2724"
+      "bytes": 98391,
+      "sha256": "4ca84c1852d109d6c9db4000ee3bfda7cede4fd3b903df4e202f965cc22fcf65"
     },
     {
       "id": "assess-empty-desktop-dark",
@@ -655,8 +655,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-empty-desktop-dark.png",
-      "bytes": 99852,
-      "sha256": "f610c922aeaece7bf9d628011409d5ae40ded565689b57fb49997d7569144797"
+      "bytes": 99891,
+      "sha256": "9f319ef45e48abc5fe60f1ceb7657e2a316af56ccc4fd869569ab235be745880"
     },
     {
       "id": "assess-empty-laptop-light",
@@ -668,8 +668,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-empty-laptop-light.png",
-      "bytes": 96529,
-      "sha256": "6317ffcfbb616fef28348e3eb355747bf872df76ee370f06eeb14e7feb8cc79c"
+      "bytes": 96571,
+      "sha256": "234c5a7a2a633c4a31d77e51873a5f5b5d46800ba31ab27d90ce3adc6c08cf21"
     },
     {
       "id": "assess-empty-laptop-dark",
@@ -681,8 +681,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-empty-laptop-dark.png",
-      "bytes": 97946,
-      "sha256": "222a696eee48aa2b3de49d28e015ecd86bbd032953de9ab0cd3e76bd1f5934be"
+      "bytes": 97985,
+      "sha256": "01245c0b8492f3a559409b7454a0768c0db6573d16d5cec241a91948360fb924"
     },
     {
       "id": "assess-error-desktop-light",
@@ -694,8 +694,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/assess-error-desktop-light.png",
-      "bytes": 91645,
-      "sha256": "892f0cafc7af8efeb8cf935e7e16f24ec78be98ca3fb2c3d23ea7e58c25ed2cc"
+      "bytes": 91664,
+      "sha256": "38cbac2890f886f63bf98e84e0e7170e9161f143f35bfb88d9132bc6cdca027b"
     },
     {
       "id": "assess-error-desktop-dark",
@@ -707,8 +707,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/assess-error-desktop-dark.png",
-      "bytes": 92738,
-      "sha256": "d93b7fa02b8d2a5a0b4e1740075bd0db9302605ac793dd6fc939fc9e5d22e93f"
+      "bytes": 92757,
+      "sha256": "59d13641f09d29a9c5d90b446dcfed50f8d85f9773f2e0866c4fc340dba8f7dd"
     },
     {
       "id": "assess-error-laptop-light",
@@ -720,8 +720,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/assess-error-laptop-light.png",
-      "bytes": 89183,
-      "sha256": "f92e7839da484a0d554f668eac5fda7f21b25c6e7f5c4c09da6edcc75c8bc7e4"
+      "bytes": 89207,
+      "sha256": "96d147b8e881a3c0d8eb41f5c4c26382dc66324524cb37ad303664ad975bb14a"
     },
     {
       "id": "assess-error-laptop-dark",
@@ -733,8 +733,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/assess-error-laptop-dark.png",
-      "bytes": 90360,
-      "sha256": "6802688eaeb56cdbaaa2f7148ef96812424bd1e2e1ce1671b1217105119be893"
+      "bytes": 90379,
+      "sha256": "9948d377066af421bcdcadf8290f0b69ca70a8e2a28d3eacd14f7911a5f135b5"
     },
     {
       "id": "investigate-complete-desktop-light",
@@ -746,8 +746,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/investigate-complete-desktop-light.png",
-      "bytes": 124728,
-      "sha256": "2b701c5be22b7a97068ea0e815dc8fde8e6e0ab954a245fc992fc9dc02fae1a3"
+      "bytes": 124778,
+      "sha256": "6e6e5c5f2e6f73d6af0e7c81998bb27f607fa51a00816a275b81ecc876576642"
     },
     {
       "id": "investigate-complete-desktop-dark",
@@ -759,8 +759,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/investigate-complete-desktop-dark.png",
-      "bytes": 128645,
-      "sha256": "09315b138a487ca949d2135f3270a48e3f3a8840f1d4f2a904f074a3a093f954"
+      "bytes": 128692,
+      "sha256": "d4dd7ce3d870c9e911fc556fab92f34b02e4e2d4d93c36eac2a0b9b398c1abe2"
     },
     {
       "id": "investigate-complete-laptop-light",
@@ -772,8 +772,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/investigate-complete-laptop-light.png",
-      "bytes": 116630,
-      "sha256": "f1f66513288bc7486cbb51609e5e1bad53fcfea2991a0ad759c854e5adc705bd"
+      "bytes": 116662,
+      "sha256": "e3a006a7da05d9be3c5c051ec3d3dee7a0b79772ff8e8e68d91187611057b6b6"
     },
     {
       "id": "investigate-complete-laptop-dark",
@@ -785,8 +785,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/investigate-complete-laptop-dark.png",
-      "bytes": 120642,
-      "sha256": "5c32adba12d3348d785cec93cb873d04729769e905292147e0aff565a5c48b6e"
+      "bytes": 120670,
+      "sha256": "e76b3d98eb63160f0f69274f92c643c7b8a5556293ed6a8143feb148c8cc78d8"
     },
     {
       "id": "investigate-sparse-desktop-light",
@@ -798,8 +798,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/investigate-sparse-desktop-light.png",
-      "bytes": 133737,
-      "sha256": "91d816ca56d0cb910e4c5dd4e924760da8b7f6b119cbf84039c777fe490ed317"
+      "bytes": 133784,
+      "sha256": "637cec9178c7c70ac919b1db8960602d07c3ed8b067785bb3e458a949bd705af"
     },
     {
       "id": "investigate-sparse-desktop-dark",
@@ -811,8 +811,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/investigate-sparse-desktop-dark.png",
-      "bytes": 138491,
-      "sha256": "f22df392fefde1e361a5129da64c813e7635cd452da648758519f91483af2d90"
+      "bytes": 138537,
+      "sha256": "b1403508728d7dd3ed39b22fdcd093e9f4441aa41604aa890370e2dd751eace3"
     },
     {
       "id": "investigate-sparse-laptop-light",
@@ -824,8 +824,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/investigate-sparse-laptop-light.png",
-      "bytes": 123285,
-      "sha256": "abc5086b5530b4ef2a7dac732b21f77ba79547b44e0c5b1d57afc80947198c23"
+      "bytes": 123330,
+      "sha256": "730d9ab9b13e3bdc63884973f78fbb05d9ae4e05ab4a316b0434279168d0d3e7"
     },
     {
       "id": "investigate-sparse-laptop-dark",
@@ -837,8 +837,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/investigate-sparse-laptop-dark.png",
-      "bytes": 127533,
-      "sha256": "4a285fb15c4f4e9b1e9629e4f1f8458ce30062bd14f150aa98310b55c4df3bdf"
+      "bytes": 127559,
+      "sha256": "3c697a88632047db7b54631f9247c845bc2a6f52d02954d629fef6da64791c97"
     },
     {
       "id": "investigate-empty-desktop-light",
@@ -850,8 +850,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/investigate-empty-desktop-light.png",
-      "bytes": 51805,
-      "sha256": "08ad56948ec01600bc275d4e0feebeeb13bdcc2b06117e68166caf914a3ce570"
+      "bytes": 51858,
+      "sha256": "658339107976e805f85650db9b86360fbf94cae791a97dc6da3b7351e22fb489"
     },
     {
       "id": "investigate-empty-desktop-dark",
@@ -863,8 +863,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/investigate-empty-desktop-dark.png",
-      "bytes": 52334,
-      "sha256": "e2d4b09ca1b9a2c450b51c1b48bead32fdf853848a6595976cde261d84d41830"
+      "bytes": 52355,
+      "sha256": "2146559631312946cb7941276b08fce9d7f26b2dcd6911750e0f41616d1820f5"
     },
     {
       "id": "investigate-empty-laptop-light",
@@ -876,8 +876,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/investigate-empty-laptop-light.png",
-      "bytes": 50578,
-      "sha256": "e119550fc94948035519d7798b130b93f033ca4ffd7567616a4181d6746b23fc"
+      "bytes": 50632,
+      "sha256": "7509c1a4e8da00a2481b307288e63e7fc0d3ff6e13b9d8ebc825d74f9b6cba87"
     },
     {
       "id": "investigate-empty-laptop-dark",
@@ -889,8 +889,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/investigate-empty-laptop-dark.png",
-      "bytes": 51090,
-      "sha256": "53ee6a5d17a7ab2c9f0e090d940db9e3fc960af3168300ff0a688618ea9e6da2"
+      "bytes": 51116,
+      "sha256": "f36bdb355997029decb1f083ab436841ba7bc9f3796922e9f547edb58265273c"
     },
     {
       "id": "investigate-changed-desktop-light",
@@ -902,8 +902,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/investigate-changed-desktop-light.png",
-      "bytes": 124729,
-      "sha256": "a89c2b457332cc481d01a66d68dc925d1127e5941ea5136c92c4a85559cf9b0e"
+      "bytes": 124779,
+      "sha256": "50ea7cd83cdd40b3e9947533e17e1b5769491c6768b710ac96aa5f6a30b93451"
     },
     {
       "id": "investigate-changed-desktop-dark",
@@ -915,8 +915,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/investigate-changed-desktop-dark.png",
-      "bytes": 128736,
-      "sha256": "a08e7684153c8ad15e40be8e5452396fd341dc993dd7486cd89dc9bf15b1549e"
+      "bytes": 128783,
+      "sha256": "0ae0c095ee7df0863cecc973eaea2ba9f80fd8a9de05d4f4d191348d7344ee7a"
     },
     {
       "id": "investigate-changed-laptop-light",
@@ -928,8 +928,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/investigate-changed-laptop-light.png",
-      "bytes": 116611,
-      "sha256": "6dd05c36e1424091cc787e08b287305f40c48aeaaabfe5b643696cdb84a8ad43"
+      "bytes": 116644,
+      "sha256": "58076301e516bbc1c8184472f5675528deb0235a16f251f2bdc8e794664aab2e"
     },
     {
       "id": "investigate-changed-laptop-dark",
@@ -941,8 +941,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/investigate-changed-laptop-dark.png",
-      "bytes": 120635,
-      "sha256": "b6f9aa95eb899d1946ce7c7819bbb82fb5446144e3032bccae444f1c6d153864"
+      "bytes": 120663,
+      "sha256": "9a22d7ba67911c51cae1fb5f9a6137faf5ee55497013f8103423630ccded5492"
     },
     {
       "id": "improvement-complete-desktop-light",
@@ -954,8 +954,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/improvement-complete-desktop-light.png",
-      "bytes": 104659,
-      "sha256": "b621d4e581f493640b8a1707a131c58893128203c2d7a6b57fadefa2f6eede1e"
+      "bytes": 104717,
+      "sha256": "92dcc4b4766ed8187565fd7bceb6c4ea9337ecd222468bf9357cf517c62534c0"
     },
     {
       "id": "improvement-complete-desktop-dark",
@@ -967,8 +967,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/improvement-complete-desktop-dark.png",
-      "bytes": 105332,
-      "sha256": "06f72f62254b10fd1a0d0a84170dd7eb0183e45eb41d3ae20a492b9d65fafe40"
+      "bytes": 105362,
+      "sha256": "d1758d213f33b71f8c701404864973530de30e558d45d4ebed071bc085ac54f8"
     },
     {
       "id": "improvement-complete-laptop-light",
@@ -980,8 +980,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/improvement-complete-laptop-light.png",
-      "bytes": 101072,
-      "sha256": "91e0b942b5eb19d1f1ba7a260235c8f518d671ff94d1fa6ff98c43ed8732c5d4"
+      "bytes": 101132,
+      "sha256": "abf5fe66e49712543638d1b0ab7b846ee3ab0980f45d0ad21b883b6e214bda01"
     },
     {
       "id": "improvement-complete-laptop-dark",
@@ -993,8 +993,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/improvement-complete-laptop-dark.png",
-      "bytes": 101840,
-      "sha256": "d8e0abc150152d127b0b955892be18574b4054eb9b6be5e93868241855040875"
+      "bytes": 101892,
+      "sha256": "72b2a421f111f1f4117145cf0aaa7c4388a0fda466d293dc9e150a26208f14f1"
     },
     {
       "id": "improvement-sparse-desktop-light",
@@ -1006,8 +1006,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/improvement-sparse-desktop-light.png",
-      "bytes": 106032,
-      "sha256": "3dee5b39d6a9077f6caea12cd68e192606fc1f56e6fca1efd4ef8907e6f0acc9"
+      "bytes": 106091,
+      "sha256": "11863ce60f7da43c28a410ac1c2b11c4c719b15cb4e2f8f28002549a506d4722"
     },
     {
       "id": "improvement-sparse-desktop-dark",
@@ -1019,8 +1019,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/improvement-sparse-desktop-dark.png",
-      "bytes": 106725,
-      "sha256": "d922cdebad332fc2bc7680167fcaa7e7b239c051ba06aa25beae1e75b7a19453"
+      "bytes": 106754,
+      "sha256": "678c2be7552f632196a13b0a5838c237184571c3f8f5ed9cf0609a59dd691370"
     },
     {
       "id": "improvement-sparse-laptop-light",
@@ -1032,8 +1032,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/improvement-sparse-laptop-light.png",
-      "bytes": 101700,
-      "sha256": "29e04a4893d19f6f99b66f3c0244399f4572c23fd1d8f5a4bb6f7a95fd779382"
+      "bytes": 101758,
+      "sha256": "2a4ecd3a389c73d057e935beca58b67dc5ee12768b044ce1c58d2d5b3160bddd"
     },
     {
       "id": "improvement-sparse-laptop-dark",
@@ -1045,8 +1045,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/improvement-sparse-laptop-dark.png",
-      "bytes": 102413,
-      "sha256": "6435ba87111d6f2615fce31e6636a101b5536898d0321089210e46648b56f3cf"
+      "bytes": 102456,
+      "sha256": "b74a51e5811ec74cd187666a830cb937c490ddc143d1d0a21b717d391616e0df"
     },
     {
       "id": "improvement-empty-desktop-light",
@@ -1058,8 +1058,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/improvement-empty-desktop-light.png",
-      "bytes": 47579,
-      "sha256": "883559cf158eed61a51cecc419b61f3358ca8a3e2c860e377bdfaaa28c4355dd"
+      "bytes": 47625,
+      "sha256": "a1aeed96579882ad5b5e5f0b9dbe37ecaad6ddc5d09a4eb595d241a9ac1436a3"
     },
     {
       "id": "improvement-empty-desktop-dark",
@@ -1071,8 +1071,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/improvement-empty-desktop-dark.png",
-      "bytes": 47770,
-      "sha256": "f0aef67b26dbe93339295592e0a084d6cb380cc60494fd2b4e73e13d47712c75"
+      "bytes": 47811,
+      "sha256": "e81f56c40d734dd76aaae8dbb46aac4312db9bd19b1389aefeaa4eefbb4683f9"
     },
     {
       "id": "improvement-empty-laptop-light",
@@ -1084,8 +1084,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/improvement-empty-laptop-light.png",
-      "bytes": 46173,
-      "sha256": "4651895edc665d0f6d7acbd1a5255bafc05b785b4a12bdf15c1294e50ee88e81"
+      "bytes": 46228,
+      "sha256": "3fd534242040778ba40036e006529be0c551c52a3f1d9b3669a3edba86e57871"
     },
     {
       "id": "improvement-empty-laptop-dark",
@@ -1097,8 +1097,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/improvement-empty-laptop-dark.png",
-      "bytes": 46340,
-      "sha256": "4f2c6929f4c0eccca576ea666c3bd6184bdde3b180fd0faba5880a88ee0f0c3f"
+      "bytes": 46382,
+      "sha256": "306a03af58d2b3e714b9cfefee9f7d0c2cae44e12527a7e4665af9d3a36daf8d"
     },
     {
       "id": "improvement-changed-desktop-light",
@@ -1110,8 +1110,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/improvement-changed-desktop-light.png",
-      "bytes": 113797,
-      "sha256": "72b05718d7ae890087995702b7cb3551600c8f383b9e02aa021e7be7db93e184"
+      "bytes": 113851,
+      "sha256": "35a37bdf83cfacc99af59c2845d9f12e5ab78f9d2162bc05edcbd430e2be49b6"
     },
     {
       "id": "improvement-changed-desktop-dark",
@@ -1123,8 +1123,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/improvement-changed-desktop-dark.png",
-      "bytes": 114497,
-      "sha256": "0b0afed57b736baba9df79c9c3b4547dc3ea065617ba406f495f7a2aa51161b7"
+      "bytes": 114527,
+      "sha256": "8981602932dfd1d67663ec222daa4d4effe9459ca78a1141b07d192851913165"
     },
     {
       "id": "improvement-changed-laptop-light",
@@ -1136,8 +1136,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/improvement-changed-laptop-light.png",
-      "bytes": 109740,
-      "sha256": "e2a09c2f74be7c56c93b01c0ff3b04505efd0dcb382dd47204f218a33917b07d"
+      "bytes": 109797,
+      "sha256": "4f12a13166f90e2c262df59c30a1b4baaa070c95c541d7e3f8d9f6eb67e9640b"
     },
     {
       "id": "improvement-changed-laptop-dark",
@@ -1149,8 +1149,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/improvement-changed-laptop-dark.png",
-      "bytes": 110757,
-      "sha256": "23d062ec72cd7e810972e281900cac0e1e8fa1e10b9f71c93b5ebb9c2a9bea32"
+      "bytes": 110801,
+      "sha256": "17a4d57832a01c24c1e2ad91bb3ace1022fcf59f512d04521b22404c2ca3738c"
     },
     {
       "id": "operate-loading-desktop-light",
@@ -1162,8 +1162,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-loading-desktop-light.png",
-      "bytes": 74617,
-      "sha256": "b8fa559e0cfbf10624d8eb4eaae1403199567eb9e26b446144381c2e9afb3ae9"
+      "bytes": 74642,
+      "sha256": "d80284c0f50740425342837aa5398c61cac91ef3bfbc9e510f1da3d52cf23d4d"
     },
     {
       "id": "operate-loading-desktop-dark",
@@ -1175,8 +1175,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-loading-desktop-dark.png",
-      "bytes": 75577,
-      "sha256": "a3662051e477c3f097293888403248242a3aa361202fa9fcb5f214e575c70956"
+      "bytes": 75597,
+      "sha256": "7cbbd61a7c287dd1fb9422b144528035c72802cb23cd7945bf00ac4116df13da"
     },
     {
       "id": "operate-loading-laptop-light",
@@ -1188,8 +1188,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-loading-laptop-light.png",
-      "bytes": 73122,
-      "sha256": "1e24042e6e65e3edf8cf88836e41bd647e151b46eda1152078cb6de856a78db6"
+      "bytes": 73147,
+      "sha256": "e26571d0ad0f350391dc385cd9ee4384782f9ca5c887a505ca860e51748e7065"
     },
     {
       "id": "operate-loading-laptop-dark",
@@ -1201,8 +1201,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-loading-laptop-dark.png",
-      "bytes": 74249,
-      "sha256": "ab4011d75f839abbbd635ae05fd627cc096fb90f397625c6556de381a56b5c7f"
+      "bytes": 74272,
+      "sha256": "8be580e66ac1077c45d1c822f4bd3d67d408c1c6222b30c47b65e795e15b2d48"
     },
     {
       "id": "operate-attention-desktop-light",
@@ -1214,8 +1214,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-attention-desktop-light.png",
-      "bytes": 155854,
-      "sha256": "74cd3fcc35e1bdf542941ad216f06862e3046db054d0a3211d8284e50c6277d7"
+      "bytes": 154669,
+      "sha256": "b87e5e28100b160961bc4a5d9c57a581195c6bd4a94c3b30bf9d5de0d69261f6"
     },
     {
       "id": "operate-attention-desktop-dark",
@@ -1227,8 +1227,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-attention-desktop-dark.png",
-      "bytes": 157393,
-      "sha256": "11368d80fcb2355478db4af3b8d27339e5e67c9e166bb842426dcf4130f93ae5"
+      "bytes": 156132,
+      "sha256": "302ae1e26ee3a6f4d89c0bfcd55e41e9b5da672cf3667d4ec89d015631d420cc"
     },
     {
       "id": "operate-attention-laptop-light",
@@ -1240,8 +1240,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-attention-laptop-light.png",
-      "bytes": 141251,
-      "sha256": "a1043f92bdd41aad597ca77cfdef2261cb997dd041c0d2ebd7513eb300a51b81"
+      "bytes": 139966,
+      "sha256": "2d73a4b4a3d57e9169faa7d11a9e14b87240d8c70e6eb89cca32a303c1bd7c50"
     },
     {
       "id": "operate-attention-laptop-dark",
@@ -1253,8 +1253,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-attention-laptop-dark.png",
-      "bytes": 142694,
-      "sha256": "93b1bb3659d3a264e6cc10381c9f43b9599fdd6380a4d9f4919a9cf586cf80bf"
+      "bytes": 141462,
+      "sha256": "1ba435f79316f4ae2d84b679d1e65fdb838b51ff9eb3bc9805b9f5519a259975"
     },
     {
       "id": "operate-clean-desktop-light",
@@ -1266,8 +1266,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-clean-desktop-light.png",
-      "bytes": 142902,
-      "sha256": "8e11212b62a5af8abbbebcc837a8e557bfb6fad7ebb7fe27d510669b9ae7ae7a"
+      "bytes": 142134,
+      "sha256": "a8e7fbe972920ec8eb91ce343def4d87f92a52c8ed3aa8b17bb1f64e4766baf2"
     },
     {
       "id": "operate-clean-desktop-dark",
@@ -1279,8 +1279,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-clean-desktop-dark.png",
-      "bytes": 143532,
-      "sha256": "162d8502712f60aff73979bb55032ad0ef83d29f951e50747717b25eeecdc7d4"
+      "bytes": 142643,
+      "sha256": "1e1701a6db316e4fa33fc2e75cb9ebdf8dabba25ff79a2a60b7a22b21c1f8ae7"
     },
     {
       "id": "operate-clean-laptop-light",
@@ -1292,8 +1292,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-clean-laptop-light.png",
-      "bytes": 133771,
-      "sha256": "3b8300450871e370e1ca4e51856342a0f25837985ffb2ac9a85633f25a54cfc4"
+      "bytes": 133142,
+      "sha256": "d6f004e044dbb15f36862a24c0645d3fd40a42e06744f2162a350aaf95fd23f4"
     },
     {
       "id": "operate-clean-laptop-dark",
@@ -1305,8 +1305,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-clean-laptop-dark.png",
-      "bytes": 134559,
-      "sha256": "cbb7c321528bdef97fff1862377eb888558344be39e13d15ddc34ee3e2d25911"
+      "bytes": 133946,
+      "sha256": "103cd0468e956ee0dc8fe29fc545009d6a4b9db7f67814de7e8b37941babd413"
     },
     {
       "id": "operate-partial-desktop-light",
@@ -1318,8 +1318,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-partial-desktop-light.png",
-      "bytes": 71327,
-      "sha256": "bd536571144d7ffacf8ef5b3080dd8aeb709817c9d037e37caa39c8a8e5440ae"
+      "bytes": 71352,
+      "sha256": "441ca48dfd8cfda60940d43d0c2e243310718e7aa3bb942d9964caad55485134"
     },
     {
       "id": "operate-partial-desktop-dark",
@@ -1331,8 +1331,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-partial-desktop-dark.png",
-      "bytes": 72197,
-      "sha256": "7e2ac9764bb2e3cb2c3943942274e51289e4a990593d1cea5efc11fad26b51e5"
+      "bytes": 72216,
+      "sha256": "f39c6506552059e6f7741c524e1eed066694f4496266de94ba337a3b525db797"
     },
     {
       "id": "operate-partial-laptop-light",
@@ -1344,8 +1344,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-partial-laptop-light.png",
-      "bytes": 69855,
-      "sha256": "585c6936acefde1427051acdb71dc0c9c3bc421f9dc79abee8026b39b7aadb73"
+      "bytes": 69882,
+      "sha256": "ebc465c64e2e2f26cdc733528a31e1a88a151924351e70c528ddca8bb035aeda"
     },
     {
       "id": "operate-partial-laptop-dark",
@@ -1357,8 +1357,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-partial-laptop-dark.png",
-      "bytes": 70730,
-      "sha256": "0e45be817ebe4ce6c17846fd0c47ae3809ae7989b2d1cc0a9b3d1b3ea977fcfd"
+      "bytes": 70750,
+      "sha256": "1fdaa5c0565220c6f1b13647912a4cedaa92c671ae149b625383bc0cab65284b"
     },
     {
       "id": "operate-recovery-desktop-light",
@@ -1370,8 +1370,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/operate-recovery-desktop-light.png",
-      "bytes": 139576,
-      "sha256": "408a97f980f3eb3df15d580dfeff90662c022c283a4d1588d73c8ffb71af0478"
+      "bytes": 138120,
+      "sha256": "777827cda4a9f84d3b7259a550af19be673ea4b56fe1111c31956674f5641952"
     },
     {
       "id": "operate-recovery-desktop-dark",
@@ -1383,8 +1383,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/operate-recovery-desktop-dark.png",
-      "bytes": 141054,
-      "sha256": "352b846a435fabab4b6d8771c01a09f9333162f52001027e28683e2804c6c7a9"
+      "bytes": 139513,
+      "sha256": "df7e613ee70c7596023a55acbd24f2f3f3b1d55a19b18804926747bb79546afd"
     },
     {
       "id": "operate-recovery-laptop-light",
@@ -1396,8 +1396,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/operate-recovery-laptop-light.png",
-      "bytes": 132885,
-      "sha256": "f91a943471e4a1f9a1655280796af0d58a925bc6518a5341cb874d04a4d1e9d3"
+      "bytes": 131393,
+      "sha256": "c0e2fd41226d7c7f151a5f58df64e54b7dd381a2c80ef9206329b6c3c447de10"
     },
     {
       "id": "operate-recovery-laptop-dark",
@@ -1409,8 +1409,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/operate-recovery-laptop-dark.png",
-      "bytes": 134478,
-      "sha256": "e50a3b01771c46bacbef492fe2defc429c42bb1d6dd72273e8f6f2a4cdca5988"
+      "bytes": 132996,
+      "sha256": "3bb8ca2f626da9db49ccfc9aac031873b22f08d89ce5acc38c893ec164646af2"
     },
     {
       "id": "report-complete-desktop-light",
@@ -1422,8 +1422,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/report-complete-desktop-light.png",
-      "bytes": 134400,
-      "sha256": "83e65f50a491d8e801bd44a33aaeeaa3218d0da16cae3b93cbbab4c712b37d54"
+      "bytes": 137618,
+      "sha256": "a0d1b6197d1616a83378c8ccd6d4afee67e3ea3c84b01005d08124a7fed25381"
     },
     {
       "id": "report-complete-desktop-dark",
@@ -1435,8 +1435,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/report-complete-desktop-dark.png",
-      "bytes": 136382,
-      "sha256": "d9941e13a9fc79aecf025b47e809fbc51a3aa20632c0e3ac6b8431b272328c05"
+      "bytes": 139718,
+      "sha256": "d370b33a886eb02c95f6f89f516f3b1453d91446348d7158d1a90813c528b554"
     },
     {
       "id": "report-complete-laptop-light",
@@ -1448,8 +1448,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/report-complete-laptop-light.png",
-      "bytes": 127597,
-      "sha256": "807c5b830003094eae8b51769ffd24b76d1c0e1c78ff03a8b3bc3545ff12eea2"
+      "bytes": 130743,
+      "sha256": "84752e6713ec606ef46e9bcfd748d649f63acf9293108c0660adb90af61bab06"
     },
     {
       "id": "report-complete-laptop-dark",
@@ -1461,8 +1461,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/report-complete-laptop-dark.png",
-      "bytes": 129541,
-      "sha256": "7f8d89a1ec053cfe13ce13474e739dba081c8ba58cebffb8c580674169cc1589"
+      "bytes": 132823,
+      "sha256": "8fe449c78b557a8e871d636849942eab12baddfa0d3e92ae27a5ac15700c046a"
     },
     {
       "id": "report-sparse-desktop-light",
@@ -1474,8 +1474,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/report-sparse-desktop-light.png",
-      "bytes": 136527,
-      "sha256": "fef4a35ad99137464cdece16212462a6555668a5e49e75149bb1c1adff1c20b1"
+      "bytes": 139735,
+      "sha256": "31ef2f1df8007797fbffd45e855990fdf6b9396e97a0fa8447b5841a22f5a4d3"
     },
     {
       "id": "report-sparse-desktop-dark",
@@ -1487,8 +1487,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/report-sparse-desktop-dark.png",
-      "bytes": 138580,
-      "sha256": "b42c7213c6b8f525cccf780c67eb634ee3e5cf5f5b561476f200d0b0a6e4e20b"
+      "bytes": 141927,
+      "sha256": "0704697798749c99e86b9ae10fadc87a3198212a286f0aa885b3657d57a6f169"
     },
     {
       "id": "report-sparse-laptop-light",
@@ -1500,8 +1500,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/report-sparse-laptop-light.png",
-      "bytes": 129531,
-      "sha256": "497c0a80fa12d60a436c762bfd35e3bf7f825556e1bd715b4594a0eb1f621008"
+      "bytes": 132695,
+      "sha256": "7bb24ab5868b066d377e5dd0a850285916a1c3ba6d6b78ff2418c4a49e31d1b3"
     },
     {
       "id": "report-sparse-laptop-dark",
@@ -1513,8 +1513,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/report-sparse-laptop-dark.png",
-      "bytes": 131683,
-      "sha256": "7232ac275f23e1a71b81f3bfd0dd630166f3fe8f137359140c56fd92ea65bfdf"
+      "bytes": 134983,
+      "sha256": "ac6a6d1161eced37ccb166fee42847dbb0ef31d1dc6533b6a0aaca199a6f7491"
     },
     {
       "id": "report-empty-desktop-light",
@@ -1526,8 +1526,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/report-empty-desktop-light.png",
-      "bytes": 124291,
-      "sha256": "4d3409e2ff5c36c319a0b44e2236a1e8d159e9b7a68796ed65cfaa12befe3a6c"
+      "bytes": 127507,
+      "sha256": "46f7bdfb78731a948583308a0ec7162579ea9456605c5c104d96b8570f1ce216"
     },
     {
       "id": "report-empty-desktop-dark",
@@ -1539,8 +1539,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/report-empty-desktop-dark.png",
-      "bytes": 125640,
-      "sha256": "93f22804165d8138491ede191229273505f3ecae4ea2daee81cd7e6e10bdf832"
+      "bytes": 128993,
+      "sha256": "a7fe33a3a2f22821720e7a5fa7e18602bf5e5ac426e4c2cde9da2054083ece8e"
     },
     {
       "id": "report-empty-laptop-light",
@@ -1552,8 +1552,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/report-empty-laptop-light.png",
-      "bytes": 120625,
-      "sha256": "08c838bde156447634260376bf66cab57dc2cf267398983e6867599d397dce5a"
+      "bytes": 123813,
+      "sha256": "ddb91170e13b41cc89e5633bb8739d5ac4d3d45def9918a7a6973a51e960c7ed"
     },
     {
       "id": "report-empty-laptop-dark",
@@ -1565,8 +1565,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/report-empty-laptop-dark.png",
-      "bytes": 122054,
-      "sha256": "cf592b49d0e5f72ad9ab9d82d7b652e4a6b6bf6bf555d702cfe47ef704dd71e4"
+      "bytes": 125394,
+      "sha256": "7a33d9dcfa0340208ba70c7f1e2ef2967234abf54f4a7356916024f2536a9fe9"
     },
     {
       "id": "report-changed-desktop-light",
@@ -1578,8 +1578,8 @@
       "height": 845,
       "theme": "light",
       "file": "screenshots/report-changed-desktop-light.png",
-      "bytes": 134400,
-      "sha256": "83e65f50a491d8e801bd44a33aaeeaa3218d0da16cae3b93cbbab4c712b37d54"
+      "bytes": 137618,
+      "sha256": "a0d1b6197d1616a83378c8ccd6d4afee67e3ea3c84b01005d08124a7fed25381"
     },
     {
       "id": "report-changed-desktop-dark",
@@ -1591,8 +1591,8 @@
       "height": 845,
       "theme": "dark",
       "file": "screenshots/report-changed-desktop-dark.png",
-      "bytes": 136382,
-      "sha256": "d9941e13a9fc79aecf025b47e809fbc51a3aa20632c0e3ac6b8431b272328c05"
+      "bytes": 139718,
+      "sha256": "d370b33a886eb02c95f6f89f516f3b1453d91446348d7158d1a90813c528b554"
     },
     {
       "id": "report-changed-laptop-light",
@@ -1604,8 +1604,8 @@
       "height": 800,
       "theme": "light",
       "file": "screenshots/report-changed-laptop-light.png",
-      "bytes": 127597,
-      "sha256": "807c5b830003094eae8b51769ffd24b76d1c0e1c78ff03a8b3bc3545ff12eea2"
+      "bytes": 130743,
+      "sha256": "84752e6713ec606ef46e9bcfd748d649f63acf9293108c0660adb90af61bab06"
     },
     {
       "id": "report-changed-laptop-dark",
@@ -1617,8 +1617,8 @@
       "height": 800,
       "theme": "dark",
       "file": "screenshots/report-changed-laptop-dark.png",
-      "bytes": 129541,
-      "sha256": "7f8d89a1ec053cfe13ce13474e739dba081c8ba58cebffb8c580674169cc1589"
+      "bytes": 132823,
+      "sha256": "8fe449c78b557a8e871d636849942eab12baddfa0d3e92ae27a5ac15700c046a"
     }
   ]
 }

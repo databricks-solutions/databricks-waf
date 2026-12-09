@@ -39,6 +39,7 @@ import { driftBetween, type LiveShape, type RecordedShape } from '../catalogue/m
 import { PUBLIC_METHODOLOGY } from '../methodology/identity.js';
 import { METHODOLOGY } from '../scan/identity.js';
 import { CREDIT, SEVERITY_WEIGHT } from '../score/score.js';
+import { RETIREMENTS } from '../resolve/retirement.js';
 
 export interface MethodologyRouteOptions {
   readonly catalogue: Catalogue;
@@ -171,7 +172,11 @@ export function registerMethodologyRoutes(app: Application, options: Methodology
       // were scored the same way; only the tables tell them how either was scored, and the page has
       // to answer both.
       scoring: { digest: METHODOLOGY, severityWeight: SEVERITY_WEIGHT, credit: CREDIT },
-      ...(recorded.scoredUnits != null ? { scoredUnits: recorded.scoredUnits } : {}),
+      scoredUnits: new Set(
+        catalogue.controls
+          .filter((control) => RETIREMENTS[control.id] == null)
+          .map((control) => control.aliasGroup ?? control.id)
+      ).size,
       requirements: [...recorded.shapes.values()]
         .sort((a, b) => a.id.localeCompare(b.id))
         .map((shape) => requirementOf(shape, drifted.get(shape.id))),

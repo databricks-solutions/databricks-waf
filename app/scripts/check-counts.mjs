@@ -90,7 +90,7 @@ function render(t) {
   return [
     MARKER_START,
     '',
-    `**${t.scored} scored controls** across 7 pillars and ${t.principles} principles, of which ${t.automatable} are automatable.`,
+    `**${t.scored} distinct catalogue requirements** across 7 pillars and ${t.principles} principles, of which ${t.automatable} are automatable.`,
     '',
     'Every control declares where it came from, so the app can answer "is this the actual',
     'Well-Architected Framework?" without hedging:',
@@ -104,11 +104,12 @@ function render(t) {
     ...(t.entries === t.scored
       ? []
       : [
-          `The table counts ${t.entries} catalogue entries against ${t.scored} scored controls. The` +
+          `The table counts ${t.entries} catalogue entries against ${t.scored} distinct requirements. The` +
             ' difference is requirements that belong to more than one pillar — Delta history',
           ' retention is both a cost concern and a recovery concern — which appear in each and are',
           ' scored once, so overlap cannot inflate the total. The automatable figure above is counted',
-          ` the same way; over all ${t.entries} entries it is ${t.entryAutomatable}.`,
+          ` the same way; over all ${t.entries} entries it is ${t.entryAutomatable}. Retired requirements remain`,
+          ' in the catalogue for history and receive no score credit in new assessments.',
           '',
         ]),
     MARKER_END,

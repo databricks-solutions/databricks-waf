@@ -32,6 +32,7 @@ const RANK = {
 * class of evidence behind a finding that has no evidence.
 */
 function classOf(finding) {
+	if (finding.outcome === "not-applicable" && finding.retirement != null) return void 0;
 	if (decidedByAnswer(finding.attested)) return "attested";
 	const bearing = finding.evidence.filter((one) => (one.bearing ?? "outcome") === "outcome");
 	if (bearing.length === 0) return decidedByApplicability(finding) ? "observed" : void 0;

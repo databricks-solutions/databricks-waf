@@ -149,7 +149,9 @@ async function answersFor(
 describe('the advice on a finding and the page it sends the reader to', () => {
   it('offers a slot for every requirement whose remedy tells the reader to answer it', async () => {
     const findings = findingsWithNothingRead();
-    const promised = findings.filter((finding) => finding.remedy?.kind === 'attest').map((finding) => finding.controlId);
+    const promised = findings
+      .filter((finding) => finding.remedy?.kind === 'attest')
+      .map((finding) => finding.controlId);
     const offered = new Set((await answersFor(findings)).map((requirement) => requirement.controlId));
 
     // Asserted, so the test cannot pass by finding nothing to check.
@@ -168,7 +170,9 @@ describe('the advice on a finding and the page it sends the reader to', () => {
     );
     const asked = (await answersFor(findings)).filter((requirement) => promised.has(requirement.controlId));
 
-    const generic = asked.filter((requirement) => /How well does this describe your estate\?$/u.test(requirement.question));
+    const generic = asked.filter((requirement) =>
+      /How well does this describe your estate\?$/u.test(requirement.question)
+    );
     expect(generic.map((requirement) => requirement.controlId)).toEqual([]);
   });
 
@@ -308,5 +312,32 @@ describe('a requirement whose measurement stops at a cap', () => {
     const offered = (await answersFor(findingsWithNothingRead())).map((requirement) => requirement.controlId);
     // With nothing read, none of the five is measured, so none of them is at a cap.
     expect(offered.filter((controlId) => ['OE-01-06', 'OE-03-01', 'IU-04-01'].includes(controlId))).toEqual([]);
+  });
+});
+
+describe('retired toggle question eligibility', () => {
+  it('does not offer the retired question before a scan', async () => {
+    const asked = await answersFor([]);
+    expect(asked.map((one) => one.controlId)).not.toContain('SCP-04-21');
+    expect(asked.map((one) => one.controlId)).toContain('SCP-04-02');
+  });
+
+  it('does not resurrect an unreachable question from the latest historical scan', async () => {
+    const old: Finding = {
+      controlId: 'SCP-04-21',
+      pillarId: 'security-compliance-and-privacy',
+      principleId: 'SCP-04',
+      title: 'Disable legacy features for new workspaces',
+      severity: 'high',
+      outcome: 'unmeasurable',
+      unmeasured: 'unreachable',
+      coverage: { mode: 'complete' },
+      evidence: [],
+      outcomeReason: 'The account setting is unreachable',
+      remedy: { kind: 'attest', says: 'Answer this setting', signals: [] },
+    };
+    expect((await answersFor([old])).map((one) => one.controlId)).not.toContain(old.controlId);
+    expect(old.outcome).toBe('unmeasurable');
+    expect(old).not.toHaveProperty('retirement');
   });
 });

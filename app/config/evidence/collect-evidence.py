@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collect the security evidence no Databricks App is allowed to read.
 
-Fifty-three security requirements in this catalogue name one of 33 control-plane endpoints that an
+Fifty-two security requirements in this catalogue name one of 33 control-plane endpoints that an
 app install cannot reach. Not through neglect: ADR 0016 probed all 56 scopes the workspace OAuth
 server publishes against the Apps scope registry, and the scopes these endpoints demand are
 either refused by name or belong to the account plane, which no workspace token reaches at all.
@@ -754,15 +754,6 @@ ACCOUNT_PROBES: tuple[Probe, ...] = (
             "log_delivery_configurations[].status",
             "log_delivery_configurations[].workspace_ids_filter:count",
         ),
-    ),
-    Probe(
-        signals=("rest:account:accounts.settings.types.disable_legacy_features.names.default",),
-        tier="account",
-        label="account-setting-disable-legacy-features",
-        what="The disable legacy features account setting",
-        path="/api/2.0/accounts/{account_id}/settings/types/disable_legacy_features/names/default",
-        controls=("SCP-04-21",),
-        shape="shallow",
     ),
     Probe(
         signals=("rest:account:accounts.settings.types.shield_csp_enablement_ac.names.default",),

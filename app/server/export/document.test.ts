@@ -247,7 +247,9 @@ describe('a row of the spreadsheet', () => {
             lead: 'Without it',
             // Qualified, unlike the link on the page: a spreadsheet row has no sentence above it to
             // say which of four workspaces the name belongs to.
-            items: [{ label: 'etl', in: 'field-eng', url: 'https://dbc-1.cloud.databricks.com/compute/clusters/c-etl' }],
+            items: [
+              { label: 'etl', in: 'field-eng', url: 'https://dbc-1.cloud.databricks.com/compute/clusters/c-etl' },
+            ],
           },
         },
       ],
@@ -708,8 +710,10 @@ describe('the JSON file', () => {
 
   it('omits what a finding rests on where it rests on nothing', () => {
     const gap = finding({ outcome: 'unmeasurable', evidence: [] });
-    const [first] = assessmentDocument({ scan: scan({ findings: [gap] }), catalogue: CATALOGUE })
-      .findings as Record<string, unknown>[];
+    const [first] = assessmentDocument({ scan: scan({ findings: [gap] }), catalogue: CATALOGUE }).findings as Record<
+      string,
+      unknown
+    >[];
 
     expect(first).not.toHaveProperty('restsOn');
   });
@@ -729,8 +733,10 @@ describe('the JSON file', () => {
 
   it('says what an unmeasured requirement means in words, not only as a keyword', () => {
     const gap = finding({ outcome: 'unmeasurable', unmeasured: 'unreachable', evidence: [] });
-    const [first] = assessmentDocument({ scan: scan({ findings: [gap] }), catalogue: CATALOGUE })
-      .findings as Record<string, unknown>[];
+    const [first] = assessmentDocument({ scan: scan({ findings: [gap] }), catalogue: CATALOGUE }).findings as Record<
+      string,
+      unknown
+    >[];
     expect(first.unmeasured).toEqual({
       kind: 'unreachable',
       means: 'the platform does not authorise any install of this app to read it',
@@ -799,5 +805,30 @@ describe('a file for a reader outside the assessor group', () => {
     expect(assessmentRows({ scan: scan({ findings: [importedFirst] }), catalogue: CATALOGUE })[1]).toContain(
       'ops.admin@example.com (admin-cli)'
     );
+  });
+});
+
+describe('retirement evidence in exported reports', () => {
+  it('exports the exclusion reason without observed evidence or a changed historical outcome', () => {
+    const retirement = {
+      effectiveDate: '2026-10-08',
+      source: 'https://docs.databricks.com/aws/en/admin/account-settings/legacy-features',
+      reason: 'Retired account setting',
+    };
+    const retired = finding({
+      controlId: 'SCP-04-21',
+      outcome: 'not-applicable',
+      evidence: [],
+      retirement,
+      outcomeReason: retirement.reason,
+    });
+    const doc = assessmentDocument({ scan: scan({ findings: [retired] }), catalogue: CATALOGUE });
+    const row = (doc.findings as Record<string, unknown>[])[0];
+    expect(row.outcome).toBe('not-applicable');
+    expect(row.reason).toBe(retirement.reason);
+    expect(row).not.toHaveProperty('restsOn');
+    const historical = finding({ controlId: 'SCP-04-21', outcome: 'fail' });
+    const old = assessmentDocument({ scan: scan({ findings: [historical] }), catalogue: CATALOGUE });
+    expect((old.findings as Record<string, unknown>[])[0]?.outcome).toBe('fail');
   });
 });

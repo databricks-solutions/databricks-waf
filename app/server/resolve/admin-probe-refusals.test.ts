@@ -1,6 +1,6 @@
 // What a reader sees for a control whose only evidence is a call no app can make.
 //
-// Sixteen security controls read endpoints that need an administrator's scope or the account
+// Fifteen active security controls read endpoints that need an administrator's scope or the account
 // plane. Without an import they have nothing, and the right answer is the same one the controls
 // behind the live refused probes already give: unreachable, to be answered by a person. This drives
 // the real collector into the real resolver through the real registry, because the fault it guards
@@ -24,7 +24,7 @@ const REGISTRY = buildRegistry();
 const STUB_BACKED = [
   'SCP-01-06', 'SCP-02-01', 'SCP-02-02', 'SCP-02-10', 'SCP-02-11',
   'SCP-03-05', 'SCP-03-08', 'SCP-03-12',
-  'SCP-04-02', 'SCP-04-03', 'SCP-04-19', 'SCP-04-20', 'SCP-04-21',
+  'SCP-04-02', 'SCP-04-03', 'SCP-04-19', 'SCP-04-20',
   'SCP-05-11', 'SCP-05-13', 'SCP-05-14',
 ] as const;
 
@@ -82,6 +82,13 @@ describe('a control whose only evidence is an admin-only probe, with no import h
 
     expect(finding.unmeasured).toBe('unreachable');
     expect(finding.remedy?.kind).toBe('attest');
+  });
+
+  it('excludes the retired legacy toggle without asking an administrator', async () => {
+    const finding = resolve('SCP-04-21', await collectedWithoutAnImport());
+    expect(finding.outcome).toBe('not-applicable');
+    expect(finding.retirement?.effectiveDate).toBe('2026-10-08');
+    expect(finding.remedy).toBeUndefined();
   });
 
   it('keeps a SQL permission denial as something the reader can grant', () => {

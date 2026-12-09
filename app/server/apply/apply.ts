@@ -123,6 +123,7 @@ export function applyDecisions(
   const lapsed: Lapse[] = [];
 
   const applied = findings.map((finding) => {
+    if (finding.outcome === 'not-applicable' && finding.retirement != null) return finding;
     const decision = inForceByDate(decisionsFor(finding.controlId), now);
     if (decision == null) return finding;
 

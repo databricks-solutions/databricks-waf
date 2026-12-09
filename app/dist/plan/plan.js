@@ -1,4 +1,5 @@
 import { beyondAnyApp } from "../collect/rest/families.js";
+import { RETIREMENTS } from "../resolve/retirement.js";
 import { defaultLimits } from "../scan/surfaces.js";
 import { SURFACES, signalDescriptors } from "./descriptors.js";
 //#region server/plan/plan.ts
@@ -16,7 +17,8 @@ function buildPlan(options) {
 				title: pillar.title,
 				measured: options.measuredPillars == null || options.measuredPillars.includes(pillar.id),
 				totalControls: controls.length,
-				answeredControls: controls.filter((control) => options.registry.get(control.id) != null).length,
+				retiredControls: controls.filter((control) => RETIREMENTS[control.id] != null).length,
+				answeredControls: controls.filter((control) => RETIREMENTS[control.id] == null && options.registry.get(control.id) != null).length,
 				blockedControls: blocked(controls, options.registry, byId),
 				unanswered: unanswered(controls, options.registry),
 				signals,

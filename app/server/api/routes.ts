@@ -21,6 +21,7 @@ import {
   stateOf,
   type Attestation,
 } from '../attest/attestation.js';
+import { RETIREMENTS } from '../resolve/retirement.js';
 import { BLOCKED_QUESTIONS } from '../attest/blocked-questions.js';
 import { CAPPED_QUESTIONS } from '../attest/capped-questions.js';
 import { INCONCLUSIVE_QUESTIONS } from '../attest/inconclusive-questions.js';
@@ -134,6 +135,7 @@ import { changesBetween } from '../scan/changes.js';
 import { CollectionScheduler, type ScanFootprint } from '../scan/scheduler.js';
 import type { Surface } from '../scan/surfaces.js';
 import { describeEstate, type EstateSummary } from '../scan/estate.js';
+import { sealPdf } from '../export/pdf.js';
 import { DIGEST_HEADER, howToCheck, seal } from '../export/artefact.js';
 import { ineligible, type GateEligibilityPayload } from '../../shared/api/eligibility.js';
 import { DEFAULT_VARIANT, EXPORT_VARIANTS, VARIANT_SHAPES, variantOf, type ExportVariant } from '../export/variant.js';
@@ -937,7 +939,7 @@ export function registerApi(served: Application, options: ApiOptions): void {
 
   const exportFile =
     (
-      format: 'csv' | 'json',
+      format: 'csv' | 'json' | 'pdf',
       subject: (
         request: Request<{ id: string }>,
         response: Response
@@ -954,12 +956,12 @@ export function registerApi(served: Application, options: ApiOptions): void {
        * somebody else as a summary, and the mistake surfaces in the meeting where the two do not match.
        */
       const variant = variantOf(request.query.variant);
-      if (variant == null) {
+      if (variant == null || (format === 'pdf' && variant !== 'technical')) {
         response.status(400).json({
           error: 'unknown-variant',
           message:
             `This app produces four exports of a run: ${EXPORT_VARIANTS.join(', ')}. Ask for one of those, or ` +
-            'omit the parameter for the complete file.',
+            'omit the parameter for the complete file. PDF uses the complete customer-report format only.',
         });
         return;
       }
@@ -970,14 +972,15 @@ export function registerApi(served: Application, options: ApiOptions): void {
       // itself, so an export of a six-week-old scan carries that scan's own review rather than nothing.
       const reviewed = await standingOf(scan.id, scan.stamp.definition?.id ?? null);
       // Projected before it is sealed, so the file a reader downloads is the file their digest is of.
-      const file = seal({
+      const exported = {
         scan: projectScan(scan, await readerOf(request)),
         catalogue: options.catalogue,
         decisions: decided,
-        format,
         variant,
         ...(reviewed != null ? { finalisation: reviewed } : {}),
-      });
+      };
+      const file =
+        format === 'pdf' ? await sealPdf({ ...exported, resultId: correlation }) : seal({ ...exported, format });
 
       // An export is recorded even though it is a read, because it is the one read that produces an
       // artefact which outlives the app and travels outside the customer. `event.ts` names this as one
@@ -1019,7 +1022,7 @@ export function registerApi(served: Application, options: ApiOptions): void {
       return scan == null ? undefined : { scan, correlation: scan.id };
     });
 
-  const exportResult = (format: 'csv' | 'json') =>
+  const exportResult = (format: 'csv' | 'json' | 'pdf') =>
     exportFile(format, async (request, response) => {
       const result = await finalResultSubject(request, response);
       return result == null ? undefined : { scan: result.scan, correlation: result.resultId };
@@ -1029,6 +1032,7 @@ export function registerApi(served: Application, options: ApiOptions): void {
   app.get('/api/scans/:id/export.json', exportScan('json'));
   app.get('/api/results/:id/export.csv', exportResult('csv'));
   app.get('/api/results/:id/export.json', exportResult('json'));
+  app.get('/api/results/:id/export.pdf', exportResult('pdf'));
 
   /**
    * What each export of this run should hash to, without serving one.
@@ -1153,6 +1157,27 @@ export function registerApi(served: Application, options: ApiOptions): void {
         files: (['csv', 'json'] as const).map((format) => fileOf(variant, format)),
       };
     });
+
+    if (identity.resultId != null) {
+      const file = await sealPdf({
+        scan: shown,
+        catalogue: options.catalogue,
+        resultId: identity.resultId,
+        decisions: decided,
+        ...(reviewed != null ? { finalisation: reviewed } : {}),
+      });
+      variants
+        .find((entry) => entry.variant === DEFAULT_VARIANT)
+        ?.files.push({
+          name: file.name,
+          format: 'pdf',
+          variant: DEFAULT_VARIANT,
+          digest: file.digest,
+          bytes: file.bytes.byteLength,
+          href: scopedHref(`/api/results/${identity.resultId}/export.pdf`, scan.stamp.definition?.id),
+          verify: howToCheck(file),
+        });
+    }
 
     const current = new Map(variants.flatMap((entry) => entry.files.map((file) => [file.name, file.digest] as const)));
 
@@ -2008,12 +2033,7 @@ export function registerApi(served: Application, options: ApiOptions): void {
         durable: store.durable,
         ...(store.durable ? {} : { durabilityNote: options.attestationStorage ?? NO_ATTESTATION_STORE }),
         requirements: attestable(options.catalogue, options.registry, measured, inconclusive, unreachable, capped)
-          .filter(
-            (control) =>
-              requestedRunId === '' ||
-              runPillars == null ||
-              runPillars.includes(control.pillarId)
-          )
+          .filter((control) => requestedRunId === '' || runPillars == null || runPillars.includes(control.pillarId))
           .map((control) => ({
             controlId: control.id,
             pillarId: control.pillarId,
@@ -2351,6 +2371,7 @@ function attestable(
 ): readonly CatalogueControl[] {
   const byId = descriptorsById();
   return catalogue.controls.filter((control) => {
+    if (RETIREMENTS[control.id] != null) return false;
     if (control.measurability === 'attestation') return true;
     if (beyondAnyInstall(control, registry, byId) && !measured.has(control.id)) return true;
     // The third kind: a check that ran and came back unable to distinguish the two cases it

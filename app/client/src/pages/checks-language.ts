@@ -101,6 +101,11 @@ export function coverageSentence(pillar: PillarPlan): string {
   const runnable = answered - blocked;
 
   const parts = [`${String(runnable)} of ${String(total)} requirements are decided by the checks below`];
+  if ((pillar.retiredControls ?? 0) > 0) {
+    parts.push(
+      `${String(pillar.retiredControls)} retired account-setting requirement is excluded from scoring and needs no answer`
+    );
+  }
   if (blocked > 0) {
     parts.push(
       `${String(blocked)} more have a check that no install of this app can be authorised to run, so they need your attestation instead`

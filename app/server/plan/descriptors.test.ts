@@ -254,7 +254,7 @@ describe('the plan', () => {
     // subset of answered rather than another category.
     for (const pillar of plan.pillars) {
       const { attestation, unreachable, planned, unimplemented } = pillar.unanswered;
-      expect(pillar.answeredControls + attestation + unreachable + planned + unimplemented, pillar.pillarId).toBe(
+      expect(pillar.answeredControls + attestation + unreachable + planned + unimplemented + (pillar.retiredControls ?? 0), pillar.pillarId).toBe(
         pillar.totalControls
       );
     }

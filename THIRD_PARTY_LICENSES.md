@@ -19,7 +19,7 @@ dependency change.
 | BSD-2-Clause | 1 |
 | BSD-3-Clause | 15 |
 | ISC | 27 |
-| MIT | 357 |
+| MIT | 367 |
 | MPL-2.0 | 12 |
 | Python-2.0 | 1 |
 
@@ -40,9 +40,7 @@ dependency change.
 | @clack/core | 1.0.1 | MIT | [source](https://www.npmjs.com/package/@clack/core/v/1.0.1) |
 | @clack/prompts | 1.0.1 | MIT | [source](https://www.npmjs.com/package/@clack/prompts/v/1.0.1) |
 | @date-fns/tz | 1.5.0 | MIT | [source](https://www.npmjs.com/package/@date-fns/tz/v/1.5.0) |
-| @emnapi/core | 1.11.2 | MIT | [source](https://www.npmjs.com/package/@emnapi/core/v/1.11.2) |
-| @emnapi/runtime | 1.11.2 | MIT | [source](https://www.npmjs.com/package/@emnapi/runtime/v/1.11.2) |
-| @emnapi/wasi-threads | 1.2.2 | MIT | [source](https://www.npmjs.com/package/@emnapi/wasi-threads/v/1.2.2) |
+| @emnapi/wasi-threads | 1.2.3 | MIT | [source](https://www.npmjs.com/package/@emnapi/wasi-threads/v/1.2.3) |
 | @esbuild/aix-ppc64 | 0.28.1 | MIT | [source](https://www.npmjs.com/package/@esbuild/aix-ppc64/v/0.28.1) |
 | @esbuild/android-arm | 0.28.1 | MIT | [source](https://www.npmjs.com/package/@esbuild/android-arm/v/0.28.1) |
 | @esbuild/android-arm64 | 0.28.1 | MIT | [source](https://www.npmjs.com/package/@esbuild/android-arm64/v/0.28.1) |
@@ -79,6 +77,8 @@ dependency change.
 | @js-sdsl/ordered-map | 4.4.2 | MIT | [source](https://www.npmjs.com/package/@js-sdsl/ordered-map/v/4.4.2) |
 | @js-temporal/polyfill | 0.5.1 | ISC | [source](https://www.npmjs.com/package/@js-temporal/polyfill/v/0.5.1) |
 | @napi-rs/wasm-runtime | 1.1.6 | MIT | [source](https://www.npmjs.com/package/@napi-rs/wasm-runtime/v/1.1.6) |
+| @noble/ciphers | 2.4.0 | MIT | [source](https://www.npmjs.com/package/@noble/ciphers/v/2.4.0) |
+| @noble/hashes | 2.4.0 | MIT | [source](https://www.npmjs.com/package/@noble/hashes/v/2.4.0) |
 | @opentelemetry/api | 1.9.0 | Apache-2.0 | [source](https://www.npmjs.com/package/@opentelemetry/api/v/1.9.0) |
 | @opentelemetry/api-logs | 0.219.0 | Apache-2.0 | [source](https://www.npmjs.com/package/@opentelemetry/api-logs/v/0.219.0) |
 | @opentelemetry/api-logs | 0.221.0 | Apache-2.0 | [source](https://www.npmjs.com/package/@opentelemetry/api-logs/v/0.221.0) |
@@ -287,6 +287,7 @@ dependency change.
 | bignumber.js | 9.3.1 | MIT | [source](https://www.npmjs.com/package/bignumber.js/v/9.3.1) |
 | body-parser | 1.20.9 | MIT | [source](https://www.npmjs.com/package/body-parser/v/1.20.9) |
 | body-parser | 2.4.0 | MIT | [source](https://www.npmjs.com/package/body-parser/v/2.4.0) |
+| brotli | 2.2.0 | MIT | [source](https://www.npmjs.com/package/brotli/v/2.2.0) |
 | buffer-equal-constant-time | 1.0.1 | BSD-3-Clause | [source](https://www.npmjs.com/package/buffer-equal-constant-time/v/1.0.1) |
 | bytes | 3.1.2 | MIT | [source](https://www.npmjs.com/package/bytes/v/3.1.2) |
 | call-bind-apply-helpers | 1.0.2 | MIT | [source](https://www.npmjs.com/package/call-bind-apply-helpers/v/1.0.2) |
@@ -331,6 +332,7 @@ dependency change.
 | destroy | 1.2.0 | MIT | [source](https://www.npmjs.com/package/destroy/v/1.2.0) |
 | detect-libc | 2.1.2 | Apache-2.0 | [source](https://www.npmjs.com/package/detect-libc/v/2.1.2) |
 | detect-node-es | 1.1.0 | MIT | [source](https://www.npmjs.com/package/detect-node-es/v/1.1.0) |
+| dfa | 2.0.0 | MIT | [source](https://www.npmjs.com/package/dfa/v/2.0.0) |
 | dompurify | 3.4.17 | (MPL-2.0 OR Apache-2.0) | [source](https://www.npmjs.com/package/dompurify/v/3.4.17) |
 | dotenv | 16.6.1 | BSD-2-Clause | [source](https://www.npmjs.com/package/dotenv/v/16.6.1) |
 | drizzle-orm | 0.45.2 | Apache-2.0 | [source](https://www.npmjs.com/package/drizzle-orm/v/0.45.2) |
@@ -357,10 +359,12 @@ dependency change.
 | fast-deep-equal | 3.1.3 | MIT | [source](https://www.npmjs.com/package/fast-deep-equal/v/3.1.3) |
 | fdir | 6.5.0 | MIT | [source](https://www.npmjs.com/package/fdir/v/6.5.0) |
 | fetch-blob | 3.2.0 | MIT | [source](https://www.npmjs.com/package/fetch-blob/v/3.2.0) |
+| fflate | 0.8.3 | MIT | [source](https://www.npmjs.com/package/fflate/v/0.8.3) |
 | finalhandler | 1.3.2 | MIT | [source](https://www.npmjs.com/package/finalhandler/v/1.3.2) |
 | finalhandler | 2.1.1 | MIT | [source](https://www.npmjs.com/package/finalhandler/v/2.1.1) |
 | find-replace | 5.0.2 | MIT | [source](https://www.npmjs.com/package/find-replace/v/5.0.2) |
 | flatbuffers | 25.9.23 | Apache-2.0 | [source](https://www.npmjs.com/package/flatbuffers/v/25.9.23) |
+| fontkit | 3.0.0 | MIT | [source](https://www.npmjs.com/package/fontkit/v/3.0.0) |
 | formdata-polyfill | 4.0.10 | MIT | [source](https://www.npmjs.com/package/formdata-polyfill/v/4.0.10) |
 | forwarded | 0.2.0 | MIT | [source](https://www.npmjs.com/package/forwarded/v/0.2.0) |
 | forwarded-parse | 2.1.2 | MIT | [source](https://www.npmjs.com/package/forwarded-parse/v/2.1.2) |
@@ -413,6 +417,7 @@ dependency change.
 | lightningcss-linux-x64-musl | 1.32.0 | MPL-2.0 | [source](https://www.npmjs.com/package/lightningcss-linux-x64-musl/v/1.32.0) |
 | lightningcss-win32-arm64-msvc | 1.32.0 | MPL-2.0 | [source](https://www.npmjs.com/package/lightningcss-win32-arm64-msvc/v/1.32.0) |
 | lightningcss-win32-x64-msvc | 1.32.0 | MPL-2.0 | [source](https://www.npmjs.com/package/lightningcss-win32-x64-msvc/v/1.32.0) |
+| linebreak | 2.1.0 | MIT | [source](https://www.npmjs.com/package/linebreak/v/2.1.0) |
 | lodash.camelcase | 4.3.0 | MIT | [source](https://www.npmjs.com/package/lodash.camelcase/v/4.3.0) |
 | long | 5.3.2 | Apache-2.0 | [source](https://www.npmjs.com/package/long/v/5.3.2) |
 | lucide-react | 0.554.0 | ISC | [source](https://www.npmjs.com/package/lucide-react/v/0.554.0) |
@@ -446,6 +451,7 @@ dependency change.
 | parseurl | 1.3.3 | MIT | [source](https://www.npmjs.com/package/parseurl/v/1.3.3) |
 | path-to-regexp | 0.1.13 | MIT | [source](https://www.npmjs.com/package/path-to-regexp/v/0.1.13) |
 | path-to-regexp | 8.4.2 | MIT | [source](https://www.npmjs.com/package/path-to-regexp/v/8.4.2) |
+| pdfkit | 0.21.0 | MIT | [source](https://www.npmjs.com/package/pdfkit/v/0.21.0) |
 | pg | 8.18.0 | MIT | [source](https://www.npmjs.com/package/pg/v/8.18.0) |
 | pg | 8.23.0 | MIT | [source](https://www.npmjs.com/package/pg/v/8.23.0) |
 | pg-cloudflare | 1.4.0 | MIT | [source](https://www.npmjs.com/package/pg-cloudflare/v/1.4.0) |
@@ -457,6 +463,7 @@ dependency change.
 | pgpass | 1.0.5 | MIT | [source](https://www.npmjs.com/package/pgpass/v/1.0.5) |
 | picocolors | 1.1.1 | ISC | [source](https://www.npmjs.com/package/picocolors/v/1.1.1) |
 | picomatch | 4.0.5 | MIT | [source](https://www.npmjs.com/package/picomatch/v/4.0.5) |
+| png-js | 3.0.0 | MIT | [source](https://www.npmjs.com/package/png-js/v/3.0.0) |
 | postcss | 8.5.23 | MIT | [source](https://www.npmjs.com/package/postcss/v/8.5.23) |
 | postgres-array | 2.0.0 | MIT | [source](https://www.npmjs.com/package/postgres-array/v/2.0.0) |
 | postgres-bytea | 1.0.1 | MIT | [source](https://www.npmjs.com/package/postgres-bytea/v/1.0.1) |
@@ -482,6 +489,7 @@ dependency change.
 | reflect-metadata | 0.2.2 | Apache-2.0 | [source](https://www.npmjs.com/package/reflect-metadata/v/0.2.2) |
 | require-directory | 2.1.1 | MIT | [source](https://www.npmjs.com/package/require-directory/v/2.1.1) |
 | require-in-the-middle | 8.0.1 | MIT | [source](https://www.npmjs.com/package/require-in-the-middle/v/8.0.1) |
+| restructure | 3.0.2 | MIT | [source](https://www.npmjs.com/package/restructure/v/3.0.2) |
 | rolldown | 1.0.0-beta.41 | MIT | [source](https://www.npmjs.com/package/rolldown/v/1.0.0-beta.41) |
 | router | 2.2.0 | MIT | [source](https://www.npmjs.com/package/router/v/2.2.0) |
 | safe-buffer | 5.2.1 | MIT | [source](https://www.npmjs.com/package/safe-buffer/v/5.2.1) |
@@ -522,6 +530,8 @@ dependency change.
 | typical | 7.3.0 | MIT | [source](https://www.npmjs.com/package/typical/v/7.3.0) |
 | undici-types | 7.18.2 | MIT | [source](https://www.npmjs.com/package/undici-types/v/7.18.2) |
 | undici-types | 8.3.0 | MIT | [source](https://www.npmjs.com/package/undici-types/v/8.3.0) |
+| unicode-properties | 2.0.2 | MIT | [source](https://www.npmjs.com/package/unicode-properties/v/2.0.2) |
+| unicode-trie | 3.0.0 | MIT | [source](https://www.npmjs.com/package/unicode-trie/v/3.0.0) |
 | unpipe | 1.0.0 | MIT | [source](https://www.npmjs.com/package/unpipe/v/1.0.0) |
 | use-callback-ref | 1.3.3 | MIT | [source](https://www.npmjs.com/package/use-callback-ref/v/1.3.3) |
 | use-sidecar | 1.1.3 | MIT | [source](https://www.npmjs.com/package/use-sidecar/v/1.1.3) |

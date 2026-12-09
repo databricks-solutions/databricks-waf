@@ -1,6 +1,6 @@
 {
-  "version": 21,
-  "fingerprint": "sha256:fefd02c559ae6664774564100072097edc4e6f4fa8fb10d45cfb00d739ba84a5",
+  "version": 22,
+  "fingerprint": "sha256:56aca69bd2f383cd17002bc91cf734c6a3c631edcc16ce3beeecf08c38427a0f",
   "scored_units": 165,
   "controls": {
     "CO-01-01": {
@@ -2737,15 +2737,14 @@
     "SCP-04-02": {
       "pillar": "SCP",
       "principle": "SCP-04",
-      "title": "Log delivery configurations",
+      "title": "External AWS audit log delivery configuration",
       "provenance": "security-guide",
       "severity": "high",
       "measurability": "rest-api",
       "coverage_mode": "complete",
       "alias_group": null,
       "clouds": [
-        "aws",
-        "azure"
+        "aws"
       ],
       "thresholds": null,
       "preconditions": []
@@ -3093,7 +3092,7 @@
       "title": "Disable legacy features for new workspaces",
       "provenance": "security-guide",
       "severity": "high",
-      "measurability": "rest-api",
+      "measurability": "derived",
       "coverage_mode": "complete",
       "alias_group": null,
       "clouds": [

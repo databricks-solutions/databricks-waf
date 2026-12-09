@@ -56,15 +56,13 @@ describe('the methodology this build measures against', () => {
   it('serves the public release separately from technical catalogue provenance', async () => {
     const payload = await methodology();
 
-    expect(payload.release.publicVersion).toBe(2);
-    expect(payload.release.state).toBe('released');
-    expect(payload.release.candidateStartedAt).toBe('2026-10-29');
-    expect(payload.release.effectiveDate).toBe('2026-10-30');
-    expect(payload.release.releaseCommit).toBe('8cd410c28ded4a6d518ae5d39aec501e9948ac5a');
-    expect(payload.release.approvedBy).toBe('Al Thrussell (product owner)');
-    expect(payload.release.manifestDigest).toBe(
-      'sha256:b37a74119b37489b882713880c32005f5142d0c6da6903c8751d67debf69cffe'
-    );
+    expect(payload.release.publicVersion).toBe(3);
+    expect(payload.release.state).toBe('candidate');
+    expect(payload.release.candidateStartedAt).toBe('2026-12-08');
+    expect(payload.release.effectiveDate).toBeNull();
+    expect(payload.release.releaseCommit).toBeNull();
+    expect(payload.release.approvedBy).toBeNull();
+    expect(payload.release.manifestDigest).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(payload.technical.catalogueRevision).toBe(catalogue.version.version);
     expect(payload.technical.catalogueFingerprint).toBe(catalogue.version.fingerprint);
     expect(payload.unavailable).toBeUndefined();
@@ -87,7 +85,8 @@ describe('the methodology this build measures against', () => {
     // A score is out of the folded count, not the row count, because a requirement written down in two
     // pillars is one thing to fix. A page that showed the row count would disagree with every score.
     expect(payload.scoredUnits).toBeLessThan(payload.requirements.length);
-    expect(payload.scoredUnits).toBe(catalogue.controls.length - collapsed());
+    expect(payload.scoredUnits).toBe(catalogue.controls.length - collapsed() - 1);
+    expect(payload.scoredUnits).toBe(164);
   });
 
   it('serves the fields that decide how a requirement scores, and not its prose', async () => {

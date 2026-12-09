@@ -104,3 +104,19 @@ describe('recording an answer', () => {
     expect(a.id).not.toBe(b.id);
   });
 });
+
+describe('retired requirements reject new answers in both API write paths', () => {
+  it('refuses before reading or writing the attestation store', async () => {
+    const store = new InMemoryAttestationStore();
+    await expect(
+      registerAttestation({
+        store,
+        draft: { ...DRAFT, controlId: 'SCP-04-21' },
+        actor: 'admin@example.com',
+        severity: 'high',
+        now: NOW,
+      })
+    ).rejects.toThrow(/retired/);
+    expect(await store.current()).toEqual([]);
+  });
+});

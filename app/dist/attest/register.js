@@ -1,7 +1,9 @@
-import { cadenceDaysFor, reviewDateFrom } from "./attestation.js";
+import { InvalidAttestationError, cadenceDaysFor, reviewDateFrom } from "./attestation.js";
+import { RETIREMENTS } from "../resolve/retirement.js";
 import { randomUUID } from "node:crypto";
 //#region server/attest/register.ts
 async function registerAttestation(options) {
+	if (RETIREMENTS[options.draft.controlId] != null) throw new InvalidAttestationError("This account-setting requirement is retired and accepts no new answers.");
 	const now = options.now ?? /* @__PURE__ */ new Date();
 	const cadence = cadenceDaysFor(options.severity, options.cadenceDays);
 	const previous = (await options.store.current(options.definitionId ?? null)).find((entry) => entry.controlId === options.draft.controlId);

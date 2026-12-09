@@ -316,3 +316,34 @@ describe('the scan codec', () => {
     expect(() => decodeScan('x', text)).toThrow(/carries no footprint/);
   });
 });
+
+describe('retirement history boundary', () => {
+  it('round-trips optional retirement metadata without claiming a reading', () => {
+    const base = scan();
+    const retirement = {
+      effectiveDate: '2026-10-08',
+      source: 'https://docs.databricks.com/aws/en/admin/account-settings/legacy-features',
+      reason: 'Retired account setting',
+    };
+    const retired = {
+      ...base.findings[0],
+      controlId: 'SCP-04-21',
+      outcome: 'not-applicable' as const,
+      evidence: [],
+      retirement,
+    };
+    expect(decodeScan(base.id, encodeScan({ ...base, findings: [retired] })).findings[0]?.retirement).toEqual(
+      retirement
+    );
+  });
+
+  it.each(['pass', 'fail'] as const)('reads codec 5 history with original %s and no retirement backfill', (outcome) => {
+    const base = scan();
+    const old = { ...base, findings: [{ ...base.findings[0], controlId: 'SCP-04-21', outcome }] };
+    const document = JSON.parse(encodeScan(old)) as { codecVersion: number };
+    document.codecVersion = 5;
+    const revived = decodeScan(base.id, JSON.stringify(document)).findings[0];
+    expect(revived?.outcome).toBe(outcome);
+    expect(revived).not.toHaveProperty('retirement');
+  });
+});

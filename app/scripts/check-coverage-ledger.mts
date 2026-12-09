@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url';
 import { loadCatalogue, type CatalogueControl, type TelemetryVerdict } from '../server/catalogue/catalogue.js';
 import { buildRegistry } from '../server/resolve/resolvers/index.js';
 import { beyondAnyInstall, descriptorsById } from '../server/plan/plan.js';
+import { RETIREMENTS } from '../server/resolve/retirement.js';
 import { BLOCKED_QUESTIONS } from '../server/attest/blocked-questions.js';
 import { judgmentRoutes, type JudgmentRoute } from '../server/judge/route.js';
 import { revivable } from '../server/import/signals.js';
@@ -60,7 +61,7 @@ const LEDGER = join(HERE, '..', '..', 'docs', 'coverage-ledger.md');
  * "this app reads it", and a requirement with a perfectly good resolver whose every signal needs a
  * scope no install is granted is not measured by anything, however much code was written for it.
  */
-type Path = 'measured' | 'setting' | 'practice';
+type Path = 'measured' | 'setting' | 'practice' | 'retired';
 
 /** How much the administrator evidence script does for a requirement no install can read. */
 type Support = 'import' | 'collected' | 'none';
@@ -121,6 +122,7 @@ const revived = new Set(revivable([...collected] as readonly SignalId[]));
  * and reporting it as measured would count code as coverage.
  */
 function pathOf(control: CatalogueControl): Path | undefined {
+  if (RETIREMENTS[control.id] != null) return 'retired';
   if (control.measurability === 'attestation') return 'practice';
   if (beyondAnyInstall(control, registry, descriptors)) {
     return BLOCKED_QUESTIONS[control.id] != null ? 'setting' : undefined;
@@ -137,6 +139,7 @@ function supportOf(control: CatalogueControl): Support {
 function rowOf(control: CatalogueControl, path: Path): Row {
   const pillar = catalogue.pillars.find((candidate) => candidate.id === control.pillarId);
   const base = { id: control.id, pillar: pillar?.code ?? control.pillarId, path };
+  if (path === 'retired') return { ...base, answer: RETIREMENTS[control.id]!.reason };
 
   if (path === 'measured') {
     const resolver = registry.get(control.id);
@@ -228,6 +231,7 @@ asked.sort((a, b) => a.id.localeCompare(b.id));
 const askedOf = (verdict: TelemetryVerdict) => asked.filter((entry) => entry.verdict === verdict);
 
 const PATH_LABEL: Readonly<Record<Path, string>> = {
+  retired: 'Retired (excluded from scoring)',
   measured: 'Measured',
   setting: 'Question — setting',
   practice: 'Question — practice',
@@ -302,10 +306,12 @@ const collapsed = new Set(
 const ladder = {
   entries: catalogue.controls.length,
   scored: catalogue.controls.length - collapsed.size,
+  active: new Set(catalogue.controls.filter((control) => RETIREMENTS[control.id] == null).map((control) => control.aliasGroup ?? control.id)).size,
   declared: declared.length,
   /** The same declaration counted the way the README counts it, so the two documents can be compared. */
   scoredDeclared: declared.filter((control) => !collapsed.has(control.id)).length,
   resolved: resolved.length,
+  resolvedRetired: resolved.filter((control) => RETIREMENTS[control.id] != null).length,
   /** Declared automatable with no resolver. Every one is out of reach rather than outstanding. */
   declaredUnbuilt: declared.filter((control) => registry.get(control.id) == null).length,
   /** Resolved without being declared automatable: answered from signals another requirement collected. */
@@ -347,17 +353,17 @@ function render(): string {
       'ADR 0016. |',
     `| **Question — practice** | ${practice} | A practice no telemetry reaches for anybody — whether a runbook ` +
       'is rehearsed, whether a review happens. A person describes it, and is asked again on a cadence. |',
-    `| **Total** | **${rows.length}** | Every entry in the catalogue. ${ladder.scored} of them are scored — ` +
-      'the rest are the same requirement filed under a second pillar, and the next section says why both ' +
-      'halves still need an answer. |',
+    `| **Retired** | ${count('retired')} | Documented platform retirement; no tenant measurement, question or pass credit. |`,
+    `| **Total** | **${rows.length}** | ${ladder.scored} distinct catalogue requirements after combining aliases; ` +
+      `${count('retired')} retired, leaving up to ${ladder.active} active units for scoring before estate-specific exclusions. |`,
     '',
-    'There is no fourth row, and that is the claim. A requirement with no check, no question and no plan',
+    'Every active requirement has a check or a question; retired entries carry a dated explanation. A requirement with no answer path',
     'would report to a reader as an unmeasured gap belonging to nobody; the generator refuses to write',
     'this file while one exists.',
     '',
     '### Why this counts differently from the README',
     '',
-    `The README says **${ladder.scoredDeclared} of ${ladder.scored} scored controls are automatable**, and this document says`,
+    `The README says **${ladder.scoredDeclared} of ${ladder.scored} distinct catalogue requirements are automatable**, and this document says`,
     `**${measured} of ${ladder.entries} are measured**. Both are true, and the gap between them is where the honest`,
     'part of this tool lives, so it is worth four sentences rather than a footnote.',
     '',
@@ -375,10 +381,11 @@ function render(): string {
     `get wrong. ${ladder.declaredUnbuilt} requirements are declared automatable with no resolver — and not one of them is a`,
     'backlog item: every one names an account-plane endpoint or a workspace scope no Databricks App is',
     `granted, so the check cannot be written to run. Meanwhile ${ladder.resolvedUndeclared} have a resolver without being`,
-    'declared automatable, answered from signals collected for something else.',
+    'declared automatable, including derived readings and documented retirements. Retired entries receive no pass credit.',
     '',
     `**${measured} are measured in an install**, because ${ladder.resolvedUngrantable} of those ${ladder.resolved} resolvers need a scope no install is`,
-    'offered either. They are written and correct and cannot be authorised to run anywhere (ADR 0016), so',
+    `offered, and ${ladder.resolvedRetired} resolver records a retirement without measuring a tenant setting. The ungrantable checks`,
+    'are written and correct and cannot be authorised to run anywhere (ADR 0016), so',
     'they appear below under **Question — setting** rather than under Measured. Counting them as coverage',
     `would be counting effort. They and the ${ladder.declaredUnbuilt} above are the reason the administrator evidence`,
     'script exists.',
@@ -503,7 +510,8 @@ function render(): string {
     '| Requirement | Pillar | How it is answered | What answers it | Judgment route |',
     '| --- | --- | --- | --- | --- |',
     ...rows.map((row) => {
-      const how = row.support != null ? `${PATH_LABEL[row.path]} (${SUPPORT_LABEL[row.support]})` : PATH_LABEL[row.path];
+      const how =
+        row.support != null ? `${PATH_LABEL[row.path]} (${SUPPORT_LABEL[row.support]})` : PATH_LABEL[row.path];
       const routing = routes.get(row.id);
       const packet = routing?.packet === 'declarations-only' ? ' (declarations only)' : '';
       return `| \`${row.id}\` | ${row.pillar} | ${how} | ${row.answer} | ${ROUTE_LABEL[routing?.route ?? 'evidence-incomplete']}${packet} |`;
@@ -535,5 +543,7 @@ if (process.argv.includes('--write')) {
   );
   process.exit(1);
 } else {
-  console.log(`docs/coverage-ledger.md matches the catalogue: every one of ${rows.length} requirements has an answer path.`);
+  console.log(
+    `docs/coverage-ledger.md matches the catalogue: every one of ${rows.length} requirements has an answer path.`
+  );
 }

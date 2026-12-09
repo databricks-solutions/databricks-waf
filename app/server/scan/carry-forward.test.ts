@@ -227,7 +227,10 @@ describe('a targeted rerun with nothing comparable to carry forward', () => {
         ...fresh,
         stamp: {
           ...fresh.stamp,
-          identity: { ...fresh.stamp.identity!, exclusions: exclusionKeys([{ controlId: 'SCP-02-01', lever: 'disabled' }]) },
+          identity: {
+            ...fresh.stamp.identity!,
+            exclusions: exclusionKeys([{ controlId: 'SCP-02-01', lever: 'disabled' }]),
+          },
         },
       },
       previous: {
@@ -271,7 +274,10 @@ describe('a targeted rerun with nothing comparable to carry forward', () => {
   it('refuses to combine scans assessed against different catalogues, and says which', () => {
     const merged = carryForward({
       fresh,
-      previous: scan({ ...previous, stamp: { ...previous.stamp, catalogueFingerprint: 'moved', catalogueVersion: '2' } }),
+      previous: scan({
+        ...previous,
+        stamp: { ...previous.stamp, catalogueFingerprint: 'moved', catalogueVersion: '2' },
+      }),
       measuredPillars: ['security-compliance-and-privacy'],
       aliasGroupOf: NO_ALIASES,
     });
@@ -432,5 +438,34 @@ describe('what a merged scan claims about itself', () => {
 
     expect(merged).toBe(full);
     expect(merged.notCarried).toBeUndefined();
+  });
+});
+
+describe('legacy-toggle methodology transition in a non-security rerun', () => {
+  it('refuses to carry a v2 legacy failure into the v3 candidate', () => {
+    const old = scan({
+      ...previous,
+      stamp: {
+        ...previous.stamp,
+        publicMethodology: { publicVersion: 2, manifestDigest: 'sha256:v2', state: 'released' },
+      },
+      findings: [finding('SCP-04-21', 'security-compliance-and-privacy', 'fail')],
+    });
+    const next = scan({
+      stamp: {
+        ...previous.stamp,
+        publicMethodology: { publicVersion: 3, manifestDigest: 'sha256:v3', state: 'candidate' },
+      },
+      findings: [finding('CO-01-01', 'cost-optimization')],
+    });
+    const merged = carryForward({
+      fresh: next,
+      previous: old,
+      measuredPillars: ['cost-optimization'],
+      aliasGroupOf: NO_ALIASES,
+    });
+    expect(merged.findings.map((one) => one.controlId)).toEqual(['CO-01-01']);
+    expect(merged.notCarried).toMatch(/methodology/i);
+    expect(old.findings[0]?.outcome).toBe('fail');
   });
 });

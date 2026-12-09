@@ -18,10 +18,11 @@
 // review question about why an assessment app ships a browser. The browser the reader already has
 // prints to PDF perfectly well.
 
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { answerWalkPath, continuationPath } from '../assessment-continuation';
+import { useAssessmentId, withAssessment } from '../api/assessment-id';
 import { useAssessment } from '../api/assessment-context';
 import type { AlsoAsking } from '../api/assessment-context';
 import { customerResult } from '../api/final-result';
@@ -248,6 +249,8 @@ export function ReportDocument({
     readonly scan: Scan;
   };
 }) {
+  const definitionId = useAssessmentId();
+  const pdfHref = withAssessment(`/api/results/${encodeURIComponent(resultId)}/export.pdf`, definitionId ?? null);
   return (
     <CustomerPage className="wa-report-page">
       <Masthead scan={scan} />
@@ -265,10 +268,16 @@ export function ReportDocument({
             out, so a plain print loses nothing.
           </p>
         </Disclosure>
-        <button type="button" className="wa-button-secondary" onClick={() => window.print()}>
-          <Printer aria-hidden className="h-3.5 w-3.5" />
-          Print
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <a className="wa-button-primary" href={pdfHref ?? undefined} download>
+            <Download aria-hidden className="h-3.5 w-3.5" />
+            Download PDF
+          </a>
+          <button type="button" className="wa-button-secondary" onClick={() => window.print()}>
+            <Printer aria-hidden className="h-3.5 w-3.5" />
+            Print this page
+          </button>
+        </div>
       </div>
 
       <ReportSection title="Assessment scope and assurance">

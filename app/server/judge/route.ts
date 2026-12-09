@@ -57,6 +57,7 @@
 // The default therefore fails closed. A requirement is eligible because somebody wrote down why, not
 // because nothing else claimed it.
 
+import { RETIREMENTS } from '../resolve/retirement.js';
 import type { Catalogue, CatalogueControl } from '../catalogue/catalogue.js';
 import { beyondAnyInstall, descriptorsById } from '../plan/plan.js';
 import type { ResolverRegistry } from '../resolve/resolver.js';
@@ -103,6 +104,12 @@ function routeOf(
   registry: ResolverRegistry,
   descriptors: ReturnType<typeof descriptorsById>
 ): Routing {
+  if (RETIREMENTS[control.id] != null) {
+    return {
+      route: 'deterministic',
+      why: 'Documented methodology retirement excludes this requirement without a tenant measurement or pass credit.',
+    };
+  }
   const verdict = control.attestation?.askedBecause?.verdict;
   const authored = ELIGIBLE[control.id];
 
