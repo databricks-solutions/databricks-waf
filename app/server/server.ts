@@ -130,6 +130,7 @@ async function main(): Promise<void> {
     planExtracts,
     publications: publicationStore,
     close: closeStore,
+    withDefinitionEvidenceMutation,
   } = await chooseStore({
     pillars: catalogue.pillars.map((pillar) => pillar.id),
     projector,
@@ -297,6 +298,7 @@ async function main(): Promise<void> {
       onPluginsReady(appkit) {
         appkit.server.extend((app) => {
           registerApi(app, {
+            ...(withDefinitionEvidenceMutation == null ? {} : { withDefinitionEvidenceMutation }),
             catalogue,
             registry,
             runner,

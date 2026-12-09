@@ -11,9 +11,19 @@
 // the troubles' `step` from the server, and `stepFrom` refuses anything it does not recognise, so a
 // step renamed on one side lands the reader on the first step rather than on a blank page.
 
-import type { DraftTarget, ScopePreview, SetupDraft } from '@/api/types';
+import type { AssessmentDefinition, AssessmentJourney, DraftTarget, ScopePreview, SetupDraft } from '@/api/types';
+import { JOURNEY_COPY } from '../components/journey/journey-language';
 
 export const SETUP_STEPS = ['purpose', 'scope', 'sources', 'targets', 'policies', 'confirm'] as const;
+
+/**
+ * How far back a new assessment reads unless somebody says otherwise.
+ *
+ * Exported because there are two ways to make an assessment now and they must agree: the setup
+ * opens on this, and the one-action start on `/start` writes it. A quick start reading a different
+ * window from the one the wizard would have suggested would be two defaults for one product.
+ */
+export const DEFAULT_LOOKBACK_DAYS = 30;
 
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
@@ -53,7 +63,8 @@ export const STEPS: Readonly<Record<SetupStep, StepCopy>> = {
   },
   sources: {
     title: 'Where the answers come from',
-    blurb: 'Which pillars are in the assessment, what a run reads to answer them, and what only a person can answer.',
+    blurb:
+      'Whether people answer questions as well, which pillars are in the assessment, what a run reads to answer them, and what only a person can answer.',
   },
   targets: {
     title: 'What you are aiming for',
@@ -111,7 +122,7 @@ export function describeSaving(
   if (state.savedAt == null) {
     return durable
       ? 'Nothing is saved yet. It will be kept as soon as you type something.'
-      : 'Nothing is saved yet, and this install keeps drafts in memory only — finish in one sitting.';
+      : 'Nothing is saved yet, and this install keeps drafts in memory only: finish in one sitting.';
   }
   const kept = `Kept ${describeWhen(new Date(state.savedAt), now)}`;
   return durable
@@ -174,7 +185,8 @@ export function describeTargets(
   // The nearest date, and only worth naming when there is more than one. With a single commitment the
   // row saying the same thing is directly below this sentence, and "the nearest is" reads as though a
   // second one is being kept somewhere out of sight.
-  const soonest = whole.length > 1 ? [...whole].sort((one, two) => (one.by ?? '').localeCompare(two.by ?? ''))[0] : undefined;
+  const soonest =
+    whole.length > 1 ? [...whole].sort((one, two) => (one.by ?? '').localeCompare(two.by ?? ''))[0] : undefined;
   const first =
     soonest == null
       ? ''
@@ -301,9 +313,13 @@ export const POLICIES: readonly Policy[] = [
   },
   {
     rule: 'A requirement only a person can answer is not scored until somebody answers it.',
+    // No count. This sentence used to give one, and it went stale the first time the catalogue moved:
+    // how many questions an assessment carries is in the live question list, and the Start page reads
+    // it from there rather than from a number typed into a paragraph.
     detail:
-      'Sixty-three of them are questions about process rather than about the platform. An unanswered one ' +
-      'counts as unmeasured, and an answer carries the name of who gave it and the date it stops counting.',
+      'Many of them are questions about process rather than about the platform. An unanswered one counts ' +
+      'as unmeasured, and an answer carries the name of who gave it and the date it stops counting. An ' +
+      'automated assessment asks none of them, so they stay out of its score and its report says so.',
   },
   {
     rule: 'An answer expires, and an expired answer stops scoring.',
@@ -327,6 +343,49 @@ export const POLICIES: readonly Policy[] = [
       'one line through both.',
   },
 ];
+
+/**
+ * A journey named in the address, or nothing when it is not one.
+ *
+ * Read from `?journey=` when the Start page's "Change" link opens the setup, so the choice somebody
+ * was looking at is the one the wizard opens on. Anything else is ignored rather than guessed at.
+ */
+export function journeyFrom(raw: string | null | undefined): AssessmentJourney | undefined {
+  return raw === 'automated' || raw === 'guided' ? raw : undefined;
+}
+
+/**
+ * Which journey, as the confirmation states it.
+ *
+ * Nothing chosen is stated as guided, because that is what the server makes of it, and the line the
+ * author confirms has to describe what will be recorded rather than what they clicked.
+ */
+export function describeJourney(journey: AssessmentJourney | undefined): string {
+  const copy = JOURNEY_COPY[journey ?? 'guided'];
+  return `${copy.name}. ${copy.consequence}`;
+}
+
+/**
+ * What the setup says once the assessment is written.
+ *
+ * A first version is "ready to run"; a revision names the version it became, because the author who
+ * revised it needs to know the change landed as a new version rather than an edit. The second line is
+ * what running it will do on its journey, and no more than that: neither line says how long anything
+ * takes, because nothing the app holds says so.
+ */
+export function describeSaved(definition: AssessmentDefinition): { readonly title: string; readonly detail: string } {
+  const current = definition.versions.at(-1);
+  const name = current?.attribution.name ?? 'The assessment';
+  const title =
+    current != null && current.version > 1
+      ? `${name} is saved as version ${String(current.version)}.`
+      : `${name} is ready to run.`;
+  const detail =
+    (current?.journey ?? 'guided') === 'automated'
+      ? 'Running it collects the evidence. The Dashboard follows the run and then shows what it found.'
+      : 'Running it collects the evidence while you answer the questions the app cannot read.';
+  return { title, detail };
+}
 
 /**
  * What the preview found, as the sentence above the lists.

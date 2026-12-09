@@ -64,7 +64,7 @@ export function DifferentialStrip() {
   const resultChanges = useResultChanges(record == null ? (resultId ?? '') : '');
   const changes = record != null ? runChanges : resultChanges;
 
-  if (isCustomerPreview(pathname) || scanId == null) return null;
+  if (pathname === '/start' || isCustomerPreview(pathname) || scanId == null) return null;
 
   return (
     <footer className="wa-differential-strip" aria-label="Since the previous run">

@@ -1,13 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkspaceDirectory, WorkspaceRow } from '../collect/sql/shapes.js';
+import { stateOf, type Attestation } from '../attest/attestation.js';
 import {
+  DefinitionError,
+  HUMAN_EVIDENCE_EXCLUDED,
+  JourneyHasAnswersError,
   archive,
+  becomesAutomated,
   currentVersion,
   define,
   fingerprintOf,
+  humanEvidenceRefusal,
+  journeyFrom,
+  journeyOf,
   resolveScope,
   revise,
   unarchive,
+  type AssessmentJourney,
   type Draft,
   type Measurement,
 } from './definition.js';
@@ -211,7 +220,7 @@ describe('revising an assessment', () => {
       first,
       { measurement: { scope: { kind: 'selected', workspaceIds: ['w1', 'w2', 'w3'] }, lookbackDays: 30 } },
       LATER,
-      BY,
+      BY
     );
 
     expect(currentVersion(second).fingerprint).not.toBe(currentVersion(first).fingerprint);
@@ -235,8 +244,8 @@ describe('revising an assessment', () => {
         first,
         { measurement: { scope: { kind: 'selected', workspaceIds: ['w2', 'w1'] }, lookbackDays: 30 } },
         LATER,
-        BY,
-      ),
+        BY
+      )
     ).toThrow(/change nothing/);
   });
 
@@ -264,9 +273,7 @@ describe('revising an assessment', () => {
     // whether to send the field, so a lingering key would tell every client it is still archived.
     expect('archivedAt' in reopened).toBe(false);
     expect(reopened.versions).toEqual(closed.versions);
-    expect(() =>
-      revise(reopened, { attribution: { name: 'Reopened', owners: [] } }, LATER, BY)
-    ).not.toThrow();
+    expect(() => revise(reopened, { attribution: { name: 'Reopened', owners: [] } }, LATER, BY)).not.toThrow();
   });
 
   it('reopening one that was never archived returns it untouched', () => {
@@ -289,10 +296,7 @@ describe('resolving a scope against the estate as it is now', () => {
   });
 
   it('separates what was left out on purpose from what could not be reached', () => {
-    const resolved = resolveScope(
-      { scope: { kind: 'selected', workspaceIds: ['w1'] }, lookbackDays: 30 },
-      directory(),
-    );
+    const resolved = resolveScope({ scope: { kind: 'selected', workspaceIds: ['w1'] }, lookbackDays: 30 }, directory());
 
     expect(resolved.assessed.map((one) => one.workspaceId)).toEqual(['w1']);
     expect(resolved.outOfScope.map((one) => one.workspaceId)).toEqual(['w2']);
@@ -307,7 +311,7 @@ describe('resolving a scope against the estate as it is now', () => {
       directory({
         live: [workspace('w1')],
         excluded: [{ ...workspace('w9', { status: 'BANNED', live: false }), reason: 'not-running' }],
-      }),
+      })
     );
 
     expect(resolved.omitted).toEqual([
@@ -323,7 +327,7 @@ describe('resolving a scope against the estate as it is now', () => {
       directory({
         live: [workspace('w1')],
         excluded: [{ ...workspace('w8'), reason: 'other-region' }],
-      }),
+      })
     );
 
     expect(resolved.omitted[0]?.reason).toBe('other-region');
@@ -340,7 +344,7 @@ describe('resolving a scope against the estate as it is now', () => {
   it('refuses to guess why a named workspace is absent from the directory', () => {
     const resolved = resolveScope(
       { scope: { kind: 'selected', workspaceIds: ['w1', 'ghost'] }, lookbackDays: 30 },
-      directory({ live: [workspace('w1')] }),
+      directory({ live: [workspace('w1')] })
     );
 
     expect(resolved.omitted).toEqual([{ workspaceId: 'ghost', reason: 'unknown' }]);
@@ -355,7 +359,7 @@ describe('resolving a scope against the estate as it is now', () => {
     const missing = ['g1', 'g2', 'g3', 'g4'];
     const resolved = resolveScope(
       { scope: { kind: 'selected', workspaceIds: ['w1', ...missing] }, lookbackDays: 30 },
-      directory({ live: [workspace('w1')] }),
+      directory({ live: [workspace('w1')] })
     );
 
     expect(resolved.omitted).toHaveLength(4);
@@ -365,7 +369,7 @@ describe('resolving a scope against the estate as it is now', () => {
   it('describes a fully covered selection without a caveat about it', () => {
     const resolved = resolveScope(
       { scope: { kind: 'selected', workspaceIds: ['w1', 'w2'] }, lookbackDays: 30 },
-      directory(),
+      directory()
     );
 
     expect(resolved.description).toBe('Assessed 2 of the 2 workspaces this assessment covers.');
@@ -379,7 +383,7 @@ describe('resolving a scope against the estate as it is now', () => {
   it('says when an assessed workspace was never placed in a region', () => {
     const resolved = resolveScope(
       { scope: { kind: 'selected', workspaceIds: ['w1', 'w2'] }, lookbackDays: 30 },
-      directory({ regionUnverified: [workspace('w2')] }),
+      directory({ regionUnverified: [workspace('w2')] })
     );
 
     expect(resolved.regionUnverified.map((one) => one.workspaceId)).toEqual(['w2']);
@@ -392,7 +396,7 @@ describe('resolving a scope against the estate as it is now', () => {
   it('ignores an unplaced workspace that the scope left out anyway', () => {
     const resolved = resolveScope(
       { scope: { kind: 'selected', workspaceIds: ['w1'] }, lookbackDays: 30 },
-      directory({ regionUnverified: [workspace('w2')] }),
+      directory({ regionUnverified: [workspace('w2')] })
     );
 
     expect(resolved.regionUnverified).toEqual([]);
@@ -409,7 +413,7 @@ describe('resolving a scope against the estate as it is now', () => {
   it('says when the region it reads was never established at all', () => {
     const resolved = resolveScope(
       { scope: { kind: 'selected', workspaceIds: ['w1', 'w2'] }, lookbackDays: 30 },
-      unplaced(),
+      unplaced()
     );
 
     expect(resolved.homeRegionUndetermined).toBe(true);
@@ -426,7 +430,7 @@ describe('resolving a scope against the estate as it is now', () => {
     const listed = workspace('w9', { status: 'PROVISIONING', live: false });
     const resolved = resolveScope(
       { scope: { kind: 'selected', workspaceIds: ['w1', 'w9'] }, lookbackDays: 30 },
-      directory({ workspaces: [workspace('w1'), workspace('w2'), listed] }),
+      directory({ workspaces: [workspace('w1'), workspace('w2'), listed] })
     );
 
     expect(resolved.omitted).toEqual([
@@ -445,7 +449,7 @@ describe('resolving a scope against the estate as it is now', () => {
     const resolved = resolveScope(
       { scope: { kind: 'selected', workspaceIds: ['w1', 'w2'] }, lookbackDays: 30 },
       undefined,
-      'The workspace directory is in Public Preview and this account cannot read it.',
+      'The workspace directory is in Public Preview and this account cannot read it.'
     );
 
     expect(resolved.complete).toBe(false);
@@ -546,17 +550,16 @@ describe('what an assessment commits to', () => {
       expect(() => define(withTargets([{ pillar: 'security', atLeast, by: BY_DATE }]), 'd1', AT, BY)).toThrow();
     }
     for (const atLeast of [1, 100]) {
-      expect(() =>
-        define(withTargets([{ pillar: 'security', atLeast, by: BY_DATE }]), 'd1', AT, BY)
-      ).not.toThrow();
+      expect(() => define(withTargets([{ pillar: 'security', atLeast, by: BY_DATE }]), 'd1', AT, BY)).not.toThrow();
     }
   });
 
   it('accepts a date that has already passed, since a programme is usually already running', () => {
     const past = new Date('2020-01-01T00:00:00Z');
 
-    expect(currentVersion(define(withTargets([{ pillar: 'security', atLeast: 80, by: past }]), 'd1', AT, BY)).targets)
-      .toEqual([{ pillar: 'security', atLeast: 80, by: past }]);
+    expect(
+      currentVersion(define(withTargets([{ pillar: 'security', atLeast: 80, by: past }]), 'd1', AT, BY)).targets
+    ).toEqual([{ pillar: 'security', atLeast: 80, by: past }]);
   });
 
   it('refuses a date that is not one', () => {
@@ -604,12 +607,229 @@ describe('revising what an assessment commits to', () => {
     // the state `normaliseTargets` refuses on the way in. Saying which pillar beats letting the target
     // quietly stop being reportable.
     expect(() =>
-      revise(
-        committed(),
-        { measurement: { ...DRAFT.measurement, pillars: ['cost-optimization'] } },
-        LATER,
-        BY
-      )
+      revise(committed(), { measurement: { ...DRAFT.measurement, pillars: ['cost-optimization'] } }, LATER, BY)
     ).toThrow(/does not measure security/);
+  });
+});
+
+/*
+ * Guided or automated, and the one rule that makes automated mean evidence only.
+ *
+ * The journey sits beside the targets: versioned, carried forward, outside the fingerprint. What it adds
+ * that targets do not is a refusal that depends on something the definition does not hold. A run reads
+ * every answer of its assessment that still counts, whichever journey it is on, so a guided assessment
+ * with answers on record cannot become automated until none of them counts. These tests hold both halves:
+ * the field behaves like the others, and the rule reads "still counts" exactly as a run does.
+ */
+describe('the journey an assessment is on', () => {
+  it('reads a version that never named a journey as guided, and stores only what was chosen', () => {
+    const unnamed = currentVersion(define(DRAFT, 'd1', AT, BY));
+    const chosen = currentVersion(define({ ...DRAFT, journey: 'automated' }, 'd2', AT, BY));
+
+    // Absent rather than filled in: a version records what its author said, and every version written
+    // before journeys existed says nothing and was guided.
+    expect(unnamed.journey).toBeUndefined();
+    expect(journeyOf(unnamed)).toBe('guided');
+    expect(chosen.journey).toBe('automated');
+    expect(journeyOf(chosen)).toBe('automated');
+    expect(currentVersion(define({ ...DRAFT, journey: 'guided' }, 'd3', AT, BY)).journey).toBe('guided');
+  });
+
+  it('does not change the fingerprint, because it changes nothing a run measures', () => {
+    const guided = currentVersion(define({ ...DRAFT, journey: 'guided' }, 'd1', AT, BY));
+    const automated = currentVersion(define({ ...DRAFT, journey: 'automated' }, 'd2', AT, BY));
+    const unnamed = currentVersion(define(DRAFT, 'd3', AT, BY));
+
+    expect(automated.fingerprint).toBe(guided.fingerprint);
+    expect(unnamed.fingerprint).toBe(guided.fingerprint);
+  });
+
+  it('refuses a word that is not one of the two, with a sentence a person can act on', () => {
+    // Typed as a journey the way an unchecked body would arrive, which is the case `journeyFrom` exists for.
+    const typed: string = 'automatic';
+    const word = typed as AssessmentJourney;
+    const refused = () => define({ ...DRAFT, journey: word }, 'd1', AT, BY);
+
+    expect(refused).toThrow(DefinitionError);
+    expect(refused).toThrow(/either guided.*or automated.*Choose one of the two/);
+    const revised = () => revise(define(DRAFT, 'd1', AT, BY), { journey: word }, LATER, BY, []);
+    expect(revised).toThrow(/Choose one of the two/);
+    expect(() => journeyFrom(7)).toThrow(DefinitionError);
+    expect(journeyFrom(undefined)).toBeUndefined();
+    expect(journeyFrom(null)).toBeUndefined();
+  });
+
+  it('carries the journey forward when a revision does not mention it', () => {
+    // The case that matters: renaming an automated assessment must not quietly start it taking answers.
+    const automated = define({ ...DRAFT, journey: 'automated' }, 'd1', AT, BY);
+    const renamed = revise(automated, { attribution: { name: 'Renamed', owners: [] } }, LATER, BY);
+
+    expect(currentVersion(renamed).journey).toBe('automated');
+    // And a version that never named one stays without one, rather than gaining a guided nobody chose.
+    const unnamed = revise(define(DRAFT, 'd1', AT, BY), { attribution: { name: 'Renamed', owners: [] } }, LATER, BY);
+    expect(currentVersion(unnamed).journey).toBeUndefined();
+  });
+
+  it('is a revision on its own, and the versions either side keep their own journeys', () => {
+    const guided = define(DRAFT, 'd1', AT, BY);
+    const automated = revise(guided, { journey: 'automated', note: 'Evidence only from now on.' }, LATER, BY, []);
+
+    expect(automated.versions).toHaveLength(2);
+    expect(automated.versions[0]?.journey).toBeUndefined();
+    expect(currentVersion(automated).journey).toBe('automated');
+    expect(currentVersion(automated).note).toBe('Evidence only from now on.');
+    expect(currentVersion(automated).fingerprint).toBe(currentVersion(guided).fingerprint);
+
+    const back = revise(automated, { journey: 'guided' }, LATER, BY);
+    expect(currentVersion(back).journey).toBe('guided');
+    expect(back.versions.map((one) => journeyOf(one))).toEqual(['guided', 'automated', 'guided']);
+  });
+
+  it('refuses a revision that writes guided onto an assessment that never named one, which changes nothing', () => {
+    expect(() => revise(define(DRAFT, 'd1', AT, BY), { journey: 'guided' }, LATER, BY)).toThrow(/change nothing/);
+    const automated = define({ ...DRAFT, journey: 'automated' }, 'd1', AT, BY);
+    expect(() => revise(automated, { journey: 'automated' }, LATER, BY, [])).toThrow(/change nothing/);
+  });
+
+  it('knows which revision is the one that needs the answers', () => {
+    const unnamed = define(DRAFT, 'd1', AT, BY);
+    const automated = define({ ...DRAFT, journey: 'automated' }, 'd2', AT, BY);
+
+    expect(becomesAutomated(unnamed, { journey: 'automated' })).toBe(true);
+    const guided = define({ ...DRAFT, journey: 'guided' }, 'd3', AT, BY);
+    expect(becomesAutomated(guided, { journey: 'automated' })).toBe(true);
+    expect(becomesAutomated(unnamed, { attribution: { name: 'Renamed', owners: [] } })).toBe(false);
+    expect(becomesAutomated(automated, { journey: 'guided' })).toBe(false);
+    expect(becomesAutomated(automated, { attribution: { name: 'Renamed', owners: [] } })).toBe(false);
+  });
+});
+
+describe('making a guided assessment automated', () => {
+  /** An answer recorded against `d1`, current at LATER unless a test moves its dates. */
+  function answer(over: Partial<Attestation> = {}): Attestation {
+    return {
+      id: 'att-1',
+      controlId: 'OE-01-01',
+      answer: 'met',
+      statement: 'A named platform team owns the workspace, with a rota and a runbook.',
+      owner: 'platform@example.com',
+      attestedBy: BY,
+      attestedAt: new Date('2026-07-01T00:00:00Z'),
+      reviewBy: new Date('2027-07-01T00:00:00Z'),
+      definitionId: 'd1',
+      ...over,
+    };
+  }
+
+  const CURRENT = answer();
+  /** Due at LATER: 16 days left of a 102-day validity, inside its last 30. Still counts (D6). */
+  const DUE = answer({
+    id: 'att-due',
+    controlId: 'OE-01-02',
+    attestedAt: new Date('2026-05-10T00:00:00Z'),
+    reviewBy: new Date('2026-08-20T00:00:00Z'),
+  });
+  /** Expired three days before LATER. Counts for nothing, here or in a run. */
+  const EXPIRED = answer({
+    id: 'att-expired',
+    controlId: 'OE-01-03',
+    attestedAt: new Date('2026-05-03T00:00:00Z'),
+    reviewBy: new Date('2026-08-01T00:00:00Z'),
+  });
+
+  const toAutomated = (answers?: readonly Attestation[]) =>
+    revise(define(DRAFT, 'd1', AT, BY), { journey: 'automated' }, LATER, BY, answers);
+
+  it('places the fixtures where the rule reads them, so the tests below are about the rule', () => {
+    expect([CURRENT, DUE, EXPIRED].map((one) => stateOf(one, LATER))).toEqual(['current', 'due', 'expired']);
+  });
+
+  it('is allowed when nothing is on record', () => {
+    expect(currentVersion(toAutomated([])).journey).toBe('automated');
+  });
+
+  /*
+   * The rule the feature rests on. A run reads every answer of its assessment that still counts, whatever
+   * the journey, so letting this through would publish an "evidence only" score that rests on statements.
+   */
+  it('is refused while an answer on record still counts, and says how many', () => {
+    let refused: unknown;
+    try {
+      toAutomated([CURRENT]);
+    } catch (cause) {
+      refused = cause;
+    }
+
+    expect(refused).toBeInstanceOf(JourneyHasAnswersError);
+    expect(refused).toBeInstanceOf(DefinitionError);
+    const error = refused as JourneyHasAnswersError;
+    // The audit trail reads `kind` as the reason, so the log names the refusal the response names.
+    expect(error.kind).toBe('journey-has-answers');
+    expect(error.answers).toBe(1);
+    expect(error.message).toContain('1 answer on record that still counts');
+    expect(error.message).toContain('cannot become automated');
+    expect(error.message).toContain('Keep it guided');
+  });
+
+  it('counts an answer due for renewal, because a run still scores it', () => {
+    // D6: due is not lapsed. Reading it as harmless here would let the switch through while the next run
+    // still scored the answer.
+    expect(() => toAutomated([DUE])).toThrow(JourneyHasAnswersError);
+    expect(() => toAutomated([CURRENT, DUE, EXPIRED])).toThrow(/2 answers on record that still count,/);
+  });
+
+  it('is allowed once every answer has expired, which is when a run would stop reading them', () => {
+    expect(currentVersion(toAutomated([EXPIRED])).journey).toBe('automated');
+  });
+
+  it('counts only answers recorded against this assessment', () => {
+    // Another assessment's answer can never be read by this one's runs or cited by its reviews.
+    const elsewhere = [answer({ definitionId: 'd9' }), answer({ definitionId: undefined })];
+    expect(currentVersion(toAutomated(elsewhere)).journey).toBe('automated');
+  });
+
+  it('refuses rather than guesses when nobody looked at the answers', () => {
+    expect(() => toAutomated(undefined)).toThrow(/was not established/);
+  });
+
+  it('leaves automated to guided open whatever is on record', () => {
+    const automated = define({ ...DRAFT, journey: 'automated' }, 'd1', AT, BY);
+    expect(currentVersion(revise(automated, { journey: 'guided' }, LATER, BY)).journey).toBe('guided');
+    expect(currentVersion(revise(automated, { journey: 'guided' }, LATER, BY, [CURRENT])).journey).toBe('guided');
+  });
+
+  it('applies to a version that never named a journey, which was guided', () => {
+    // Every assessment written before journeys existed is one of these, and the rule has to hold for them.
+    expect(() => toAutomated([CURRENT])).toThrow(JourneyHasAnswersError);
+    expect(() =>
+      revise(define({ ...DRAFT, journey: 'guided' }, 'd1', AT, BY), { journey: 'automated' }, LATER, BY, [CURRENT])
+    ).toThrow(JourneyHasAnswersError);
+  });
+});
+
+describe('whether an assessment takes answers', () => {
+  it('is refused for an automated assessment, with the code and sentence both answer routes give', () => {
+    const refusal = humanEvidenceRefusal(define({ ...DRAFT, journey: 'automated' }, 'd1', AT, BY));
+
+    expect(refusal?.kind).toBe(HUMAN_EVIDENCE_EXCLUDED);
+    expect(refusal?.kind).toBe('human-evidence-excluded');
+    expect(refusal?.message).toBe(
+      'This assessment is automated, so it publishes from automated evidence only and does not take answers. ' +
+        'Switch it to guided to answer questions.'
+    );
+  });
+
+  it('is taken by a guided assessment and by one that never named a journey', () => {
+    expect(humanEvidenceRefusal(define(DRAFT, 'd1', AT, BY))).toBeUndefined();
+    expect(humanEvidenceRefusal(define({ ...DRAFT, journey: 'guided' }, 'd2', AT, BY))).toBeUndefined();
+  });
+
+  it('follows the current version, which is the one a new answer is counted under', () => {
+    const automated = define({ ...DRAFT, journey: 'automated' }, 'd1', AT, BY);
+    const guided = revise(automated, { journey: 'guided' }, LATER, BY);
+    expect(humanEvidenceRefusal(guided)).toBeUndefined();
+
+    const backAgain = revise(guided, { journey: 'automated' }, LATER, BY, []);
+    expect(humanEvidenceRefusal(backAgain)?.kind).toBe('human-evidence-excluded');
   });
 });

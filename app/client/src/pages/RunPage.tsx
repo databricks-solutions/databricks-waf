@@ -14,6 +14,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { Alert, AlertDescription, AlertTitle, Spinner } from '@databricks/appkit-ui/react';
+import { publishedJourneyOf } from '../api/assessment-choice';
+import type { AssessmentJourney as Journey } from '../api/types';
 import { useAssessment } from '../api/assessment-context';
 import { answerWalkPath, continuationPath } from '../assessment-continuation';
 import { customerResult } from '../api/final-result';
@@ -84,7 +86,7 @@ export function RunPage() {
   const opening = useOpenReview((id) => {
     void navigate(`/review/${id}`);
   });
-  const { pillarTitle, definitionId } = useAssessment();
+  const { pillarTitle, definitionId, choices, historicalChoices } = useAssessment();
   const run = useScan(scanId ?? '');
   const finalResult = useResult(ofRun.data?.result?.id ?? '');
   const changes = useRunChanges(scanId ?? '');
@@ -232,7 +234,15 @@ export function RunPage() {
       )}
       {view === 'result' &&
         (scoreReleased ? (
-          <Result scan={final.assessment} pillarTitle={pillarTitle} />
+          <Result
+            scan={final.assessment}
+            pillarTitle={pillarTitle}
+            journey={publishedJourneyOf(
+              (historicalChoices ?? choices).find((one) => one.id === scan.stamp.definition?.id),
+              finalResult.data,
+              scan.stamp.definition?.version
+            )}
+          />
         ) : (
           <ReviewGate scan={scan} pillarTitle={pillarTitle} {...(reviewId != null ? { reviewId } : {})} />
         ))}
@@ -341,7 +351,15 @@ export function ReviewGate({
   );
 }
 
-function Result({ scan, pillarTitle }: { scan: Scan; pillarTitle: (pillarId: string) => string }) {
+function Result({
+  scan,
+  pillarTitle,
+  journey = 'guided',
+}: {
+  scan: Scan;
+  pillarTitle: (pillarId: string) => string;
+  journey?: Journey;
+}) {
   return (
     <TaskWorkspace
       queueLabel="Run result and notes"
@@ -363,6 +381,7 @@ function Result({ scan, pillarTitle }: { scan: Scan; pillarTitle: (pillarId: str
               {/* Directly under the number, above the census. The findings and pillar counts below say
                 what the run measured; this says whether anybody has been over what it could not. */}
               <ReviewStandingNote
+                journey={journey}
                 {...(scan.finalisation != null ? { finalisation: scan.finalisation } : {})}
                 pillarTitle={pillarTitle}
               />

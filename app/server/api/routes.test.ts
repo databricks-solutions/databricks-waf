@@ -22,15 +22,17 @@ import { decodeScan } from '../scan/codec.js';
 import { InMemoryApplicabilityStore, type ApplicabilityStore } from '../apply/store.js';
 import type { Finding } from '../resolve/finding.js';
 import type { Scan } from '../scan/scan.js';
-import { DAY_MS, stateOf } from '../attest/attestation.js';
+import { DAY_MS, stateOf, type Attestation } from '../attest/attestation.js';
 import { InMemoryAttestationStore, type AttestationStore } from '../attest/store.js';
 import { InMemoryReviewStore, type ReviewStore } from '../review/store.js';
 import { finalAssessmentProjector } from '../review/projection.js';
 import { InMemoryDecisionStore, type DecisionStore } from '../decide/store.js';
 import { beyondAnyInstall, descriptorsById } from '../plan/plan.js';
 import { MEANS, type VerificationReport } from '../records/verify.js';
-import { define, revise } from '../define/definition.js';
+import { define, revise, type DefinitionVersion } from '../define/definition.js';
+import { memoryEvidenceMutation, type DefinitionEvidenceMutation } from '../define/evidence-mutation.js';
 import { InMemoryDefinitionStore, type DefinitionStore } from '../define/store.js';
+import type { AuditEvent } from '../audit/event.js';
 import { AuditRecorder, type AuditPosture } from '../audit/record.js';
 import { InMemoryAuditLog, type AuditLog } from '../store/audit-log.js';
 import { InMemoryAuditGapLog, type AuditGapLog } from '../store/audit-gaps.js';
@@ -44,6 +46,7 @@ import { explain } from './fallback.js';
 import type {
   AssessmentResultPayload,
   AssessmentReviewPayload,
+  AttestationsPayload,
   FinalResultHistoryPayload,
   ReadinessPayload,
   ScanPayload,
@@ -215,6 +218,7 @@ const servers: Server[] = [];
  * never read a scan back.
  */
 interface AppOptions {
+  readonly withDefinitionEvidenceMutation?: DefinitionEvidenceMutation;
   readonly collectorDelayMs?: number;
   readonly verifyRecords?: () => Promise<VerificationReport>;
   readonly attestations?: AttestationStore;
@@ -301,6 +305,9 @@ async function startApp(options: AppOptions = {}): Promise<string> {
     assessorGroup: ASSESSORS,
     pillars: measuredPillars,
     ...(options.warehouse != null ? { warehouse: () => options.warehouse } : {}),
+    ...(options.withDefinitionEvidenceMutation != null
+      ? { withDefinitionEvidenceMutation: options.withDefinitionEvidenceMutation }
+      : {}),
     ...(options.verifyRecords != null ? { verifyRecords: options.verifyRecords } : {}),
     ...(options.now != null ? { now: options.now } : {}),
     ...(options.audit != null
@@ -341,6 +348,14 @@ async function post(path: string, headers: Record<string, string> = {}, url = ap
     body: '{}',
   });
   return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+}
+
+function barrier(): { readonly promise: Promise<void>; readonly resolve: () => void } {
+  let resolve = (): void => undefined;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
 }
 
 describe('the catalogue endpoint', () => {
@@ -3677,5 +3692,491 @@ describe('a run held against what the assessment committed to', () => {
     expect(response.status).toBe(200);
     expect(payload.score.overall).toBe(first.score.overall);
     expect(payload.targets).toBeUndefined();
+  });
+});
+
+/*
+ * What the journey changes about where answers are taken, through the app as `server.ts` wires it.
+ *
+ * Three things are held here and nowhere else. An answer names its assessment on the query, and the route
+ * now reads that assessment before it reads the body: an id nothing holds, an archived assessment and an
+ * automated one are refused, and an answer naming no assessment is taken as it always was. The questions
+ * put before any run are the assessment's own pillars rather than the catalogue's. And the refusals the
+ * definition and review routes make are wired to the stores the answers are really in, which only an app
+ * assembled the way production assembles it can show.
+ */
+describe('where an assessment on one journey or the other takes answers', () => {
+  const AT = new Date('2026-08-03T00:00:00Z');
+  const TOKEN = { 'content-type': 'application/json', 'x-forwarded-access-token': 'token' };
+
+  /** A requirement only a person can answer, in the pillar this test build measures. */
+  function governanceQuestion(): string {
+    const control = catalogue.controls.find(
+      (candidate) => candidate.pillarId === 'data-and-ai-governance' && candidate.measurability === 'attestation'
+    );
+    if (control == null) throw new Error('No attestation-class requirement in the measured pillar.');
+    return control.id;
+  }
+
+  const answer = (controlId: string) => ({
+    controlId,
+    answer: 'met',
+    statement: 'Reviewed each quarter by the platform team; minutes are in the runbook.',
+    owner: 'platform-team@example.com',
+  });
+
+  async function withAssessment(
+    journey: 'guided' | 'automated' | undefined,
+    over: { readonly pillars?: readonly string[]; readonly archived?: boolean; readonly audit?: AuditLog } = {}
+  ) {
+    const definitions = new InMemoryDefinitionStore();
+    const attestations = new InMemoryAttestationStore();
+    await definitions.create(
+      define(
+        {
+          measurement: {
+            scope: { kind: 'account' },
+            lookbackDays: 30,
+            ...(over.pillars != null ? { pillars: over.pillars } : {}),
+          },
+          attribution: { name: 'Q3 platform review', owners: [] },
+          ...(journey != null ? { journey } : {}),
+        },
+        'd1',
+        AT,
+        'author@example.com'
+      )
+    );
+    if (over.archived === true) await definitions.archive('d1', AT);
+    const url = await startApp({ definitions, attestations, ...(over.audit != null ? { audit: over.audit } : {}) });
+    return { url, definitions, attestations };
+  }
+
+  async function send(url: string, path: string, body: unknown) {
+    const response = await fetch(`${url}${path}`, { method: 'POST', headers: TOKEN, body: JSON.stringify(body) });
+    return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+  }
+
+  it('refuses an answer to an automated assessment, and stores nothing', async () => {
+    const { url, attestations } = await withAssessment('automated');
+    const controlId = governanceQuestion();
+
+    const { status, body } = await send(url, '/api/attestations?definitionId=d1', answer(controlId));
+
+    expect(status).toBe(409);
+    expect(body.error).toBe('human-evidence-excluded');
+    expect(body.message).toBe(
+      'This assessment is automated, so it publishes from automated evidence only and does not take answers. ' +
+        'Switch it to guided to answer questions.'
+    );
+    await expect(attestations.historyFor(controlId)).resolves.toEqual([]);
+  });
+
+  it('refuses it before reading the body, so nobody is asked to fix a statement that would not be kept', async () => {
+    const { url } = await withAssessment('automated');
+
+    const { status, body } = await send(url, '/api/attestations?definitionId=d1', { controlId: governanceQuestion() });
+
+    expect(status).toBe(409);
+    expect(body.error).toBe('human-evidence-excluded');
+  });
+
+  it('refuses an answer to an assessment nothing holds, which no run could ever read', async () => {
+    const { url, attestations } = await withAssessment('guided');
+    const controlId = governanceQuestion();
+
+    const { status, body } = await send(url, '/api/attestations?definitionId=nope', answer(controlId));
+
+    expect(status).toBe(404);
+    expect(body.error).toBe('assessment-not-found');
+    await expect(attestations.historyFor(controlId)).resolves.toEqual([]);
+  });
+
+  it('refuses an answer to an archived assessment, and says how to reopen it', async () => {
+    const { url } = await withAssessment('guided', { archived: true });
+
+    const { status, body } = await send(url, '/api/attestations?definitionId=d1', answer(governanceQuestion()));
+
+    expect(status).toBe(409);
+    expect(body.error).toBe('assessment-archived');
+    expect(String(body.message)).toContain('"Q3 platform review" was archived on 2026-08-03');
+    expect(String(body.message)).toContain('Put it back from the assessments list');
+  });
+
+  it.each([
+    ['a guided assessment', 'guided' as const],
+    ['an assessment that never named a journey', undefined],
+  ])('takes an answer to %s, stamped with it', async (_which, journey) => {
+    const { url, attestations } = await withAssessment(journey);
+
+    const { status, body } = await send(url, '/api/attestations?definitionId=d1', answer(governanceQuestion()));
+
+    expect(status).toBe(201);
+    expect(body.attestedBy).toBe('admin@example.com');
+    expect((await attestations.current('d1')).map((one) => one.definitionId)).toEqual(['d1']);
+  });
+
+  it('still takes an answer that names no assessment, as it always has', async () => {
+    const { url, attestations } = await withAssessment('automated');
+
+    const { status } = await send(url, '/api/attestations', answer(governanceQuestion()));
+
+    expect(status).toBe(201);
+    expect(await attestations.current(null)).toHaveLength(1);
+  });
+
+  it('turns away a caller outside the group before saying anything about the assessment', async () => {
+    // The gate first, as on every mutation: a stranger learns nothing about which assessments are
+    // automated, archived or absent from being refused for one of those reasons instead.
+    const { url, attestations } = await withAssessment('automated');
+    scimGroups = ['users', 'analysts'];
+
+    const { status, body } = await send(url, '/api/attestations?definitionId=d1', answer(governanceQuestion()));
+
+    expect(status).toBe(403);
+    expect(body.error).toBe('not-a-member');
+    await expect(attestations.current('d1')).resolves.toEqual([]);
+  });
+
+  it('refuses an answer naming an assessment on an install that keeps no assessments', async () => {
+    const attestations = new InMemoryAttestationStore();
+    const url = await startApp({ attestations });
+
+    const { status, body } = await send(url, '/api/attestations?definitionId=d1', answer(governanceQuestion()));
+
+    expect(status).toBe(503);
+    expect(body.error).toBe('assessments-unavailable');
+    await expect(attestations.current('d1')).resolves.toEqual([]);
+  });
+
+  it('says it cannot list an assessment’s questions when the assessment cannot be read', async () => {
+    class Unreadable extends InMemoryDefinitionStore {
+      override get(): Promise<never> {
+        return Promise.reject(new Error('definitions database unavailable at 10.0.0.7'));
+      }
+    }
+    const url = await startApp({ definitions: new Unreadable(), attestations: new InMemoryAttestationStore() });
+
+    const scoped = await fetch(`${url}/api/attestations?definitionId=d1`);
+    const body = (await scoped.json()) as { error: string; message: string };
+
+    expect(scoped.status).toBe(503);
+    expect(body.error).toBe('attestations-unavailable');
+    expect(body.message).not.toContain('10.0.0.7');
+    // The unscoped view names no assessment, so it reads none and is served as before.
+    expect((await fetch(`${url}/api/attestations`)).status).toBe(200);
+  });
+
+  it('refuses to make an assessment automated when the answers on record cannot be read', async () => {
+    // Wired to the read that fails closed: `current` would have answered none and let this through.
+    class Unreadable extends InMemoryAttestationStore {
+      override currentOrFail(): Promise<never> {
+        return Promise.reject(new Error('answers database unavailable'));
+      }
+    }
+    const definitions = new InMemoryDefinitionStore();
+    const url = await startApp({ definitions, attestations: new Unreadable() });
+    const created = await send(url, '/api/definitions', {
+      measurement: { scope: { kind: 'account' }, lookbackDays: 30 },
+      attribution: { name: 'Guided for now', owners: [] },
+    });
+    const id = String(created.body.id);
+
+    const refused = await send(url, `/api/definitions/${id}/versions`, { fromVersion: 1, journey: 'automated' });
+
+    expect(refused.status).toBe(503);
+    expect(refused.body.error).toBe('attestations-unavailable');
+    expect((await definitions.get(id))?.versions).toHaveLength(1);
+  });
+
+  it('records the refusal against the assessment, with the code the caller was given', async () => {
+    const audit = new InMemoryAuditLog();
+    const { url } = await withAssessment('automated', { audit });
+
+    await send(url, '/api/attestations?definitionId=d1', answer(governanceQuestion()));
+
+    const [event] = (await audit.search({ action: 'attestation.record' })).events;
+    expect(event?.outcome).toBe('failed');
+    expect(event?.reason).toBe('human-evidence-excluded');
+    expect(event?.target).toEqual({ kind: 'definition', id: 'd1' });
+  });
+
+  it('asks before any run only about the pillars the assessment names', async () => {
+    const { url } = await withAssessment('guided', { pillars: ['cost-optimization'] });
+
+    const scoped = (await (
+      await fetch(`${url}/api/attestations?definitionId=d1`)
+    ).json()) as AttestationsPayload<string>;
+    const unscoped = (await (await fetch(`${url}/api/attestations`)).json()) as AttestationsPayload<string>;
+
+    expect(scoped.requirements.length).toBeGreaterThan(0);
+    expect(new Set(scoped.requirements.map((one) => one.pillarId))).toEqual(new Set(['cost-optimization']));
+    // The unscoped view names no assessment, so it is every pillar's, as it was.
+    expect(new Set(unscoped.requirements.map((one) => one.pillarId)).size).toBeGreaterThan(1);
+  });
+
+  it('asks about every pillar for an assessment that names none, and for an id nothing holds', async () => {
+    const { url } = await withAssessment('guided');
+
+    const all = (await (await fetch(`${url}/api/attestations?definitionId=d1`)).json()) as AttestationsPayload<string>;
+    const unknown = (await (
+      await fetch(`${url}/api/attestations?definitionId=nope`)
+    ).json()) as AttestationsPayload<string>;
+
+    expect(new Set(all.requirements.map((one) => one.pillarId))).toEqual(new Set(ALL_PILLARS));
+    expect(unknown.requirements).toHaveLength(all.requirements.length);
+  });
+
+  it('keeps a named run’s own pillars, whatever the assessment names now', async () => {
+    // The run-specific pass is unchanged: a review asks what that run handed to a person.
+    const { url, definitions } = await withAssessment('guided', { pillars: ['data-and-ai-governance'] });
+    const ran = (await (
+      await fetch(`${url}/api/scan`, { method: 'POST', headers: TOKEN, body: JSON.stringify({ definitionId: 'd1' }) })
+    ).json()) as ScanPayload<string>;
+    const stored = await definitions.get('d1');
+    if (stored == null) throw new Error('the assessment under test went missing');
+    const widened = revise(stored, { measurement: { scope: { kind: 'account' }, lookbackDays: 30 } }, AT, 'author@x');
+    const added = widened.versions[1];
+    if (added == null) throw new Error('revise produced no second version');
+    await definitions.appendVersion('d1', added);
+
+    const forRun = (await (
+      await fetch(`${url}/api/attestations?runId=${encodeURIComponent(ran.id)}&definitionId=d1`)
+    ).json()) as AttestationsPayload<string>;
+    const beforeNext = (await (
+      await fetch(`${url}/api/attestations?definitionId=d1`)
+    ).json()) as AttestationsPayload<string>;
+
+    expect(new Set(forRun.requirements.map((one) => one.pillarId))).toEqual(new Set(['data-and-ai-governance']));
+    expect(new Set(beforeNext.requirements.map((one) => one.pillarId)).size).toBeGreaterThan(1);
+  });
+
+  /*
+   * The whole journey once, through the routes a page calls: an automated assessment turns an answer away,
+   * becomes guided, takes one, and is then refused the way back while that answer counts. Run through
+   * `registerApi`, so it is the production wiring of the answer store into the definition routes that
+   * refuses the last step, not a stub of it.
+   */
+  it('turns an answer away while automated, takes one once guided, and will not go back while it counts', async () => {
+    const definitions = new InMemoryDefinitionStore();
+    const attestations = new InMemoryAttestationStore();
+    const url = await startApp({ definitions, attestations });
+    const controlId = governanceQuestion();
+
+    const created = await send(url, '/api/definitions', {
+      measurement: { scope: { kind: 'account' }, lookbackDays: 30 },
+      attribution: { name: 'Evidence only', owners: [] },
+      journey: 'automated',
+    });
+    expect(created.status).toBe(201);
+    const id = String(created.body.id);
+
+    expect((await send(url, `/api/attestations?definitionId=${id}`, answer(controlId))).status).toBe(409);
+
+    const guided = await send(url, `/api/definitions/${id}/versions`, { fromVersion: 1, journey: 'guided' });
+    expect(guided.status).toBe(201);
+    expect((await send(url, `/api/attestations?definitionId=${id}`, answer(controlId))).status).toBe(201);
+
+    const back = await send(url, `/api/definitions/${id}/versions`, { fromVersion: 2, journey: 'automated' });
+    expect(back.status).toBe(409);
+    expect(back.body).toMatchObject({ error: 'journey-has-answers', answersOnRecord: 1 });
+    expect((await definitions.get(id))?.versions.map((one) => one.journey)).toEqual(['automated', 'guided']);
+  });
+
+  it.each([
+    ['direct answer', false, 'answer'],
+    ['direct answer', false, 'revision'],
+    ['review answer', true, 'answer'],
+    ['review answer', true, 'revision'],
+  ] as const)('serializes a %s against a mode switch when %s goes first', async (_name, inReview, firstKind) => {
+    const paused = barrier();
+    const release = barrier();
+    const contended = barrier();
+    const serial = memoryEvidenceMutation();
+    let arrivals = 0;
+    const guard: DefinitionEvidenceMutation = (id, work) => {
+      if (++arrivals === 2) contended.resolve();
+      return serial(id, work);
+    };
+    class HeldAnswers extends InMemoryAttestationStore {
+      override async record(record: Attestation): Promise<void> {
+        if (firstKind === 'answer') {
+          paused.resolve();
+          await release.promise;
+        }
+        await super.record(record);
+      }
+    }
+    class HeldDefinitions extends InMemoryDefinitionStore {
+      override async appendVersion(id: string, version: DefinitionVersion): Promise<void> {
+        if (firstKind === 'revision') {
+          paused.resolve();
+          await release.promise;
+        }
+        await super.appendVersion(id, version);
+      }
+    }
+    const definitions = new HeldDefinitions();
+    const attestations = new HeldAnswers();
+    const reviews = new InMemoryReviewStore({ pillars: ALL_PILLARS });
+    await definitions.create(
+      define(
+        {
+          measurement: { scope: { kind: 'account' }, lookbackDays: 30, pillars: ['data-and-ai-governance'] },
+          attribution: { name: 'Concurrent assessment', owners: [] },
+          journey: 'guided',
+        },
+        'd1',
+        AT,
+        'author@example.com'
+      )
+    );
+    const url = await startApp({ definitions, attestations, reviews, withDefinitionEvidenceMutation: guard });
+    let answerPath = '/api/attestations?definitionId=d1';
+    if (inReview) {
+      const ran = await send(url, '/api/scan', { definitionId: 'd1' });
+      const opened = await send(url, '/api/reviews?definitionId=d1', { runId: ran.body.id });
+      expect(opened.status).toBe(201);
+      answerPath = `/api/reviews/${String(opened.body.id)}/pillars/data-and-ai-governance/answers?definitionId=d1`;
+    }
+    const saveAnswer = () => send(url, answerPath, answer(governanceQuestion()));
+    const reviseMode = () => send(url, '/api/definitions/d1/versions', { fromVersion: 1, journey: 'automated' });
+    const first = firstKind === 'answer' ? saveAnswer() : reviseMode();
+    await paused.promise;
+    const second = firstKind === 'answer' ? reviseMode() : saveAnswer();
+    try {
+      await contended.promise;
+      expect(await attestations.current('d1')).toHaveLength(0);
+      expect((await definitions.get('d1'))?.versions).toHaveLength(1);
+    } finally {
+      release.resolve();
+    }
+    const [accepted, refused] = await Promise.all([first, second]);
+    expect(accepted.status).toBe(201);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toBe(firstKind === 'answer' ? 'journey-has-answers' : 'human-evidence-excluded');
+    expect(await attestations.current('d1')).toHaveLength(firstKind === 'answer' ? 1 : 0);
+    expect((await definitions.get('d1'))?.versions.at(-1)?.journey).toBe(
+      firstKind === 'answer' ? 'guided' : 'automated'
+    );
+  });
+
+  it.each(['answer', 'revision', 'review'] as const)(
+    'reports %s success only after commit, with audit outside the transaction',
+    async (kind) => {
+      let active = false;
+      let committed = false;
+      const recordedInside: string[] = [];
+      const commit = barrier();
+      const workDone = barrier();
+      const guard: DefinitionEvidenceMutation = async (_id, work) => {
+        active = true;
+        try {
+          const finish = await work();
+          workDone.resolve();
+          await commit.promise;
+          committed = true;
+          return finish;
+        } finally {
+          active = false;
+        }
+      };
+      class CheckedAudit extends InMemoryAuditLog {
+        override append(event: AuditEvent) {
+          if (active) recordedInside.push(event.action);
+          if (
+            event.outcome === 'performed' &&
+            ['attestation.record', 'definition.revise', 'review.answer'].includes(event.action)
+          ) {
+            expect(committed).toBe(true);
+          }
+          return super.append(event);
+        }
+      }
+      const definitions = new InMemoryDefinitionStore();
+      const attestations = new InMemoryAttestationStore();
+      const reviews = new InMemoryReviewStore({ pillars: ALL_PILLARS });
+      await definitions.create(
+        define(
+          {
+            measurement: { scope: { kind: 'account' }, lookbackDays: 30, pillars: ['data-and-ai-governance'] },
+            attribution: { name: 'Commit fixture', owners: [] },
+            journey: 'guided',
+          },
+          'd1',
+          AT,
+          'author@example.com'
+        )
+      );
+      const url = await startApp({
+        definitions,
+        attestations,
+        reviews,
+        audit: new CheckedAudit(),
+        withDefinitionEvidenceMutation: guard,
+      });
+      let path = '/api/attestations?definitionId=d1';
+      let body: unknown = answer(governanceQuestion());
+      if (kind === 'revision') {
+        path = '/api/definitions/d1/versions';
+        body = { fromVersion: 1, journey: 'automated' };
+      } else if (kind === 'review') {
+        const ran = await send(url, '/api/scan', { definitionId: 'd1' });
+        const opened = await send(url, '/api/reviews?definitionId=d1', { runId: ran.body.id });
+        path = `/api/reviews/${String(opened.body.id)}/pillars/data-and-ai-governance/answers?definitionId=d1`;
+      }
+      let responded = false;
+      const saved = send(url, path, body).then((result) => {
+        responded = true;
+        return result;
+      });
+      try {
+        await workDone.promise;
+        expect(responded).toBe(false);
+        expect(recordedInside).toEqual([]);
+      } finally {
+        commit.resolve();
+      }
+      expect((await saved).status).toBe(201);
+      expect(recordedInside).toEqual([]);
+    }
+  );
+
+  it('refuses an answer from inside a review of an automated assessment, and still lets its pillars be skipped', async () => {
+    const definitions = new InMemoryDefinitionStore();
+    const attestations = new InMemoryAttestationStore();
+    const reviews = new InMemoryReviewStore({ pillars: ALL_PILLARS });
+    await definitions.create(
+      define(
+        {
+          measurement: { scope: { kind: 'account' }, lookbackDays: 30, pillars: ['data-and-ai-governance'] },
+          attribution: { name: 'Evidence only', owners: [] },
+          journey: 'automated',
+        },
+        'd1',
+        AT,
+        'author@example.com'
+      )
+    );
+    const url = await startApp({ definitions, attestations, reviews });
+    const ran = (await (
+      await fetch(`${url}/api/scan`, { method: 'POST', headers: TOKEN, body: JSON.stringify({ definitionId: 'd1' }) })
+    ).json()) as ScanPayload<string>;
+    const opened = await send(url, '/api/reviews?definitionId=d1', { runId: ran.id });
+    expect(opened.status).toBe(201);
+    const reviewId = String(opened.body.id);
+
+    const answered = await send(
+      url,
+      `/api/reviews/${reviewId}/pillars/data-and-ai-governance/answers?definitionId=d1`,
+      answer(governanceQuestion())
+    );
+    expect(answered.status).toBe(409);
+    expect(answered.body.error).toBe('human-evidence-excluded');
+    await expect(attestations.current('d1')).resolves.toEqual([]);
+
+    // Skip is how an automated assessment publishes, so the refusal must not reach it.
+    const skipped = await send(url, `/api/reviews/${reviewId}/pillars/data-and-ai-governance/skip?definitionId=d1`, {});
+    expect(skipped.status).toBe(201);
   });
 });

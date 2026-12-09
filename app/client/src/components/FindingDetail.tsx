@@ -27,6 +27,7 @@ import { AttestedBadge, IdentifierBadge, OutcomeBadge, SeverityBadge } from './u
 import { ActionPanel as CustomerActionPanel, Fact, FactList, Surface, TechnicalDisclosure } from './system';
 import { FindingConfidence, FindingHistory } from './FindingConfidence';
 import { FindingGuidance } from './FindingGuidance';
+import { FindingSections } from './FindingSections';
 import { FoundOnSection } from './FoundOn';
 import { EvidenceValue } from './WithheldNote';
 import { MeasurementRemedyAction } from './MeasurementRemedyAction';
@@ -85,6 +86,8 @@ export interface FindingDetailProps {
   readonly leadingAction?: ReactNode;
   /** A surface-specific gate for recorded resource destinations in the evidence section. */
   readonly resourceHref?: (item: LocatedItem) => string | undefined;
+  /** Explicit authored guidance for deterministic previews; null suppresses the catalogue fetch. */
+  readonly authoredGuidance?: ReactNode;
   /**
    * An explicit assessment reading for deterministic document previews.
    *
@@ -108,6 +111,7 @@ export function FindingDetail({
   notes,
   leadingAction,
   resourceHref,
+  authoredGuidance,
   assessment,
 }: FindingDetailProps) {
   const current = useAssessment();
@@ -151,7 +155,6 @@ export function FindingDetail({
         {finding.outcomeReason != null && (printed || (!needsClosure && leadingAction == null)) && (
           <p className="wa-body-compact mt-2 text-wa-text-secondary">{finding.outcomeReason}</p>
         )}
-        {finding.occurrence != null && <FindingHistory occurrence={finding.occurrence} outcome={finding.outcome} />}
       </Surface>
 
       {leadingAction ??
@@ -177,114 +180,139 @@ export function FindingDetail({
           />
         ) : null)}
 
-      {kin.length > 0 && <AlsoMeasured kin={kin} pillarTitle={pillarTitle} controlHref={controlHref} />}
-      {finding.attested != null && <Attested fact={finding.attested} />}
-      {decision != null && (
-        <Surface tone="raised" title="Recorded decision" headingLevel={3}>
-          <DecisionNote decision={decision} badged={false} />
-        </Surface>
-      )}
+      <FindingSections
+        key={finding.controlId}
+        printed={printed}
+        evidence={
+          <>
+            {kin.length > 0 && <AlsoMeasured kin={kin} pillarTitle={pillarTitle} controlHref={controlHref} />}
+            {finding.attested != null && <Attested fact={finding.attested} />}
+            {measured.length > 0 && (
+              <Surface tone="raised" title="Observed and expected" headingLevel={3}>
+                <FactList>
+                  {measured.map((evidence, index) => (
+                    <Fragment key={`${evidence.signal}-${String(index)}`}>
+                      {evidence.at == null && (
+                        <Fact
+                          label={evidence.bearing === 'detail' ? 'Where' : 'Observed'}
+                          value={<EvidenceValue evidence={evidence} />}
+                          emphasis="strong"
+                        />
+                      )}
+                      {evidence.expected != null && (
+                        <Fact label="Expected" value={evidence.expected} emphasis="quiet" />
+                      )}
+                    </Fragment>
+                  ))}
+                </FactList>
+              </Surface>
+            )}
 
-      {measured.length > 0 && (
-        <Surface tone="raised" title="Observed and expected" headingLevel={3}>
-          <FactList>
-            {measured.map((evidence, index) => (
-              <Fragment key={`${evidence.signal}-${String(index)}`}>
-                {evidence.at == null && (
-                  <Fact
-                    label={evidence.bearing === 'detail' ? 'Where' : 'Observed'}
-                    value={<EvidenceValue evidence={evidence} />}
-                    emphasis="strong"
-                  />
-                )}
-                {evidence.expected != null && <Fact label="Expected" value={evidence.expected} emphasis="quiet" />}
-              </Fragment>
-            ))}
-          </FactList>
-        </Surface>
-      )}
+            <FoundOnSection evidence={finding.evidence} {...(resourceHref != null ? { itemHref: resourceHref } : {})} />
+            {finding.confidence != null && <FindingConfidence confidence={finding.confidence} />}
+            {finding.remedy != null && (printed || finding.outcome !== 'unmeasurable') && (
+              <RemedyNote remedy={finding.remedy} controlId={finding.controlId} />
+            )}
+            {(first != null || coverage != null || control?.sourceRef != null) && (
+              <TechnicalDisclosure label="Evidence source" hint="Coverage, collector and source">
+                <div className="space-y-2">
+                  {first != null && (
+                    <>
+                      <p className="wa-caption">
+                        Collected {new Date(first.collectedAt).toLocaleString()} by{' '}
+                        <span className="wa-code">{first.signal}</span>
+                      </p>
+                      {read != null && (
+                        <p className="wa-caption">
+                          {read}
+                          {collector != null && <span className="text-wa-text-muted"> · {collector}</span>}
+                        </p>
+                      )}
+                    </>
+                  )}
+                  {coverage != null && <p className="wa-caption">{coverage}</p>}
+                  {control?.sourceRef != null && (
+                    <p className="wa-caption">
+                      Source: <ExternalDetailLink href={control.sourceRef}>{control.sourceRef}</ExternalDetailLink>
+                    </p>
+                  )}
+                </div>
+              </TechnicalDisclosure>
+            )}
+          </>
+        }
+        guidance={
+          <>
+            {(control?.criteria != null || control?.rationale != null) && (
+              <Surface tone="inset" title="Requirement intent" headingLevel={3}>
+                <FactList>
+                  {control.criteria != null && (
+                    <Fact label="How this is judged" value={control.criteria} emphasis="quiet" />
+                  )}
+                  {control.rationale != null && (
+                    <Fact label="Why it matters" value={control.rationale} emphasis="quiet" />
+                  )}
+                </FactList>
+              </Surface>
+            )}
 
-      <FoundOnSection evidence={finding.evidence} {...(resourceHref != null ? { itemHref: resourceHref } : {})} />
-      {finding.confidence != null && <FindingConfidence confidence={finding.confidence} />}
-      {finding.remedy != null && (printed || finding.outcome !== 'unmeasurable') && (
-        <RemedyNote remedy={finding.remedy} controlId={finding.controlId} />
-      )}
-      <RaisedWork controlId={finding.controlId} {...(printed ? { actions: raised ?? [] } : {})} />
-      <NoteThread
-        subject={{ kind: 'control', id: finding.controlId }}
-        {...(scan?.id != null ? { observedIn: scan.id } : {})}
-        label="Notes on this requirement"
-        writable={!printed}
-        {...(printed ? { notes: notes ?? [] } : {})}
+            {control?.remediation != null && (
+              <TechnicalDisclosure label="Implementation detail" hint="Commands, caveats and reference">
+                <div className="space-y-3">
+                  {control.remediation.summary != null && (
+                    <p className="wa-body-compact text-wa-text-secondary">{control.remediation.summary}</p>
+                  )}
+                  {control.remediation.caveat != null && (
+                    <p className="wa-body-compact text-wa-text-secondary">
+                      <span className="text-wa-text">Before you apply it: </span>
+                      {control.remediation.caveat}
+                    </p>
+                  )}
+                  {control.remediation.byHand != null && (
+                    <p className="wa-body-compact text-wa-text-secondary">
+                      <span className="text-wa-text">By hand: </span>
+                      {control.remediation.byHand}
+                    </p>
+                  )}
+                  {control.remediation.sql != null && <Snippet label="SQL" body={control.remediation.sql} />}
+                  {control.remediation.cli != null && <Snippet label="CLI" body={control.remediation.cli} />}
+                  {control.remediation.terraform != null && (
+                    <Snippet label="Terraform" body={control.remediation.terraform} />
+                  )}
+                  {control.remediation.docUrl != null && (
+                    <ExternalDetailLink href={control.remediation.docUrl}>Databricks documentation</ExternalDetailLink>
+                  )}
+                </div>
+              </TechnicalDisclosure>
+            )}
+
+            {authoredGuidance === undefined ? (
+              <FindingGuidance controlId={finding.controlId} outcome={finding.outcome} />
+            ) : (
+              authoredGuidance
+            )}
+          </>
+        }
+        history={
+          <>
+            {finding.occurrence != null && <FindingHistory occurrence={finding.occurrence} outcome={finding.outcome} />}
+            {decision != null && (
+              <Surface tone="raised" title="Recorded decision" headingLevel={3}>
+                <DecisionNote decision={decision} badged={false} />
+              </Surface>
+            )}
+
+            <RaisedWork controlId={finding.controlId} {...(printed ? { actions: raised ?? [] } : {})} />
+            <NoteThread
+              subject={{ kind: 'control', id: finding.controlId }}
+              {...(scan?.id != null ? { observedIn: scan.id } : {})}
+              label="Notes on this requirement"
+              writable={!printed}
+              {...(printed ? { notes: notes ?? [] } : {})}
+            />
+          </>
+        }
       />
-
-      {(control?.criteria != null || control?.rationale != null) && (
-        <Surface tone="inset" title="Requirement intent" headingLevel={3}>
-          <FactList>
-            {control.criteria != null && <Fact label="How this is judged" value={control.criteria} emphasis="quiet" />}
-            {control.rationale != null && <Fact label="Why it matters" value={control.rationale} emphasis="quiet" />}
-          </FactList>
-        </Surface>
-      )}
-
-      {control?.remediation != null && (
-        <TechnicalDisclosure label="Implementation detail" hint="Commands, caveats and reference">
-          <div className="space-y-3">
-            {control.remediation.summary != null && (
-              <p className="wa-body-compact text-wa-text-secondary">{control.remediation.summary}</p>
-            )}
-            {control.remediation.caveat != null && (
-              <p className="wa-body-compact text-wa-text-secondary">
-                <span className="text-wa-text">Before you apply it: </span>
-                {control.remediation.caveat}
-              </p>
-            )}
-            {control.remediation.byHand != null && (
-              <p className="wa-body-compact text-wa-text-secondary">
-                <span className="text-wa-text">By hand: </span>
-                {control.remediation.byHand}
-              </p>
-            )}
-            {control.remediation.sql != null && <Snippet label="SQL" body={control.remediation.sql} />}
-            {control.remediation.cli != null && <Snippet label="CLI" body={control.remediation.cli} />}
-            {control.remediation.terraform != null && (
-              <Snippet label="Terraform" body={control.remediation.terraform} />
-            )}
-            {control.remediation.docUrl != null && (
-              <ExternalDetailLink href={control.remediation.docUrl}>Databricks documentation</ExternalDetailLink>
-            )}
-          </div>
-        </TechnicalDisclosure>
-      )}
-
-      <FindingGuidance controlId={finding.controlId} outcome={finding.outcome} />
-
-      {(first != null || coverage != null || control?.sourceRef != null) && (
-        <TechnicalDisclosure label="Evidence source" hint="Coverage, collector and source">
-          <div className="space-y-2">
-            {first != null && (
-              <>
-                <p className="wa-caption">
-                  Collected {new Date(first.collectedAt).toLocaleString()} by{' '}
-                  <span className="wa-code">{first.signal}</span>
-                </p>
-                {read != null && (
-                  <p className="wa-caption">
-                    {read}
-                    {collector != null && <span className="text-wa-text-muted"> · {collector}</span>}
-                  </p>
-                )}
-              </>
-            )}
-            {coverage != null && <p className="wa-caption">{coverage}</p>}
-            {control?.sourceRef != null && (
-              <p className="wa-caption">
-                Source: <ExternalDetailLink href={control.sourceRef}>{control.sourceRef}</ExternalDetailLink>
-              </p>
-            )}
-          </div>
-        </TechnicalDisclosure>
-      )}
     </div>
   );
 }

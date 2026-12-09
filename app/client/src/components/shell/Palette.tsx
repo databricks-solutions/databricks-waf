@@ -78,9 +78,14 @@ export function Palette() {
          * is where they will look for a search box because that is where every other tool puts one.
          * The key is printed on it so the second visit costs nothing.
          */}
-        <button type="button" className="wa-button-secondary" aria-keyshortcuts="Meta+K Control+K">
+        <button
+          type="button"
+          className="wa-search-trigger"
+          aria-label="Search anything"
+          aria-keyshortcuts="Meta+K Control+K"
+        >
           <Search aria-hidden className="h-3.5 w-3.5" />
-          Search
+          <span>Search anything</span>
           <span aria-hidden className="wa-key ml-1 hidden md:inline-flex">
             {MOD}K
           </span>

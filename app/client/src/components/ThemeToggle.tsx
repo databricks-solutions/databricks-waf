@@ -46,12 +46,8 @@ export function ThemeToggle() {
   );
 
   return (
-    <div
-      role="radiogroup"
-      aria-label="Colour theme"
-      className="inline-flex items-center gap-0.5 rounded-sm border border-wa-border p-0.5"
-    >
-      {OPTIONS.map(({ value, label, Icon }) => {
+    <div role="radiogroup" aria-label="Colour theme" className="wa-theme-toggle">
+      {OPTIONS.map(({ value, label, Icon }, index) => {
         const selected = preference === value;
         return (
           <button
@@ -59,14 +55,36 @@ export function ThemeToggle() {
             type="button"
             role="radio"
             aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            onKeyDown={(event) => {
+              const offset =
+                event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                  ? 1
+                  : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                    ? -1
+                    : 0;
+              const next =
+                event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? OPTIONS.length - 1
+                    : offset !== 0
+                      ? (index + offset + OPTIONS.length) % OPTIONS.length
+                      : undefined;
+              if (next == null) return;
+              event.preventDefault();
+              const option = OPTIONS[next];
+              if (option != null) choose(option.value);
+              event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+            }}
             aria-label={label}
             title={label}
             onClick={() => choose(value)}
-            className={`grid h-6 w-7 place-items-center rounded-xs ${
+            className={`wa-theme-option grid place-items-center ${
               selected ? 'bg-wa-selection text-wa-text' : 'text-wa-text-muted hover:text-wa-text'
             }`}
           >
-            <Icon aria-hidden className="h-3.5 w-3.5" />
+            <Icon aria-hidden className="h-4 w-4" />
           </button>
         );
       })}

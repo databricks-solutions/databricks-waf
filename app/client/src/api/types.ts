@@ -161,6 +161,7 @@ export type {
   ValueMeasuredPayload as ValueMeasured,
   ValueMoneyPayload as ValueMoney,
   ValueReportPayload as ValueReport,
+  AssessmentJourneyPayload as AssessmentJourney,
   DefinitionPayload as AssessmentDefinition,
   DefinitionVersionPayload as DefinitionVersion,
   DefinitionsPayload as Definitions,

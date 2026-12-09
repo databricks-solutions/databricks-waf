@@ -177,7 +177,7 @@ export function InvestigatePage() {
 
   const selectFinding = (finding: Finding) => set({ control: finding.controlId, node: undefined }, false);
   return (
-    <CustomerPage>
+    <CustomerPage className="wa-findings-page">
       <InvestigationNavigator
         finalisedAt={result.finalisedAt}
         pillars={scan.score.pillars}
@@ -205,7 +205,7 @@ export function InvestigatePage() {
         queue={
           <InvestigationCanvas
             findings={visible}
-            selectedControl={selectedControl}
+            selectedControl={selectedFinding?.controlId ?? selectedControl}
             onFinding={selectFinding}
             pillarTitle={pillarTitle}
           />

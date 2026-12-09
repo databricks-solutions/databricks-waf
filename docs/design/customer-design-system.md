@@ -1,7 +1,8 @@
 # Customer design system
 
 **Status:** current product and visual authority  
-**Approved direction:** 2026-08-21  
+**Approved direction:** 2026-12-04 · Light and Dark Liquid Glass
+
 **Authority:** this document is the current customer and visual contract
 
 This document defines what the product is meant to feel like, how its information is organised and what
@@ -46,10 +47,10 @@ app invents a role from identity or hides evidence another authorised reader can
 
 ### Persistent destinations
 
-- **Dashboard** is the permanent orientation layer. It is always easy to reach and never disappears
+- **Overview** (the existing `/overview` Dashboard route) is the permanent orientation layer. It is always easy to reach and never disappears
   while a newer assessment is being collected or reviewed.
 - **Assess** is Prepare → Collect → Review → Publish as one resumable guided journey.
-- **Investigate** is the evidence-backed route from a material requirement to its affected resources,
+- **Findings** (the existing `/investigate` workbench route) is the evidence-backed route from a material requirement to its affected resources,
   observation, expectation and closure plan.
 - **Improve** is the owned work programme across WAF gaps and specialist opportunities, including
   validation and value records.
@@ -63,7 +64,7 @@ navigation promises. Investigate explains and scopes the gap. Improve coordinate
 
 Methodology, check catalogue, audit trail, diagnostics, retention and installation settings remain
 reachable through Utilities, search and contextual links. They do not compete with the five customer
-destinations. Reports and exports are result actions, not permanent record-type sections.
+destinations. Report joins the persistent sidebar as a direct route to the current immutable published result; result-specific report links and exports retain their exact scope.
 
 ### URL state
 
@@ -171,7 +172,7 @@ print and PDF output preserve hierarchy and readable tables.
 
 ### Typography
 
-Use the AppKit and Databricks host system stack. Type roles—not a globally frozen pixel ramp—create rank:
+Use locally hosted DM Sans with the AppKit and Databricks host system stack as fallback. Type roles—not a globally frozen pixel ramp—create rank:
 display for report or Dashboard statements, page title, section title, body, compact metadata, numeric and
 monospace evidence. Sizes may vary by composition and viewport through shared role tokens. A page does not
 gain hierarchy by making every label small.
@@ -195,8 +196,24 @@ not avoid all cards so aggressively that everything becomes one flat sheet.
 
 Use semantic tokens and preserve identical meaning in light and dark themes. Interaction, status,
 severity, confidence and resource kind may use restrained colour with text or icon support. Lava remains a
-small identity accent. Do not create a decorative brand colour per pillar or use gradients and glass as
-decoration.
+small identity accent. Do not create a decorative brand colour per pillar or use gradients as decoration.
+
+Use blue for actions and measured evidence, teal for human-answer evidence, and violet for administrator
+imports. Separate outcome colours use green/teal for met, amber for partly met and red for not met.
+Unmeasured evidence remains neutral and hatched. Score-band colours follow the unrounded score:
+strong at 80 or above, fair from 50, weak below 50. Keep directional and coverage qualifications beside
+the displayed value. Workflow stages may use these hues with explicit stage names and numbers;
+planning never implies an improved assessment score. Charts use stronger fills and neutral tracks,
+while labels and numerical values preserve the meaning without colour. Both themes tune their ink,
+fill and tinted surface independently; print always resets evidence colours to the light palette.
+
+The approved Liquid Glass material belongs to the floating sidebar and top scope/search/theme toolbar.
+Use a warm off-white canvas in Light, charcoal-blue in Dark, opaque white/slate evidence surfaces,
+rounded pill controls, the official Databricks mark and restrained elevation. Translucency never sits
+behind a table, score, evidence reading or long-form text. The opaque fallback must preserve contrast
+when backdrop filtering is unavailable or the reader requests reduced transparency. Keep Light, Dark
+and System options keyboard accessible, persist preferences before first paint, and retain route and
+assessment selection during a theme change. Printed reports always use the separate light print palette.
 
 The dark theme must establish visible tonal steps. Token acceptance measures adjacent surfaces as well as
 text contrast; a technically different hex value that remains perceptually flat does not pass.
@@ -283,12 +300,12 @@ identity needed to build them is present.
 
 ## Authority and deprecation map
 
-| Artefact                                              | Current status                     | What remains useful                                                                                                          |
-| ----------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| This document                                         | current authority                  | product, IA, hierarchy, visual, responsive and acceptance contract                                                           |
-| Historical design kits and implementation notes      | superseded for visual authority    | factual context and measured defects; current decisions are restated here                                                     |
-| `app/scripts/check-design-system.mjs`                 | current guard                      | semantic-token, accessible-semantics and accidental-divergence enforcement; obsolete structural rules were removed in `126b` |
-| `Plane`, `Panes`, `Workbench` and `Detail` primitives | deprecated implementation          | existing pre-`126` behavior only; no new call sites while primary journeys migrate to role-based surfaces                    |
-| `useFitRows` and `.wa-fit-*` layout                   | deprecated implementation          | measured history for old fixed-height panels; document flow, pagination or virtualization replace it                         |
+| Artefact                                              | Current status                  | What remains useful                                                                                                          |
+| ----------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| This document                                         | current authority               | product, IA, hierarchy, visual, responsive and acceptance contract                                                           |
+| Historical design kits and implementation notes       | superseded for visual authority | factual context and measured defects; current decisions are restated here                                                    |
+| `app/scripts/check-design-system.mjs`                 | current guard                   | semantic-token, accessible-semantics and accidental-divergence enforcement; obsolete structural rules were removed in `126b` |
+| `Plane`, `Panes`, `Workbench` and `Detail` primitives | deprecated implementation       | existing pre-`126` behavior only; no new call sites while primary journeys migrate to role-based surfaces                    |
+| `useFitRows` and `.wa-fit-*` layout                   | deprecated implementation       | measured history for old fixed-height panels; document flow, pagination or virtualization replace it                         |
 
 Historical delivery files remain in the private development record rather than this distribution repository.

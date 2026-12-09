@@ -178,3 +178,34 @@ function byUrgency(left: AttentionItem, right: AttentionItem): number {
   if (delta !== 0) return delta;
   return left.requirement.title.localeCompare(right.requirement.title);
 }
+
+/** Pillars with no record yet, in the review's order. */
+export function undecidedPillars(summaries: readonly PillarSummary[]): readonly PillarSummary[] {
+  return summaries.filter((one) => one.recorded == null);
+}
+
+/**
+ * Pillars a confirm would be accepted for now: no record, and nothing on the attention pile.
+ *
+ * The same test the server applies before a confirm, from the same piles. It is guidance for the
+ * "Confirm all ready pillars" action; the server rechecks each pillar as it is written, and a pillar
+ * that grew a question in the meantime is refused rather than confirmed.
+ */
+export function readyPillars(summaries: readonly PillarSummary[]): readonly PillarSummary[] {
+  return summaries.filter((one) => one.recorded == null && one.attention.length === 0);
+}
+
+/**
+ * How many requirements an automated report leaves without an answer.
+ *
+ * A pillar already recorded without a person's evidence says so in its own record, which is what
+ * the server froze; a confirmed one left nothing unanswered; a pillar still open would leave what a
+ * skip of it leaves now. Summed, that is the report's count of requirements only a person can settle.
+ */
+export function automatedUnanswered(summaries: readonly PillarSummary[]): number {
+  return summaries.reduce((sum, one) => {
+    if (one.recorded?.kind === 'confirmed') return sum;
+    if (one.recorded?.kind === 'skipped') return sum + (one.recorded.unresolvedControlIds?.length ?? 0);
+    return sum + skippedUnresolved(one);
+  }, 0);
+}

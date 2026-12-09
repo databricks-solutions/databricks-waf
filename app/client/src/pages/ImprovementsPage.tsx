@@ -13,10 +13,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useAssessment } from '../api/assessment-context';
-import { useImprovements, useOpenPlan } from '../api/hooks';
+import { useImprovements, useOpenPlan, useRaisedActions } from '../api/hooks';
 import { CustomerPage, RecordLink, RecordList, StateNotice, Surface } from '../components/system';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Badge } from '../components/ui/StatusBadge';
+import { ImprovementBoard } from '../components/ImprovementBoard';
 import { ValueReportView } from '../components/ValueReport';
 import type { ImprovementPlan } from '../api/types';
 import { adviceHref, adviceIn, advicePhrase } from './advice-link';
@@ -29,6 +30,7 @@ const EMPTY: readonly ImprovementPlan[] = [];
 export function ImprovementsPage() {
   const { controlOf } = useAssessment();
   const improvements = useImprovements();
+  const raised = useRaisedActions();
   const [opening, setOpening] = useState(false);
   const [params] = useSearchParams();
   /*
@@ -143,6 +145,25 @@ export function ImprovementsPage() {
           advisory — three of the four figures are the advisors' and a posture beside three zeroes
           would read as an estate with nothing to gain. */}
       {improvements.data?.value != null && <ValueReportView value={improvements.data.value} />}
+      {raised.error != null ? (
+        <StateNotice
+          tone="warning"
+          title="The action board could not load"
+          detail={
+            <button type="button" className="wa-button-secondary" onClick={raised.reload}>
+              Try again
+            </button>
+          }
+        />
+      ) : raised.loading ? (
+        <StateNotice
+          tone="loading"
+          title="Reading improvement actions"
+          detail="Loading owners, commitments and evidence status."
+        />
+      ) : (
+        <ImprovementBoard actions={raised.data?.actions ?? []} />
+      )}
 
       {/* Takes the canvas, like every other list page. Without this the plane was as tall as its
           contents, so an installation with no plans drew a 190px panel at the top of a 945px window and

@@ -15,6 +15,7 @@ import {
   deferEffectWork,
   definitionRequest,
   followRun,
+  journeyRequest,
   reviewPillarWritePath,
   type DefinitionDraft,
 } from './hooks';
@@ -353,5 +354,22 @@ describe('definitionRequest', () => {
 
   it('escapes an id that would otherwise change the path', () => {
     expect(definitionRequest('a/b', draft).path).toBe('/api/definitions/a%2Fb/versions');
+  });
+});
+
+describe('journeyRequest', () => {
+  /*
+   * "Add answers" promises to change the journey and nothing else, so the body is the journey and the
+   * version it was made from — the concurrency control every revision carries — and no field the
+   * server would read as a change to scope, pillars, targets or attribution.
+   */
+  it('revises the journey alone, from the version on screen', () => {
+    const { path, body } = journeyRequest('d1', 'guided', 4);
+    expect(path).toBe('/api/definitions/d1/versions');
+    expect(body).toEqual({ journey: 'guided', fromVersion: 4 });
+  });
+
+  it('escapes the id like every other revision', () => {
+    expect(journeyRequest('a/b', 'guided', 1).path).toBe('/api/definitions/a%2Fb/versions');
   });
 });

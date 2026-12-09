@@ -1,9 +1,16 @@
 // What the review surface may say, in one place because most of it is a refusal rather than a label.
 //
 // A skip is `kind: 'skipped'`. It may not be called a review of the pillar, and its requirements may
-// not be called answered. Confirm freezes exact current attestation ids; it may not say the live
-// store still matches later, or that the pillar has been reviewed in any stronger sense than the
-// field. Changed and event-triggered have no field, so they are not reasons this page can name.
+// not be called answered. Confirm includes the exact attestation ids that still count at that moment
+// (the server freezes them into the record); it may not say the live store still matches later, or
+// that the pillar has been reviewed in any stronger sense than the field. Changed and event-triggered
+// have no field, so they are not reasons this page can name.
+//
+// The words are the customer's: a confirm "includes" answers and "cannot be changed later", rather
+// than freezing them or being written once. The meaning is the same and the tests hold it.
+//
+// An automated assessment never reads the word skip. Its pillars are recorded from automated evidence,
+// and the server's `skipped` kind is how that is stored, not what the person did.
 //
 // The pattern is schedule-language.ts: the constraint sits beside the sentence, and a test holds it.
 
@@ -27,9 +34,16 @@ export function attentionCountPhrase(count: number): string {
   return `${String(count)} need attention`;
 }
 
+/**
+ * A pillar's line in the review's status list: its record, or what stands between it and a confirm.
+ *
+ * "Ready to confirm" is the attention pile being empty, which is the same test the server applies
+ * before it accepts a confirm. It is not a claim that the pillar has been looked at.
+ */
 export function pillarCaption(recorded: PillarReview | undefined, attention: number): string {
   if (recorded != null) return KIND_LABEL[recorded.kind];
-  return attentionCountPhrase(attention);
+  if (attention === 0) return 'Ready to confirm';
+  return `${String(attention)} ${attention === 1 ? 'question' : 'questions'} to answer`;
 }
 
 export function recordedPhrase(record: PillarReview): string {
@@ -37,13 +51,13 @@ export function recordedPhrase(record: PillarReview): string {
   if (record.kind === 'skipped') return `Skipped by ${record.by} on ${when}.`;
   const cited = record.attestationIds?.length ?? 0;
   if (cited === 0) return `Confirmed by ${record.by} on ${when}.`;
-  return `Confirmed by ${record.by} on ${when}, freezing ${plural(cited, 'accepted answer')}.`;
+  return `Confirmed by ${record.by} on ${when}, including ${plural(cited, 'answer')}.`;
 }
 
 export function progressPhrase(recorded: number, total: number): string {
-  if (total === 0) return 'This build has no pillars to record.';
-  if (recorded === total) return `Every selected pillar has a record (${String(total)}).`;
-  return `${String(recorded)} of ${String(total)} pillars have a record.`;
+  if (total === 0) return 'This build has no pillars to decide.';
+  if (recorded === total) return `All ${String(total)} pillars are decided.`;
+  return `${String(recorded)} of ${String(total)} pillars decided.`;
 }
 
 export function waitingPhrase(reviews: readonly AssessmentReview[], pillarCount: number): string {
@@ -71,7 +85,7 @@ export function finalisedPhrase(result: AssessmentResult): string {
 
 export function automaticPhrase(count: number): string {
   if (count === 0) return 'This run measured none of this pillar without asking a person.';
-  return `${plural(count, 'requirement')} this run measured without asking a person.`;
+  return `This run measured ${plural(count, 'requirement')} without asking a person.`;
 }
 
 /**
@@ -81,8 +95,8 @@ export function automaticPhrase(count: number): string {
  * the answer is current at the decision boundary, not merely something the earlier scan carried.
  */
 export function reusedPhrase(count: number): string {
-  if (count === 0) return 'No answer to this pillar is current on record now.';
-  return `${plural(count, 'answer')} to this pillar ${count === 1 ? 'is' : 'are'} current on record now.`;
+  if (count === 0) return 'No answer in this pillar counts now.';
+  return `${plural(count, 'answer')} in this pillar ${count === 1 ? 'counts' : 'count'} now.`;
 }
 
 /**
@@ -93,9 +107,9 @@ export function reusedPhrase(count: number): string {
  */
 export function citedPhrase(count: number): string {
   if (count === 0) {
-    return 'This pillar has no answer that still counts to freeze, so a confirm records none.';
+    return 'No answer in this pillar still counts, so confirming it includes none.';
   }
-  return `A confirm freezes the exact ${count === 1 ? '1 answer that still counts' : `${String(count)} answers that still count`} shown here.`;
+  return `Confirming includes exactly the ${count === 1 ? '1 answer that still counts' : `${String(count)} answers that still count`}, shown here.`;
 }
 
 /**
@@ -105,8 +119,11 @@ export function citedPhrase(count: number): string {
  * so a date boundary or concurrent change refuses the decision instead of accepting stale browser state.
  */
 export function confirmNotice(pillarTitle: string, cited: number, dueBy?: string): string {
-  return `Confirm ${pillarTitle}? ${citedPhrase(cited)}${dueNotice(dueBy)} A confirm is written once.`;
+  return `Confirm ${pillarTitle}? ${citedPhrase(cited)}${dueNotice(dueBy)} ${CONFIRM_IS_FINAL}`;
 }
+
+/** Said with every confirm: the server writes a confirm once and refuses a second record for the pillar. */
+const CONFIRM_IS_FINAL = 'A confirmed pillar cannot be changed later.';
 
 /**
  * What a due answer in the confirm costs: the review has to finish before it lapses.
@@ -118,8 +135,8 @@ export function confirmNotice(pillarTitle: string, cited: number, dueBy?: string
 function dueNotice(dueBy: string | undefined): string {
   if (dueBy == null) return '';
   return (
-    ' Some of these answers are due for renewal. Every selected pillar in this review must be completed ' +
-    `before ${onDate(dueBy)}, when the earliest stops counting, or a new scan and review will be required.`
+    ' Some of these answers are due for renewal. Decide every pillar of this review ' +
+    `before ${onDate(dueBy)}, when the earliest stops counting, or a new scan and review will be needed.`
   );
 }
 
@@ -130,10 +147,11 @@ function dueNotice(dueBy: string | undefined): string {
  * field: `kind` is `skipped`.
  */
 export function skipNotice(pillarTitle: string, unresolved: number): string {
-  return (
-    `Skip ${pillarTitle}? This leaves ${plural(unresolved, 'manual control')} unaccepted and unmeasured ` +
-    'in the published report. A skip is written once, this pillar cannot be confirmed afterwards, and a skip is not a review of it.'
-  );
+  const consequence =
+    unresolved === 0
+      ? 'Nothing in it needs a person.'
+      : `Its ${unresolved === 1 ? '1 requirement that needs' : `${String(unresolved)} requirements that need`} a person will show as not answered in the report, even where an answer is on record.`;
+  return `Skip ${pillarTitle}? ${consequence} A skipped pillar cannot be confirmed later, and skipping it is not a review of it.`;
 }
 
 /**
@@ -142,7 +160,61 @@ export function skipNotice(pillarTitle: string, unresolved: number): string {
  * platform job, and is shown only when every other selected pillar already has a record.
  */
 export function finalDecisionNotice(): string {
-  return 'Because this completes the selected pillar review, an accepted choice also publishes the report.';
+  return 'This is the last pillar to decide, so this decision also publishes the report.';
+}
+
+export const CONFIRM_ALL_READY = 'Confirm all ready pillars';
+
+/**
+ * What confirming every ready pillar does, said before any of it is written.
+ *
+ * Names the pillars, because a count cannot say which ones a reader is about to make final. Says it
+ * publishes only when the ready pillars are every pillar still open: then the last confirm is the
+ * last record, and the server publishes the report in that write.
+ */
+export function confirmAllNotice(titles: readonly string[], publishes: boolean, dueBy?: string): string {
+  const which =
+    titles.length === 1
+      ? `Confirm the ready pillar, ${titles[0] ?? ''}? It includes the answers that still count in it.`
+      : `Confirm ${String(titles.length)} ready pillars: ${andList(titles)}? Each includes the answers that still count in it.`;
+  const last = publishes
+    ? ` ${titles.length === 1 ? 'It is the last pillar' : 'They are the last pillars'} to decide, so this also publishes the report.`
+    : '';
+  return `${which}${dueNotice(dueBy)} ${CONFIRM_IS_FINAL}${last}`;
+}
+
+/** While a confirm pass is writing: which ready pillar of how many. */
+export function confirmAllProgress(done: number, total: number): string {
+  return `Confirming ${String(Math.min(done + 1, total))} of ${String(total)} ${total === 1 ? 'pillar' : 'pillars'}`;
+}
+
+/** After a refused confirm in the pass: what is decided, and what trying again does. */
+export function confirmAllStopped(done: number, total: number): string {
+  return `${String(done)} of ${String(total)} ready ${total === 1 ? 'pillar is' : 'pillars are'} decided. Trying again continues with the rest.`;
+}
+
+/** What an automated run measured, for the one panel an automated review shows. */
+export function automatedMeasuredPhrase(assessed: number, applicable: number): string {
+  return `This run evaluated ${assessed.toLocaleString()} of ${applicable.toLocaleString()} applicable requirements from automated evidence.`;
+}
+
+/**
+ * How many requirements the automated report leaves without an answer, from the review's own
+ * records where a pillar has one and from the questions this page read where it does not.
+ */
+export function automatedUnansweredPhrase(count: number): string {
+  if (count === 0) return 'Nothing in this run needs a person.';
+  return `${count.toLocaleString()} ${count === 1 ? 'requirement only a person can settle' : 'requirements only a person can settle'} will show as not answered and stay out of the score.`;
+}
+
+/** A pillar's line in the automated status list. Never the server's word for the record. */
+export function automatedPillarCaption(
+  recorded: PillarReview | undefined,
+  evaluated: number,
+  needPerson: number
+): string {
+  const facts = `${evaluated.toLocaleString()} evaluated · ${needPerson.toLocaleString()} ${needPerson === 1 ? 'needs' : 'need'} a person`;
+  return `${recorded == null ? 'Not yet recorded' : 'Recorded'} · ${facts}`;
 }
 
 function onDate(value: string): string {
@@ -153,4 +225,10 @@ function onDate(value: string): string {
 
 function plural(count: number, noun: string): string {
   return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/** `a`, `a and b`, `a, b and c`. */
+function andList(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${String(items.at(-1))}`;
 }

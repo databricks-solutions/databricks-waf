@@ -22,6 +22,7 @@
 
 import { digestOf, type Digest } from '../records/digest.js';
 import type { WorkspaceDirectory, WorkspaceRow } from '../collect/sql/shapes.js';
+import { counts, type Attestation } from '../attest/attestation.js';
 
 /**
  * Which workspaces the assessment is about.
@@ -103,6 +104,21 @@ export interface PillarTarget {
   readonly by: Date;
 }
 
+/**
+ * How an assessment gathers the evidence only a person can give.
+ *
+ * `guided` is the journey every assessment had before this field existed: a run reads what it can, and
+ * the requirements only a person can settle are put to an assessor as questions, before collection or
+ * during review. `automated` is evidence only: no answer is taken, so the requirements only a person
+ * can settle stay unmeasured, which the coverage beside every score already discloses. The questions
+ * can still be read, so a reader can see what was left out. Neither journey changes what a run reads or
+ * how a finding is scored.
+ */
+export type AssessmentJourney = 'guided' | 'automated';
+
+/** The two journeys. A closed vocabulary, so a third word is refused rather than read as either. */
+export const JOURNEYS: readonly AssessmentJourney[] = ['guided', 'automated'];
+
 export interface DefinitionVersion {
   /** 1 for the first, and one higher for each revision. Never reused, never renumbered. */
   readonly version: number;
@@ -127,6 +143,25 @@ export interface DefinitionVersion {
    * without trace, and "the target was always 70" is not a claim a reader should have to take on faith.
    */
   readonly targets?: readonly PillarTarget[];
+  /**
+   * Whether this assessment puts questions to a person, or publishes from evidence alone.
+   *
+   * Absent on every version whose author never chose, which is every version written before journeys
+   * existed, and read as `guided` by `journeyOf`, because guided is what each of those assessments was.
+   * Nothing writes `guided` on anybody's behalf: a version records what its author said.
+   *
+   * Beside `targets` and outside the fingerprint, for the reason `targets` is there. The journey does not
+   * change what a run measures. It decides whether answers may be recorded against the assessment, and
+   * fingerprinting it would end a customer's trend for deciding to stop answering. What keeps automated
+   * runs evidence only is two refusals rather than the fingerprint: `revise` will not make a guided
+   * assessment automated while any of its answers still counts, and the routes that take answers refuse
+   * every answer to an automated one. Between them an automated assessment has no answer for a run to
+   * read, so its runs are evidence only without the run having to know which journey it was on.
+   *
+   * Versioned like the rest, because switching journey is a decision somebody made, and the version
+   * history is where this module keeps decisions.
+   */
+  readonly journey?: AssessmentJourney;
   /** What the author says changed and why. Absent on the first version, which changed nothing. */
   readonly note?: string;
 }
@@ -188,7 +223,7 @@ function normalise(measurement: Measurement): Measurement {
   }
   if (measurement.lookbackDays < MIN_LOOKBACK_DAYS || measurement.lookbackDays > MAX_LOOKBACK_DAYS) {
     throw new DefinitionError(
-      `A lookback of ${String(measurement.lookbackDays)} days is outside the ${String(MIN_LOOKBACK_DAYS)} to ${String(MAX_LOOKBACK_DAYS)} the system tables retain.`,
+      `A lookback of ${String(measurement.lookbackDays)} days is outside the ${String(MIN_LOOKBACK_DAYS)} to ${String(MAX_LOOKBACK_DAYS)} the system tables retain.`
     );
   }
   if (measurement.pillars != null && measurement.pillars.length === 0) {
@@ -198,7 +233,7 @@ function normalise(measurement: Measurement): Measurement {
   }
   if (measurement.scope.kind === 'selected' && measurement.scope.workspaceIds.length === 0) {
     throw new DefinitionError(
-      'A selected scope with no workspaces in it would assess nothing. Choose at least one, or use account reach.',
+      'A selected scope with no workspaces in it would assess nothing. Choose at least one, or use account reach.'
     );
   }
 
@@ -269,7 +304,7 @@ function normaliseTargets(targets: readonly PillarTarget[], measurement: Measure
       // Refused rather than last-one-wins. Two targets for one pillar is somebody's mistake either way,
       // and silently keeping one of them decides which of two numbers the customer committed to.
       throw new DefinitionError(
-        `There are two targets for ${pillar}. A pillar has one target, so say which of them is meant.`,
+        `There are two targets for ${pillar}. A pillar has one target, so say which of them is meant.`
       );
     }
     seen.add(pillar);
@@ -277,7 +312,7 @@ function normaliseTargets(targets: readonly PillarTarget[], measurement: Measure
     if (measured != null && !measured.has(pillar)) {
       throw new DefinitionError(
         `This assessment does not measure ${pillar}, so a target for it could never be reported against. ` +
-          'Add the pillar to the assessment, or drop the target.',
+          'Add the pillar to the assessment, or drop the target.'
       );
     }
 
@@ -291,7 +326,7 @@ function normaliseTargets(targets: readonly PillarTarget[], measurement: Measure
       // commitment, and a row reading "met" against a target nobody could miss devalues the ones that
       // mean something.
       throw new DefinitionError(
-        `A target of ${String(target.atLeast)} is outside the ${String(MIN_TARGET)} to ${String(MAX_TARGET)} a score can be.`,
+        `A target of ${String(target.atLeast)} is outside the ${String(MIN_TARGET)} to ${String(MAX_TARGET)} a score can be.`
       );
     }
 
@@ -316,11 +351,143 @@ function normaliseAttribution(attribution: Attribution): Attribution {
   };
 }
 
+/** Whether a value is one of the two journeys, for a reader of a request body or a stored row. */
+export function isJourney(value: unknown): value is AssessmentJourney {
+  return typeof value === 'string' && (JOURNEYS as readonly string[]).includes(value);
+}
+
+/**
+ * The journey a version is on, with absence read as guided.
+ *
+ * Read through this rather than off the field. The field is absent on every version written before
+ * journeys existed, and all of those were guided, so a reader asking `version.journey === 'guided'`
+ * would treat every existing assessment as something other than what it is.
+ */
+export function journeyOf(version: DefinitionVersion): AssessmentJourney {
+  return version.journey ?? 'guided';
+}
+
+/**
+ * A journey from a value nobody has checked: absent stays absent, and any other word is refused.
+ *
+ * Refused rather than read as either journey, because each misreading costs somebody. Reading "automatic"
+ * as guided would accept answers its author meant to turn away; reading "manual" as automated would turn
+ * away answers they meant to give. The routes parse a body through this, and `define` and `revise` call
+ * it again, so a caller that skipped the route cannot store a third word either.
+ */
+export function journeyFrom(raw: unknown): AssessmentJourney | undefined {
+  if (raw == null) return undefined;
+  if (isJourney(raw)) return raw;
+  throw new DefinitionError(
+    'An assessment is either guided, where a person answers what the app cannot read, or automated, which ' +
+      'publishes from automated evidence only. Choose one of the two.'
+  );
+}
+
+/** The refusal code an answer to an automated assessment is answered with, wherever it was sent. */
+export const HUMAN_EVIDENCE_EXCLUDED = 'human-evidence-excluded';
+
+/** The refusal code a revision to automated is answered with while answers still count. */
+export const JOURNEY_HAS_ANSWERS = 'journey-has-answers';
+
+/**
+ * Why an assessment takes no answers, when it takes none.
+ *
+ * Read from the current version, because that is the version an answer recorded now is counted under:
+ * answers belong to the assessment rather than to one of its versions, and every later run reads them.
+ * So an answer offered from inside a review of a run taken while the assessment was still guided is
+ * refused as well. It would outlive that review and be read by the next automated run, which is the one
+ * place an automated assessment must not find one.
+ *
+ * One function for both routes that take answers, so the Answers page and a review cannot drift apart
+ * on the rule or on the sentence the reader is given.
+ */
+export function humanEvidenceRefusal(
+  definition: AssessmentDefinition
+): { readonly kind: typeof HUMAN_EVIDENCE_EXCLUDED; readonly message: string } | undefined {
+  if (journeyOf(currentVersion(definition)) !== 'automated') return undefined;
+  return {
+    kind: HUMAN_EVIDENCE_EXCLUDED,
+    message:
+      'This assessment is automated, so it publishes from automated evidence only and does not take answers. ' +
+      'Switch it to guided to answer questions.',
+  };
+}
+
+/**
+ * A guided assessment asked to become automated while answers recorded against it still count.
+ *
+ * Refused rather than allowed with the answers set aside, because nothing would set them aside. A run
+ * reads every answer of its assessment that still counts, whichever journey the assessment is on, so an
+ * automated assessment that kept them would publish a score resting on statements it says it does not
+ * take. Once none of them counts, which is also the moment they would drop out of a guided run, the
+ * switch is allowed: from then on a guided run and an automated one would read the same evidence.
+ *
+ * Its own class, and a conflict rather than a malformed request, because the request is well formed and
+ * it is the assessment's state that refuses it. The route answers it with the code the page acts on.
+ */
+export class JourneyHasAnswersError extends DefinitionError {
+  /** Read by the audit trail as the reason, so the log and the response name this refusal alike. */
+  readonly kind = JOURNEY_HAS_ANSWERS;
+
+  constructor(readonly answers: number) {
+    super(
+      `This assessment has ${String(answers)} ${answers === 1 ? 'answer' : 'answers'} on record that still ` +
+        `${answers === 1 ? 'counts' : 'count'}, so it cannot become automated: an automated assessment ` +
+        'publishes from automated evidence only. Keep it guided, or create a separate automated assessment.'
+    );
+  }
+}
+
+/**
+ * Whether a revision would turn a guided assessment automated.
+ *
+ * The one change of journey that depends on something a definition does not hold, the answers on record,
+ * so it is exported for the route to decide whether to read them. `revise` asks the same question of
+ * itself, which is what makes the rule impossible to skip by not asking it.
+ */
+export function becomesAutomated(definition: AssessmentDefinition, revision: Revision): boolean {
+  return journeyOf(currentVersion(definition)) === 'guided' && journeyFrom(revision.journey) === 'automated';
+}
+
+/**
+ * Refuses to make an assessment automated while an answer recorded against it still counts.
+ *
+ * "Still counts" is `counts()`, the one definition of current, due and expired that scoring, review and
+ * the published report share (decision D6), so an answer due for renewal blocks the switch exactly as
+ * it would be read by a run. Only answers stamped with this assessment's id are counted, because only
+ * those can be read by its runs or cited by its reviews.
+ *
+ * Every one of those is counted, including an answer to a requirement in a pillar the assessment does
+ * not measure now. A run would not read that one today, but the measurement can be revised to take the
+ * pillar in, and an automated assessment that did so would find the answer waiting. Counting it here
+ * keeps the rule to one check made once, rather than a second refusal on every later change of pillars.
+ *
+ * Absent answers are refused rather than read as none. The route reads them, or passes an empty list on
+ * an install that keeps no answers at all, so a caller that passed nothing has not looked and is not
+ * entitled to the conclusion that nothing is on record.
+ */
+function refuseWhileAnswered(
+  definition: AssessmentDefinition,
+  answers: readonly Attestation[] | undefined,
+  at: Date
+): void {
+  if (answers == null) {
+    throw new DefinitionError(
+      'Whether answers are on record for this assessment was not established, so it cannot be made automated.'
+    );
+  }
+  const counting = answers.filter((answer) => answer.definitionId === definition.id && counts(answer, at)).length;
+  if (counting > 0) throw new JourneyHasAnswersError(counting);
+}
+
 export interface Draft {
   readonly measurement: Measurement;
   readonly attribution: Attribution;
   /** What this assessment commits to. Absent and empty both mean nothing was committed. */
   readonly targets?: readonly PillarTarget[];
+  /** Guided or automated. Absent means the author did not choose, which reads as guided. */
+  readonly journey?: AssessmentJourney;
 }
 
 /**
@@ -347,6 +514,7 @@ function attributedTo(createdBy: string): string {
 export function define(draft: Draft, id: string, createdAt: Date, createdBy: string): AssessmentDefinition {
   const measurement = normalise(draft.measurement);
   const targets = normaliseTargets(draft.targets ?? [], measurement);
+  const journey = journeyFrom(draft.journey);
   return {
     id,
     versions: [
@@ -361,6 +529,9 @@ export function define(draft: Draft, id: string, createdAt: Date, createdBy: str
         // A stored `targets: []` and an absent key would answer the same question differently to
         // anything that checks the key rather than the length.
         ...(targets.length > 0 ? { targets } : {}),
+        // Kept as chosen, and absent when nobody chose. A new assessment has no answers yet, so either
+        // journey is open to it; the answers rule only ever applies to a revision.
+        ...(journey != null ? { journey } : {}),
       },
     ],
   };
@@ -387,6 +558,14 @@ export interface Revision {
    * version keeps its own copy: withdrawing a target does not erase that it was once made.
    */
   readonly targets?: readonly PillarTarget[];
+  /**
+   * The journey this version is on, or absent to keep the last version's.
+   *
+   * Carried forward like the attribution when the revision does not mention it, rather than read as
+   * guided the way an absent field is, so renaming an automated assessment does not quietly start it
+   * taking answers.
+   */
+  readonly journey?: AssessmentJourney;
   readonly note?: string;
 }
 
@@ -396,37 +575,48 @@ export interface Revision {
  * Refuses a revision that changes nothing, because a version that differs from its predecessor
  * only in timestamp tells a later reader that something was decided when nothing was, and a
  * history of those is a history nobody reads.
+ *
+ * `answers` is what is on record against this assessment, as the attestation store's `current` reads
+ * it, and it is needed for one revision only: the one that makes a guided assessment automated, which
+ * is refused while any of them still counts (see `refuseWhileAnswered`). Automated to guided needs
+ * nothing, because an assessment that starts taking answers drops nothing it was relying on.
  */
 export function revise(
   definition: AssessmentDefinition,
   revision: Revision,
   createdAt: Date,
   createdBy: string,
+  answers?: readonly Attestation[]
 ): AssessmentDefinition {
   if (definition.archivedAt != null) {
     throw new DefinitionError(
-      `Assessment "${currentVersion(definition).attribution.name}" was archived, so it cannot be revised. Copy it instead.`,
+      `Assessment "${currentVersion(definition).attribution.name}" was archived, so it cannot be revised. Copy it instead.`
     );
   }
 
   const author = attributedTo(createdBy);
   const current = currentVersion(definition);
   const measurement = revision.measurement != null ? normalise(revision.measurement) : current.measurement;
-  const attribution =
-    revision.attribution != null ? normaliseAttribution(revision.attribution) : current.attribution;
+  const attribution = revision.attribution != null ? normaliseAttribution(revision.attribution) : current.attribution;
   // Re-checked against the new measurement even when the revision does not mention targets, because a
   // revision that drops a pillar would otherwise carry a target for something no longer measured — the
   // exact state `normaliseTargets` refuses on the way in. Failing here says which pillar and why, which
   // is more use than a target that silently stops being reportable.
   const targets = normaliseTargets(revision.targets ?? current.targets ?? [], measurement);
+  const journey = journeyFrom(revision.journey) ?? current.journey;
 
+  // The journey is compared as read rather than as stored, so writing `guided` onto an assessment that
+  // never named one is the no-op it is: absent already meant guided.
   if (
     same(measurement, current.measurement) &&
     same(attribution, current.attribution) &&
-    same(targets, current.targets ?? [])
+    same(targets, current.targets ?? []) &&
+    (journey ?? 'guided') === journeyOf(current)
   ) {
     throw new DefinitionError('That revision would change nothing.');
   }
+
+  if (becomesAutomated(definition, revision)) refuseWhileAnswered(definition, answers, createdAt);
 
   const note = revision.note?.trim();
   return {
@@ -441,6 +631,7 @@ export function revise(
         measurement,
         attribution,
         ...(targets.length > 0 ? { targets } : {}),
+        ...(journey != null ? { journey } : {}),
         ...(note != null && note !== '' ? { note } : {}),
       },
     ],
@@ -704,7 +895,7 @@ function selectedDescription(coverage: Coverage): string {
   if (outOfScope > 0) {
     tail.push(
       `${String(outOfScope)} further workspace${outOfScope === 1 ? '' : 's'} in the account ` +
-        `${outOfScope === 1 ? 'is' : 'are'} deliberately outside it.`,
+        `${outOfScope === 1 ? 'is' : 'are'} deliberately outside it.`
     );
   }
 
@@ -714,12 +905,12 @@ function selectedDescription(coverage: Coverage): string {
 
   if (stopped.length > 0) {
     tail.push(
-      `${list(stopped)} ${stopped.length === 1 ? 'is' : 'are'} no longer running, so ${stopped.length === 1 ? 'it holds' : 'they hold'} nothing to assess.`,
+      `${list(stopped)} ${stopped.length === 1 ? 'is' : 'are'} no longer running, so ${stopped.length === 1 ? 'it holds' : 'they hold'} nothing to assess.`
     );
   }
   if (elsewhere.length > 0) {
     tail.push(
-      `${list(elsewhere)} ${elsewhere.length === 1 ? 'is' : 'are'} in another region, which this deployment cannot read. A deployment there would cover ${elsewhere.length === 1 ? 'it' : 'them'}.`,
+      `${list(elsewhere)} ${elsewhere.length === 1 ? 'is' : 'are'} in another region, which this deployment cannot read. A deployment there would cover ${elsewhere.length === 1 ? 'it' : 'them'}.`
     );
   }
   // Two different facts share the `unknown` reason and cannot share a sentence. A workspace the

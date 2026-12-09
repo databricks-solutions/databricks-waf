@@ -23,6 +23,10 @@ var InMemoryAttestationStore = class {
 		}
 		return Promise.resolve([...newest.values()]);
 	}
+	/** The same as `current`, because a read of memory has no failure to report. */
+	currentOrFail(scope) {
+		return this.current(scope);
+	}
 	get(id, scope) {
 		return Promise.resolve(this.events.find((event) => event.id === id && inScope(event.definitionId, scope)));
 	}

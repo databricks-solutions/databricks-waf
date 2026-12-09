@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FakePostgres } from '../store/postgres-fake.js';
-import { define, revise, type AssessmentDefinition, type Draft } from './definition.js';
+import { define, journeyOf, revise, type AssessmentDefinition, type Draft } from './definition.js';
 import { PostgresDefinitionStore } from './postgres-store.js';
 import { DefinitionConflict, InMemoryDefinitionStore, selectable, type DefinitionStore } from './store.js';
 
@@ -162,6 +162,34 @@ for (const [name, build] of implementations) {
 
       expect((await store.all()).map((one) => one.id)).toEqual(['new', 'old']);
     });
+
+    /*
+     * The field the version store would drop if nobody told it about it: the stored body is revived field
+     * by field, and an unlisted key does not survive the read. Losing it would turn every automated
+     * assessment guided on the next page load, and start it taking answers nobody meant it to.
+     */
+    it('keeps the journey each version was written with', async () => {
+      const store = build();
+      const first = define({ ...DRAFT, journey: 'automated' }, 'd1', AT, BY);
+      await store.create(first);
+      const guided = revise(first, { journey: 'guided', note: 'Adding answers.' }, LATER, BY);
+      const added = guided.versions[1];
+      if (added == null) throw new Error('revise produced no second version');
+      await store.appendVersion('d1', added);
+
+      const read = await store.get('d1');
+      expect(read?.versions.map((one) => one.journey)).toEqual(['automated', 'guided']);
+      expect((await store.all())[0]?.versions.map((one) => one.journey)).toEqual(['automated', 'guided']);
+    });
+
+    it('reads a version that never named a journey back without one, which is guided', async () => {
+      const store = build();
+      await store.create(define(DRAFT, 'd1', AT, BY));
+
+      const version = (await store.get('d1'))?.versions[0];
+      expect(version != null && 'journey' in version).toBe(false);
+      expect(version == null ? undefined : journeyOf(version)).toBe('guided');
+    });
   });
 }
 
@@ -239,6 +267,29 @@ describe('a definition store on a database that answers oddly', () => {
 
     await expect(store.get('d1')).rejects.toThrow('connection reset');
     expect(reported).toEqual(['read assessment definition d1']);
+  });
+
+  /*
+   * A journey is not what a run is compared against, so a word this build does not know costs the version
+   * its journey rather than costing the customer the assessment. Read without one is guided, which is
+   * also how a build that predates journeys reads the same row.
+   */
+  it('drops a journey it does not know and keeps the version', async () => {
+    const db = fake();
+    const store = postgres(db);
+    await store.create(define(DRAFT, 'd1', AT, BY));
+    const stored = (await store.get('d1'))?.versions[0];
+    if (stored == null) throw new Error('the definition under test was not stored');
+
+    db.seed('assessment_definition_versions', {
+      definition_id: 'd1',
+      version: 2,
+      body: JSON.parse(JSON.stringify({ ...stored, version: 2, journey: 'semi-automated' })) as unknown,
+    });
+
+    const read = await store.get('d1');
+    expect(read?.versions.map((one) => one.version)).toEqual([1, 2]);
+    expect(read?.versions[1]).not.toHaveProperty('journey');
   });
 
   it('hides a definition whose every version is unreadable, rather than showing an empty shell', async () => {

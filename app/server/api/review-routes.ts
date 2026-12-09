@@ -1,3 +1,4 @@
+import { inMemoryEvidenceMutation, type DefinitionEvidenceMutation } from '../define/evidence-mutation.js';
 // The HTTP surface for reviews.
 //
 // Reads are ungated, like the trail's and the notes'. A review is of a run this app is already
@@ -44,6 +45,8 @@ import { InvalidAttestationError, draftFrom } from '../attest/attestation.js';
 import { registerAttestation } from '../attest/register.js';
 import type { AttestationStore } from '../attest/store.js';
 import type { CatalogueControl } from '../catalogue/catalogue.js';
+import { humanEvidenceRefusal } from '../define/definition.js';
+import type { DefinitionStore } from '../define/store.js';
 import type { Scan } from '../scan/scan.js';
 import type { ScanSummary } from '../scan/store.js';
 import { assessmentOf } from './assessment-query.js';
@@ -51,6 +54,7 @@ import { projectResultPayload, projectReviewPayload, type Reader } from '../shar
 import { eligible, ineligible, type GateEligibilityPayload } from '../../shared/api/eligibility.js';
 
 export interface ReviewRouteOptions {
+  readonly withDefinitionEvidenceMutation?: DefinitionEvidenceMutation;
   readonly reviews?: ReviewStore;
   readonly reviewStorage?: string;
   readonly scans: ScanStore;
@@ -65,6 +69,16 @@ export interface ReviewRouteOptions {
    */
   readonly attestations?: AttestationStore;
   readonly control?: (id: string) => CatalogueControl | undefined;
+  /**
+   * Where the assessment a review belongs to is read, for the one question a review cannot answer itself:
+   * whether that assessment takes answers at all.
+   *
+   * A review copies its assessment's id from the run and nothing about the journey, and copying it would
+   * be the wrong answer anyway: the journey that matters is the one the assessment is on now, because an
+   * answer recorded here is read by every later run of it. Absent means nothing is refused for its
+   * journey, which is what a review on an install that keeps no definitions has always done.
+   */
+  readonly definitions?: DefinitionStore;
   /** The catalogue's own cadence for a requirement, so an answer stands for as long as it was asked for. */
   readonly cadenceDays?: (spec: CatalogueControl) => number | undefined;
   /** Human-answerable controls for the reviewed run, in catalogue order. */
@@ -544,77 +558,109 @@ export function registerReviewRoutes(app: Application, options: ReviewRouteOptio
       act = permission.act;
 
       if (reviewId === '' || pillarId === '') {
-        await refuse(response, act, 400, 'invalid-review', 'An answer has to name the review and the pillar.');
+        await refuse(
+          response,
+          permission.act,
+          400,
+          'invalid-review',
+          'An answer has to name the review and the pillar.'
+        );
         return;
       }
 
       const scope = assessmentOf(request);
       const assembled = await store.get(reviewId, scope);
       if (assembled == null) {
-        await refuse(response, act, 404, 'unknown-review', 'There is no review with that id in this assessment.');
-        return;
-      }
-      const boundary = reviewWriteRefusal(assembled.review, pillarId, options.pillars);
-      if (boundary != null) {
-        await refuse(response, act, boundary.status, boundary.error, boundary.message);
-        return;
-      }
-
-      const draft = draftFrom(request.body, (id) => control(id) != null);
-      const spec = control(draft.controlId);
-      if (spec == null) {
-        await refuse(response, act, 400, 'unknown-control', `No requirement with id ${draft.controlId}.`);
-        return;
-      }
-
-      // The pillar in the path has to be the requirement's own. Without this a reviewer reading
-      // security could answer a cost requirement and have it counted against security, and the
-      // count is the only thing this record exists to produce.
-      if (spec.pillarId !== pillarId) {
         await refuse(
           response,
-          act,
-          400,
-          'wrong-pillar',
-          `${draft.controlId} belongs to ${spec.pillarId}, not to ${pillarId}, so answering it here would be ` +
-            'counted against a pillar it is not part of.'
+          permission.act,
+          404,
+          'unknown-review',
+          'There is no review with that id in this assessment.'
         );
         return;
       }
+      const finish = await (options.withDefinitionEvidenceMutation ?? inMemoryEvidenceMutation)(
+        assembled.review.definitionId,
+        async () => {
+          const boundary = reviewWriteRefusal(assembled.review, pillarId, options.pillars);
+          if (boundary != null) {
+            return () => refuse(response, permission.act, boundary.status, boundary.error, boundary.message);
+          }
 
-      // The same cadence the question was asked under, read the same way `/api/attestations` reads
-      // it, so an answer given inside a review does not stand for longer than the same answer given
-      // outside one.
-      const cadenceDays = options.cadenceDays?.(spec);
-      const definitionId = scope ?? undefined;
-      const attestation = await registerAttestation({
-        store: attestations,
-        draft,
-        actor: permission.actor,
-        severity: spec.severity,
-        ...(cadenceDays != null ? { cadenceDays } : {}),
-        ...(definitionId != null ? { definitionId } : {}),
-      });
+          // An automated assessment takes no answers, from a review any more than from the Answers page, and
+          // the refusal is the same one. Confirm and skip are not asked this: neither records an answer, and
+          // skipping every pillar is how an automated assessment publishes.
+          const assessment =
+            assembled.review.definitionId == null
+              ? undefined
+              : await options.definitions?.get(assembled.review.definitionId);
+          const excluded = assessment == null ? undefined : humanEvidenceRefusal(assessment);
+          if (excluded != null) {
+            return () => refuse(response, permission.act, 409, excluded.kind, excluded.message);
+          }
 
-      await store.answer(
-        answered(
-          {
-            id: newId(),
-            reviewId,
-            runId: assembled.review.runId,
-            pillarId,
-            controlId: draft.controlId,
-            attestationId: attestation.id,
-            by: permission.actor,
-            at: now(),
-          },
-          options.pillars
-        )
+          const draft = draftFrom(request.body, (id) => control(id) != null);
+          const spec = control(draft.controlId);
+          if (spec == null) {
+            return () =>
+              refuse(response, permission.act, 400, 'unknown-control', `No requirement with id ${draft.controlId}.`);
+          }
+
+          // The pillar in the path has to be the requirement's own. Without this a reviewer reading
+          // security could answer a cost requirement and have it counted against security, and the
+          // count is the only thing this record exists to produce.
+          if (spec.pillarId !== pillarId) {
+            return () =>
+              refuse(
+                response,
+                permission.act,
+                400,
+                'wrong-pillar',
+                `${draft.controlId} belongs to ${spec.pillarId}, not to ${pillarId}, so answering it here would be ` +
+                  'counted against a pillar it is not part of.'
+              );
+          }
+
+          // The same cadence the question was asked under, read the same way `/api/attestations` reads
+          // it, so an answer given inside a review does not stand for longer than the same answer given
+          // outside one.
+          const cadenceDays = options.cadenceDays?.(spec);
+          const definitionId = scope ?? undefined;
+          const attestation = await registerAttestation({
+            store: attestations,
+            draft,
+            actor: permission.actor,
+            severity: spec.severity,
+            ...(cadenceDays != null ? { cadenceDays } : {}),
+            ...(definitionId != null ? { definitionId } : {}),
+          });
+
+          await store.answer(
+            answered(
+              {
+                id: newId(),
+                reviewId,
+                runId: assembled.review.runId,
+                pillarId,
+                controlId: draft.controlId,
+                attestationId: attestation.id,
+                by: permission.actor,
+                at: now(),
+              },
+              options.pillars
+            )
+          );
+
+          const got = await store.get(reviewId, scope);
+          const payload = dated(presentReview(got ?? assembled, store, options.reviewStorage));
+          return async () => {
+            await permission.act.performed({ kind: 'control', id: draft.controlId });
+            response.status(201).json(payload);
+          };
+        }
       );
-
-      await act.performed({ kind: 'control', id: draft.controlId });
-      const got = await store.get(reviewId, scope);
-      response.status(201).json(dated(presentReview(got ?? assembled, store, options.reviewStorage)));
+      await finish();
     } catch (cause) {
       await act?.failed(reviewFailureReason(cause));
       if (cause instanceof InvalidAttestationError) {

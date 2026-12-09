@@ -519,6 +519,7 @@ const OPERATE_PATHS = new Set(['/operate', '/history', '/months']);
 const INVESTIGATE_PATHS = new Set(['/investigate', '/pillars', '/findings', '/topology', '/report']);
 
 const CUSTOMER_PREVIEW_PATHS: ReadonlyMap<string, string> = new Map([
+  ['start', '/start'],
   ['dashboard', '/overview'],
   ['assess', '/review'],
   ['investigate', '/investigate'],

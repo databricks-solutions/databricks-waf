@@ -1,11 +1,14 @@
+import { StartView } from '@/pages/StartPage';
 import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 
+import { ImprovementBoard } from '@/components/ImprovementBoard';
+import { FindingDetail } from '@/components/FindingDetail';
+import { RecordButton, RecordList, TaskWorkspace } from '@/components/system';
 import { AssessmentJourney } from '@/components/AssessmentJourney';
 import { CustomerPage, PageLead, Surface } from '@/components/system/Surface';
 import { UnpublishedSummary } from '@/components/UnpublishedSummary';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ActionPanel as ImprovementActionPanel } from '@/components/ActionPanel';
 import { InvestigationPrimaryAction } from '@/pages/InvestigatePage';
 import { OperateComposition } from '@/pages/OperatePage';
 import { PendingReviewStatus, PublishedDashboard } from '@/pages/OverviewPage';
@@ -66,6 +69,45 @@ export default function CustomerPreviewPage() {
     document.title = `${surface[0]?.toUpperCase() ?? ''}${surface.slice(1)} preview · ${requested ?? state}`;
   }, [requested, state, surface]);
 
+  if (routeSurface === 'start') {
+    return (
+      <StartView
+        assessments={
+          requested === 'returning'
+            ? [
+                {
+                  id: 'sample-guided',
+                  name: 'Platform review',
+                  journey: 'guided',
+                  scope: 'All visible workspaces',
+                  definedAt: '2026-12-01T00:00:00Z',
+                },
+                {
+                  id: 'sample-automated',
+                  name: 'Monthly baseline',
+                  journey: 'automated',
+                  scope: 'All visible workspaces',
+                  definedAt: '2026-11-30T00:00:00Z',
+                },
+              ]
+            : []
+        }
+        standings={new Map()}
+        pillars={PREVIEW_PILLARS}
+        questions={{ total: 48, byPillar: {}, core: 28, coreByPillar: {} }}
+        starter={{ working: false, start: () => undefined, run: () => undefined, dismiss: () => undefined }}
+        blocked={
+          requested === 'blocked'
+            ? 'Only assessment owners can start a run. Contact your workspace administrator for access.'
+            : undefined
+        }
+        running={false}
+
+        onExit={() => undefined}
+      />
+    );
+  }
+
   if (surface === 'assess') {
     const assessState = isAssessPreviewState(requested) ? requested : 'review';
     return <AssessPreview state={assessState} />;
@@ -103,23 +145,46 @@ export default function CustomerPreviewPage() {
       (resource) => resourceDestination(resource, fixture.workspaceDirectory).standing === 'current'
     );
     return (
-      <CustomerPage>
-        <Surface
-          tone="raised"
-          title={fixture.finding.title}
-          description={`${fixture.finding.controlId} · ${fixture.finding.outcomeReason ?? 'Published report finding'}`}
-        >
-          <InvestigationPrimaryAction
-            finding={fixture.finding}
-            control={fixture.control}
-            focus={focus}
-            workspaceDirectory={fixture.workspaceDirectory}
-            selectedNodeId={null}
-            {...(fixture.topologyError != null ? { topologyError: fixture.topologyError } : {})}
-            onReloadTopology={() => undefined}
-            onNode={() => undefined}
-          />
-        </Surface>
+      <CustomerPage className="wa-findings-page">
+        <TaskWorkspace
+          queueLabel="Requirements to improve"
+          taskLabel="Selected requirement and closure plan"
+          queue={
+            <Surface tone="task" title="Requirements to improve" description="One selected requirement in this preview">
+              <RecordList label="Requirements">
+                <RecordButton
+                  selected
+                  onSelect={() => undefined}
+                  title={fixture.finding.title}
+                  meta={fixture.finding.controlId}
+                />
+              </RecordList>
+            </Surface>
+          }
+          task={
+            <FindingDetail
+              finding={fixture.finding}
+              authoredGuidance={null}
+              assessment={{
+                controlOf: (id) => PREVIEW_CONTROLS[id],
+                pillarTitle: (id) => PREVIEW_PILLARS.find((pillar) => pillar.id === id)?.title ?? id,
+                alsoAsking: () => [],
+              }}
+              leadingAction={
+                <InvestigationPrimaryAction
+                  finding={fixture.finding}
+                  control={fixture.control}
+                  focus={focus}
+                  workspaceDirectory={fixture.workspaceDirectory}
+                  selectedNodeId={null}
+                  {...(fixture.topologyError != null ? { topologyError: fixture.topologyError } : {})}
+                  onReloadTopology={() => undefined}
+                  onNode={() => undefined}
+                />
+              }
+            />
+          }
+        />
       </CustomerPage>
     );
   }
@@ -143,15 +208,7 @@ export default function CustomerPreviewPage() {
             />
           </Surface>
         ) : (
-          <ImprovementActionPanel
-            action={action}
-            siblings={[action]}
-            minProse={20}
-            frozen={false}
-            showValidation={false}
-            titleOf={(controlId) => PREVIEW_CONTROLS[controlId]?.title}
-            onChanged={() => undefined}
-          />
+          <ImprovementBoard actions={[action]} />
         )}
       </CustomerPage>
     );
@@ -164,6 +221,7 @@ export default function CustomerPreviewPage() {
     return (
       <ReportDocument
         scan={fixture.scan}
+        authoredGuidance={null}
         resultId={`preview-result-${state}`}
         ranked={fixture.ranked}
         held={[]}
