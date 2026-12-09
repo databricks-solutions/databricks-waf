@@ -67,7 +67,12 @@ export function ImprovementBoard({ actions }: { readonly actions: readonly Impro
         {LANES.map((lane) => {
           const cards = filtered.filter((action) => lane.states.includes(action.state));
           return (
-            <section className="wa-board-lane" key={lane.label} aria-label={`${lane.label} actions`}>
+            <section
+              className="wa-board-lane"
+              data-stage={lane.states[0]}
+              key={lane.label}
+              aria-label={`${lane.label} actions`}
+            >
               <header>
                 <h3>
                   {lane.label}

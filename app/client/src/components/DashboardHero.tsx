@@ -146,8 +146,8 @@ export function CompositionBar({ score }: { readonly score: Score }) {
   const parts = compositionParts(coverage);
   const summary = `${parts.map((part) => `${part.label} ${part.count.toLocaleString()}`).join(', ')} of ${coverage.applicable.toLocaleString()} applicable requirements`;
   const tone: Record<(typeof parts)[number]['key'], string> = {
-    measured: 'bg-wa-action',
-    answered: 'bg-wa-info',
+    measured: 'bg-wa-evidence-observed',
+    answered: 'bg-wa-evidence-attested',
     unmeasured: 'bg-wa-unmeasured-track',
   };
   return (

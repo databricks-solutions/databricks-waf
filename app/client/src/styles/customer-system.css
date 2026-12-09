@@ -3808,3 +3808,132 @@
     gap: 0.4rem;
   }
 }
+
+/* Semantic colour distinguishes charts and workflow stages across both Liquid Glass themes. */
+@layer components {
+  .wa-overview-assessed .wa-overview-metric-value {
+    color: var(--wa-evidence-observed);
+  }
+  .wa-dashboard-coverage-track {
+    height: 8px;
+    background: var(--wa-chart-track);
+  }
+  .wa-dashboard-coverage-track > span {
+    background: var(--wa-evidence-observed);
+  }
+  .wa-evidence-bar {
+    height: 14px;
+    background: var(--wa-chart-track);
+  }
+  .wa-evidence-legend dt > span {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--wa-radius-xs);
+  }
+  .wa-pillar-register-meter {
+    height: 8px;
+    background: var(--wa-chart-track);
+  }
+  .wa-pillar-register-meter > span {
+    background: var(--wa-unmeasured);
+  }
+  .wa-pillar-register-row[data-band='strong'] .wa-pillar-register-meter > span {
+    background: var(--wa-success-fill);
+  }
+  .wa-pillar-register-row[data-band='fair'] .wa-pillar-register-meter > span {
+    background: var(--wa-warning-fill);
+  }
+  .wa-pillar-register-row[data-band='weak'] .wa-pillar-register-meter > span {
+    background: var(--wa-danger-fill);
+  }
+
+  /* Numbers and labels retain the workflow meaning without colour. */
+  .wa-start-flow-step {
+    --wa-flow-ink: var(--wa-evidence-observed);
+    --wa-flow-soft: var(--wa-evidence-observed-soft);
+  }
+  .wa-start-flow-step:nth-of-type(2) {
+    --wa-flow-ink: var(--wa-evidence-attested);
+    --wa-flow-soft: var(--wa-evidence-attested-soft);
+  }
+  .wa-start-flow-step:nth-of-type(3) {
+    --wa-flow-ink: var(--wa-evidence-imported);
+    --wa-flow-soft: var(--wa-evidence-imported-soft);
+  }
+  .wa-start-flow-art,
+  .wa-start-flow-label > span {
+    color: var(--wa-flow-ink);
+  }
+  .wa-start-sources > span,
+  .wa-start-report > div {
+    border-color: var(--wa-flow-ink);
+    background: var(--wa-flow-soft);
+  }
+  .wa-start-sources > span:last-child {
+    color: var(--wa-evidence-attested);
+    border-color: var(--wa-evidence-attested);
+    background: var(--wa-evidence-attested-soft);
+  }
+  .wa-start-pillars > svg:first-child {
+    opacity: 1;
+  }
+  .wa-start-report i {
+    background: var(--wa-evidence-imported);
+  }
+  .wa-start-report span {
+    color: var(--wa-success);
+  }
+  .wa-start-report span > i {
+    background: var(--wa-success-fill);
+  }
+  .wa-start-flow-arrow {
+    color: var(--wa-chart-grid);
+    stroke-width: 2;
+  }
+  .wa-start-card[data-journey='guided'] .wa-start-mode-icon,
+  .wa-start-recommendation {
+    color: var(--wa-info);
+    background: var(--wa-info-soft);
+    border-color: var(--wa-border-action);
+  }
+  .wa-start-card[data-journey='automated'] .wa-start-mode-icon {
+    color: var(--wa-success);
+    background: var(--wa-success-soft);
+  }
+  .wa-start-card[data-journey='automated'] {
+    border-color: var(--wa-border-success);
+  }
+
+  /* Lane accents describe work state; only later evidence verifies an improvement. */
+  .wa-board-lane {
+    --wa-lane-ink: var(--wa-info);
+    --wa-lane-soft: var(--wa-info-soft);
+    border-top: 3px solid var(--wa-lane-ink);
+  }
+  .wa-board-lane[data-stage='in-progress'] {
+    --wa-lane-ink: var(--wa-evidence-imported);
+    --wa-lane-soft: var(--wa-evidence-imported-soft);
+  }
+  .wa-board-lane[data-stage='ready-for-validation'] {
+    --wa-lane-ink: var(--wa-warning);
+    --wa-lane-soft: var(--wa-warning-soft);
+  }
+  .wa-board-lane[data-stage='verified'] {
+    --wa-lane-ink: var(--wa-success);
+    --wa-lane-soft: var(--wa-success-soft);
+  }
+  .wa-board-lane h3 > span {
+    background: var(--wa-lane-soft);
+    color: var(--wa-lane-ink);
+  }
+  .wa-assess-page .wa-journey-stages > li[data-state='complete'] .wa-journey-marker {
+    border-color: var(--wa-border-success);
+    background: var(--wa-success-soft);
+    color: var(--wa-success);
+  }
+  .wa-assess-page .wa-journey-stages > li[data-state='current'] .wa-journey-marker {
+    border-color: var(--wa-action);
+    background: var(--wa-action);
+    color: var(--wa-on-action);
+  }
+}

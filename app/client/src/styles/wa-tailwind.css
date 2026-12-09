@@ -87,6 +87,9 @@
   --color-wa-success-soft: var(--wa-success-soft);
   --color-wa-info: var(--wa-info);
   --color-wa-info-soft: var(--wa-info-soft);
+  --color-wa-evidence-observed: var(--wa-evidence-observed);
+  --color-wa-evidence-attested: var(--wa-evidence-attested);
+  --color-wa-evidence-imported: var(--wa-evidence-imported);
 
   --radius-xs: var(--wa-radius-xs);
   --radius-sm: var(--wa-radius-sm);
@@ -2880,5 +2883,42 @@
       backdrop-filter: none;
       box-shadow: none;
     }
+  }
+}
+
+/* Stronger data marks, neutral tracks, and visible selection within the glass shell. */
+@layer components {
+  .wa-chart-bar-track {
+    height: 8px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--wa-radius-pill);
+    background: var(--wa-chart-track);
+  }
+  .wa-segment-track {
+    height: 12px;
+    gap: 2px;
+    background: var(--wa-surface);
+  }
+  .wa-segment-track > span {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .wa-meter-track {
+    height: 10px;
+    background: var(--wa-chart-track);
+  }
+  .wa-meter-track[data-band='strong'] .wa-meter-earned {
+    background: var(--wa-success-fill);
+  }
+  .wa-meter-track[data-band='fair'] .wa-meter-earned {
+    background: var(--wa-warning-fill);
+  }
+  .wa-meter-track[data-band='weak'] .wa-meter-earned {
+    background: var(--wa-danger-fill);
+  }
+  .wa-task-link[aria-current] {
+    border-color: var(--wa-border-action);
+    color: var(--wa-info);
   }
 }

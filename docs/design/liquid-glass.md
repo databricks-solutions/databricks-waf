@@ -21,6 +21,12 @@ remains the product and visual authority.
   paint and persists across reloads; arrow keys, Home and End operate the theme group.
 - Warm off-white and charcoal-blue canvases use local DM Sans fonts, the official Databricks mark
   and a restrained Lava accent. Shared `--wa-*` tokens bridge existing components and AppKit.
+- Blue actions and measured evidence, teal human answers, and violet imports give both themes distinct
+  colour cues. Stronger neutral borders separate surfaces; thicker chart marks, distinct score-band
+  fills, numbered workflow colours and labelled board-stage accents improve scanning. Unknowns retain
+  their neutral hatch, and the print palette explicitly resets all evidence colours.
+- Contrast tests require at least 4.5:1 for evidence labels on their tinted surfaces and information
+  badges, and 3:1 for chart marks against their tracks. Score-band colours use unrounded values.
 - Overview puts measured posture, assessed coverage and confidence together, followed by priority
   work, evidence composition, seven pillars, next actions and measurement gaps. Evidence composition
   counts distinct scored requirements; unanswered catalogue entries retain their separate denominator.

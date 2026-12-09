@@ -1,3 +1,4 @@
+import { scoreBand } from '../components/verdict-language';
 import { Alert, AlertDescription, AlertTitle, Spinner } from '@databricks/appkit-ui/react';
 import { ArrowRight, ExternalLink, ShieldCheck } from 'lucide-react';
 import { useMemo } from 'react';
@@ -551,13 +552,14 @@ function DashboardPillars({
           const score = scan.score.pillars.find((entry) => entry.pillarId === pillar.id);
           const coverage = score == null ? undefined : pillarCoverage(score);
           const posture = coverage == null ? undefined : postureOf(score, coverage);
-          const value =
-            posture?.kind === 'scored' || posture?.kind === 'directional' ? Math.round(posture.score) : undefined;
+          const rawScore = posture?.kind === 'scored' || posture?.kind === 'directional' ? posture.score : undefined;
+          const value = rawScore == null ? undefined : Math.round(rawScore);
           return (
             <Link
               key={pillar.id}
               to={`/investigate?pillar=${encodeURIComponent(pillar.id)}`}
               className="wa-pillar-register-row"
+              data-band={scoreBand(rawScore)}
             >
               <span>{pillar.title}</span>
               <span className="wa-pillar-register-meter" aria-hidden>

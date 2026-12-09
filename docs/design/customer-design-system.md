@@ -198,6 +198,15 @@ Use semantic tokens and preserve identical meaning in light and dark themes. Int
 severity, confidence and resource kind may use restrained colour with text or icon support. Lava remains a
 small identity accent. Do not create a decorative brand colour per pillar or use gradients as decoration.
 
+Use blue for actions and measured evidence, teal for human-answer evidence, and violet for administrator
+imports. Separate outcome colours use green/teal for met, amber for partly met and red for not met.
+Unmeasured evidence remains neutral and hatched. Score-band colours follow the unrounded score:
+strong at 80 or above, fair from 50, weak below 50. Keep directional and coverage qualifications beside
+the displayed value. Workflow stages may use these hues with explicit stage names and numbers;
+planning never implies an improved assessment score. Charts use stronger fills and neutral tracks,
+while labels and numerical values preserve the meaning without colour. Both themes tune their ink,
+fill and tinted surface independently; print always resets evidence colours to the light palette.
+
 The approved Liquid Glass material belongs to the floating sidebar and top scope/search/theme toolbar.
 Use a warm off-white canvas in Light, charcoal-blue in Dark, opaque white/slate evidence surfaces,
 rounded pill controls, the official Databricks mark and restrained elevation. Translucency never sits

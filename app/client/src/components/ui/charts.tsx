@@ -24,10 +24,10 @@ import { Link } from 'react-router';
 export type ChartTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
 const BACKGROUND: Readonly<Record<ChartTone, string>> = {
-  success: 'bg-wa-success',
-  warning: 'bg-wa-warning',
-  danger: 'bg-wa-danger',
-  info: 'bg-wa-action',
+  success: 'bg-wa-success-fill',
+  warning: 'bg-wa-warning-fill',
+  danger: 'bg-wa-danger-fill',
+  info: 'bg-wa-info',
   neutral: 'bg-wa-text-muted',
 };
 
@@ -70,6 +70,7 @@ export function BarList({
         return (
           <li
             key={bar.label}
+            data-chart-tone={bar.tone}
             className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 ${
               to != null ? 'wa-row px-0 py-0.5' : ''
             }`}
@@ -82,7 +83,7 @@ export function BarList({
               <span className="wa-body-compact min-w-0 truncate text-wa-text-secondary">{bar.label}</span>
             )}
             <span className="wa-numeric wa-body-compact text-right text-wa-text">{bar.value.toLocaleString()}</span>
-            <div className="col-span-2 h-1.5 w-full overflow-hidden rounded-full bg-wa-surface-strong">
+            <div className="wa-chart-bar-track col-span-2">
               <div
                 className={`h-full ${BACKGROUND[bar.tone]}`}
                 style={{ width: `${String((bar.value / peak) * 100)}%` }}
